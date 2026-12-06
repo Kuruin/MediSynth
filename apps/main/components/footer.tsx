@@ -15,7 +15,7 @@ const COLUMNS = [
     links: [
       { href: "#privacy", label: "Privacy" },
       { href: "#", label: "Privacy policy" },
-      { href: "#", label: "Terms" },
+      { href: "/terms", label: "Terms" },
     ],
   },
   {

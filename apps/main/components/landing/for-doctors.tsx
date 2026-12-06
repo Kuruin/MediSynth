@@ -22,7 +22,7 @@ export function ForDoctors() {
             title="The history, before the patient sits down"
             description="Spend the consultation on the patient, not on sorting through a bag of old reports."
           />
-          <ButtonLink href="#signup" variant="secondary" className="mt-8">
+          <ButtonLink href="/sign-in" variant="secondary" className="mt-8">
             Sign up as a doctor
           </ButtonLink>
         </div>

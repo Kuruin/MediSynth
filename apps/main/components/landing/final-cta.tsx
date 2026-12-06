@@ -18,7 +18,7 @@ export function FinalCta() {
           Sign in with your email. No password to remember.
         </p>
         <ButtonLink
-          href="#signup"
+          href="/sign-in"
           className="mt-8 bg-surface text-ink hover:bg-surface-soft"
         >
           Get started

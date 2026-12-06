@@ -63,7 +63,7 @@ export const Hero = () => {
             variants={item}
             className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row"
           >
-            <ButtonLink href="#signup">Get started</ButtonLink>
+            <ButtonLink href="/sign-in">Get started</ButtonLink>
             <ButtonLink href="#how-it-works" variant="secondary">
               See how it works
             </ButtonLink>

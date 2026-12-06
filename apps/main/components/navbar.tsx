@@ -53,7 +53,7 @@ export const NavBar = () => {
           ))}
         </ul>
         <a
-          href="#signin"
+          href="/sign-in"
           className={cn(
             "ml-1 inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-body text-sm font-semibold text-white",
             "transition-[transform,background-color] duration-150 ease-press hover:bg-neutral-800 motion-safe:active:scale-[0.97]",

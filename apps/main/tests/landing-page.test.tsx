@@ -28,6 +28,23 @@ describe("landing page", () => {
     ]);
   });
 
+  it("sends every sign-in and get-started button to the sign-in page", () => {
+    const links = Array.from(renderHome().querySelectorAll("a")).filter((a) =>
+      /sign (in|up)|get started/i.test(a.textContent ?? ""),
+    );
+
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link.getAttribute("href")).toBe("/sign-in");
+  });
+
+  it("has no link that goes nowhere or to a placeholder anchor", () => {
+    const hrefs = Array.from(renderHome().querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
+    );
+
+    expect(hrefs.filter((h) => h === "#signin" || h === "#signup")).toEqual([]);
+  });
+
   it("shows no pricing, star ratings, testimonials or user counts", () => {
     const text = renderHome().textContent ?? "";
 
