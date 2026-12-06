@@ -108,8 +108,9 @@ async def create_doctor_invite(
 
 
 @patient_router.get("/invites")
-async def list_doctor_invites(patient: ConsentedPatient, session: UserSession) -> list[InviteOut]:
-    """The Patient's invites that can still be accepted, newest first."""
+async def list_doctor_invites(patient: CurrentUser, session: UserSession) -> list[InviteOut]:
+    """The Patient's invites that can still be accepted, newest first. Not consent-gated, like
+    ``GET /grants``: a Patient can always see and withdraw access they gave."""
     return [_out(i) for i in await list_open_invites(session, patient.user_id)]
 
 
@@ -119,7 +120,7 @@ async def list_doctor_invites(patient: ConsentedPatient, session: UserSession) -
     responses={404: {"description": "No open invite with this id"}},
 )
 async def revoke_doctor_invite(
-    invite_id: UUID, patient: ConsentedPatient, session: UserSession
+    invite_id: UUID, patient: CurrentUser, session: UserSession
 ) -> Response:
     try:
         await revoke_invite(session, patient.user_id, invite_id)

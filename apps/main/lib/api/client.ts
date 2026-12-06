@@ -90,6 +90,7 @@ export type GrantDuration = NonNullable<
   components["schemas"]["Approval"]["duration"]
 >;
 export type GrantedPatient = components["schemas"]["GrantedPatientOut"];
+export type PatientGrant = components["schemas"]["PatientGrantOut"];
 
 /**
  * A non-2xx API answer with its problem+json `type` (e.g.
@@ -158,6 +159,24 @@ export async function declineAccessRequest(
   );
   if (!data) throw new ApiError(response.status);
   return data;
+}
+
+/** The Patient's active Access grants, soonest expiry first. */
+export async function fetchGrants(api: ApiClient): Promise<PatientGrant[]> {
+  const { data, response } = await api.GET("/grants");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Revoke an Access grant: the Doctor loses access on their next request. */
+export async function revokeGrant(
+  api: ApiClient,
+  grantId: string,
+): Promise<void> {
+  const { response } = await api.DELETE("/grants/{grant_id}", {
+    params: { path: { grant_id: grantId } },
+  });
+  if (!response.ok) throw new ApiError(response.status);
 }
 
 /** The Patients who granted the Doctor access that is still active. */

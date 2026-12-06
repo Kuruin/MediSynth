@@ -3,7 +3,7 @@ a duration; the Doctor follows the emailed link, signs in as a Doctor and accept
 an Access grant. Driven through the HTTP API, with the email read from the stack's Mailpit."""
 
 import re
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -16,6 +16,7 @@ from medisynth.api import create_app
 from medisynth.email import EmailMessage, EmailNotSent
 from tests.harness import Actor, Harness, LocalSupabase
 from tests.test_access_requests import DOCTOR_PROFILE, PATIENT_PROFILE, _consent, _onboard
+from tests.test_consent import publish_new_terms  # noqa: F401 - fixture
 
 PROBLEMS = "https://medisynth.app/problems"
 INVITE_LINK = re.compile(r"http://localhost:3000/invite/([A-Za-z0-9_-]{43})\b")
@@ -261,6 +262,22 @@ async def test_a_patient_sees_and_revokes_only_their_own_invites(
     other = await client.delete(f"/invites/{invite['id']}", headers=people.other_patient.headers)
     assert other.status_code == 404
     assert await _open_ids(client, people.patient) == [invite["id"]]
+
+
+async def test_new_terms_block_inviting_but_not_seeing_or_withdrawing_invites(
+    client: AsyncClient,
+    people: People,
+    publish_new_terms: Callable[[], Awaitable[str]],  # noqa: F811 - the imported fixture
+) -> None:
+    invite = (await _invite(client, people.patient, people.doctor.email)).json()
+    await publish_new_terms()
+
+    blocked = await _invite(client, people.patient, people.other_doctor.email)
+    assert blocked.status_code == 403
+    assert blocked.json()["type"] == f"{PROBLEMS}/consent-required"
+    assert await _open_ids(client, people.patient) == [invite["id"]]
+    revoked = await client.delete(f"/invites/{invite['id']}", headers=people.patient.headers)
+    assert revoked.status_code == 204
 
 
 class _DownMailer:

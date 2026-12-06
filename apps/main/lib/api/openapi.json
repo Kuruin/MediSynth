@@ -974,6 +974,51 @@
         "title": "Me",
         "type": "object"
       },
+      "PatientGrantOut": {
+        "properties": {
+          "doctor": {
+            "$ref": "#/components/schemas/DoctorProfile"
+          },
+          "doctor_id": {
+            "format": "uuid",
+            "title": "Doctor Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "granted_at": {
+            "format": "date-time",
+            "title": "Granted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "request",
+              "invite"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doctor_id",
+          "granted_at",
+          "expires_at",
+          "doctor",
+          "source"
+        ],
+        "title": "PatientGrantOut",
+        "type": "object"
+      },
       "PatientOnboarding": {
         "properties": {
           "date_of_birth": {
@@ -1932,6 +1977,82 @@
         ]
       }
     },
+    "/grants": {
+      "get": {
+        "description": "The Patient's active Access grants, soonest expiry first.\n\nNot behind the consent gate: a Patient can always see and withdraw access.",
+        "operationId": "list_grants_grants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PatientGrantOut"
+                  },
+                  "title": "Response List Grants Grants Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Grants",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/grants/{grant_id}": {
+      "delete": {
+        "description": "Revoke an Access grant now: the Doctor loses access on their next request.",
+        "operationId": "revoke_access_grant_grants__grant_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Grant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No active grant with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Access Grant",
+        "tags": [
+          "access"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -1956,7 +2077,7 @@
     },
     "/invites": {
       "get": {
-        "description": "The Patient's invites that can still be accepted, newest first.",
+        "description": "The Patient's invites that can still be accepted, newest first. Not consent-gated, like\n``GET /grants``: a Patient can always see and withdraw access they gave.",
         "operationId": "list_doctor_invites_invites_get",
         "responses": {
           "200": {

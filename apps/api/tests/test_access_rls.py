@@ -251,12 +251,82 @@ async def test_only_the_patient_can_grant_access_to_their_record(
             )
 
 
-async def test_nobody_can_change_a_grant_yet(harness: Harness, people: People) -> None:
+# Revoking a grant (#44)
+
+REVOKE = "update public.access_grants set revoked_at = now() where id = :id returning id"
+
+
+async def _revoked_at(harness: Harness, patient: Actor) -> list[object]:
+    async with harness.session_as(patient) as session:
+        return list(
+            (await session.execute(text("select revoked_at from public.access_grants"))).scalars()
+        )
+
+
+async def test_a_patient_revokes_their_own_grant(harness: Harness, people: People) -> None:
+    grant_id = await _grant(harness, people.patient_a, people.doctor_a)
+
+    async with harness.session_as(people.patient_a) as session:
+        changed = (await session.execute(text(REVOKE), {"id": grant_id})).all()
+
+    assert len(changed) == 1
+    async with harness.session_as(people.doctor_a) as session:
+        active = await session.scalar(
+            text("select public.has_active_grant(:p)"), {"p": _uid(people.patient_a)}
+        )
+    assert active is False
+
+
+@pytest.mark.parametrize("by", ["doctor", "other_patient"])
+async def test_only_the_patient_can_revoke_their_grant(
+    harness: Harness, people: People, by: str
+) -> None:
+    grant_id = await _grant(harness, people.patient_a, people.doctor_a)
+    actor = people.doctor_a if by == "doctor" else people.patient_b
+
+    async with harness.session_as(actor) as session:
+        changed = (await session.execute(text(REVOKE), {"id": grant_id})).all()
+
+    assert changed == []
+    assert await _revoked_at(harness, people.patient_a) == [None]
+
+
+@pytest.mark.parametrize("by", ["doctor", "patient"])
+async def test_nobody_can_extend_a_grant(harness: Harness, people: People, by: str) -> None:
     await _grant(harness, people.patient_a, people.doctor_a)
+    actor = people.doctor_a if by == "doctor" else people.patient_a
     with pytest.raises(DBAPIError, match="permission denied"):
-        async with harness.session_as(people.doctor_a) as session:
+        async with harness.session_as(actor) as session:
             await session.execute(
                 text("update public.access_grants set expires_at = now() + interval '9 years'")
+            )
+
+
+async def test_a_revoked_grant_cannot_be_restored(harness: Harness, people: People) -> None:
+    grant_id = await _grant(harness, people.patient_a, people.doctor_a)
+    async with harness.session_as(people.patient_a) as session:
+        await session.execute(text(REVOKE), {"id": grant_id})
+
+    async with harness.session_as(people.patient_a) as session:
+        changed = await session.execute(
+            text("update public.access_grants set revoked_at = null where id = :id returning id"),
+            {"id": grant_id},
+        )
+        assert changed.all() == []
+
+
+async def test_a_grant_cannot_be_revoked_with_a_future_date(
+    harness: Harness, people: People
+) -> None:
+    grant_id = await _grant(harness, people.patient_a, people.doctor_a)
+    with pytest.raises(DBAPIError, match="row-level security"):
+        async with harness.session_as(people.patient_a) as session:
+            await session.execute(
+                text(
+                    "update public.access_grants set revoked_at = now() + interval '1 day'"
+                    " where id = :id"
+                ),
+                {"id": grant_id},
             )
 
 
