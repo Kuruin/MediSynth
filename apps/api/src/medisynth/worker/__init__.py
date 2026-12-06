@@ -4,7 +4,8 @@ script ``medisynth-worker``).
 Jobs live in procrastinate's tables in the same Postgres (schema ``procrastinate``). They are
 queued by SQL in the same transaction as the change that needs them (``complete_upload`` and
 ``retry_upload`` call ``public.queue_process_upload``; ``request_upload_deletion`` calls
-``public.queue_delete_upload``; ``request_account_deletion`` calls ``public.queue_delete_account``), so the API never talks to procrastinate.
+``public.queue_delete_upload``; ``request_account_deletion`` calls
+``public.queue_delete_account``), so the API never talks to procrastinate.
 
 Run it locally (from ``apps/api``, against the stack in ``MEDISYNTH_WORKER_DATABASE_URL``)::
 

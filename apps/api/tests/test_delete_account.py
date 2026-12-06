@@ -117,7 +117,8 @@ async def _leftovers(harness: Harness, user_id: str) -> dict[str, int]:
         left: dict[str, int] = {}
         for table, column in columns.all():
             count = await conn.scalar(
-                text(f'select count(*) from public."{table}" where "{column}" = :id'),
+                # Names come from the catalogue, not from input.
+                text(f'select count(*) from public."{table}" where "{column}" = :id'),  # noqa: S608
                 {"id": UUID(user_id)},
             )
             if count:
