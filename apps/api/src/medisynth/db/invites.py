@@ -143,8 +143,9 @@ async def accept_invite(
     row = (
         await session.execute(
             text(
-                "select p.user_id, p.medical_id, p.full_name, g.expires_at"
-                " from public.access_grants g join public.patients p on p.user_id = g.patient_id"
+                "select p.patient_id, p.medical_id, p.full_name, g.expires_at"
+                " from public.access_grants g"
+                " join public.my_granted_patients() p on p.patient_id = g.patient_id"
                 " where g.id = :id"
             ),
             {"id": grant_id},
@@ -153,7 +154,7 @@ async def accept_invite(
     await write_access_log(
         session,
         AccessLogEntry(
-            patient_id=row.user_id,
+            patient_id=row.patient_id,
             actor_type="doctor",
             actor_id=doctor_id,
             action="invite.accept",
@@ -163,7 +164,7 @@ async def accept_invite(
         ),
     )
     return GrantedPatient(
-        patient_id=row.user_id,
+        patient_id=row.patient_id,
         medical_id=row.medical_id,
         full_name=row.full_name,
         expires_at=row.expires_at,

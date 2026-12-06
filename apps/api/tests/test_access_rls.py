@@ -333,7 +333,8 @@ async def test_a_grant_cannot_be_revoked_with_a_future_date(
 # Which Doctors a Patient sees, and which Patients a Doctor sees
 
 DOCTORS = "select user_id::text from public.doctors"
-PATIENTS = "select user_id::text from public.patients"
+GRANTED = "select patient_id::text from public.my_granted_patients()"
+"""What a Doctor sees of Patients: only through this definer, only with an active grant."""
 
 
 async def test_a_patient_sees_the_doctors_who_asked_them_and_no_others(
@@ -350,8 +351,34 @@ async def test_a_doctor_sees_a_patient_only_with_an_active_grant(
 ) -> None:
     await _requests_and_grants(harness, people)
 
-    assert await _visible(harness, people.doctor_a, PATIENTS) == {(people.patient_b.user_id,)}
-    assert await _visible(harness, people.doctor_b, PATIENTS) == set()
+    assert await _visible(harness, people.doctor_a, GRANTED) == {(people.patient_b.user_id,)}
+    assert await _visible(harness, people.doctor_b, GRANTED) == set()
+
+
+async def test_a_granted_doctor_sees_only_the_patients_name_and_medical_id(
+    harness: Harness, people: People
+) -> None:
+    await _grant(harness, people.patient_a, people.doctor_a)
+
+    async with harness.session_as(people.doctor_a) as session:
+        # No row of the table itself: date of birth, sex and language stay with the Patient.
+        table = await session.execute(
+            text("select date_of_birth, sex, preferred_language from public.patients")
+        )
+        assert table.all() == []
+        granted = await session.execute(text("select * from public.my_granted_patients()"))
+        assert list(granted.keys()) == ["patient_id", "medical_id", "full_name"]
+        assert [tuple(map(str, row)) for row in granted] == [
+            (people.patient_a.user_id, people.medical_id_a, "Ravi Kulkarni")
+        ]
+
+
+async def test_a_patient_sees_nobody_through_the_doctors_function(
+    harness: Harness, people: People
+) -> None:
+    await _requests_and_grants(harness, people)
+
+    assert await _visible(harness, people.patient_b, GRANTED) == set()
 
 
 @pytest.mark.parametrize(
@@ -368,7 +395,7 @@ async def test_a_revoked_or_expired_grant_shows_the_doctor_nothing(
         {"id": grant_id},
     )
 
-    assert await _visible(harness, people.doctor_a, PATIENTS) == set()
+    assert await _visible(harness, people.doctor_a, GRANTED) == set()
     async with harness.session_as(people.doctor_a) as session:
         active = await session.scalar(
             text("select public.has_active_grant(:p)"), {"p": _uid(people.patient_a)}
