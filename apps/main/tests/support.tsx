@@ -8,6 +8,9 @@ import {
   type AccessLogItem,
   type AccessLogPage,
   createApiClient,
+  type EmergencyCard,
+  type EmergencyCardFieldName,
+  type EmergencyCardFields,
   type GrantedPatient,
   type Me,
   type PendingAccessRequest,
@@ -158,12 +161,14 @@ export function fakeApi(
   initial: Me,
   {
     consent: initialConsent = "accepted",
+    card,
     accessLog = [],
     uploads: initialUploads = [],
     duplicates = [],
     access = {},
   }: {
     consent?: ConsentState;
+    card?: EmergencyCard;
     accessLog?: AccessLogItem[][];
     uploads?: Upload[];
     duplicates?: string[];
@@ -176,6 +181,7 @@ export function fakeApi(
   const onboardings: unknown[] = [];
   const consents: unknown[] = [];
   const calls: { method: string; path: string; body: unknown }[] = [];
+  const emergencyCard = fakeEmergencyCard(card ?? emptyCard());
   const uploads = [...initialUploads];
   const uploadRequests: UploadRequest[] = [];
   const completed: string[] = [];
@@ -302,6 +308,8 @@ export function fakeApi(
       me = body.role === "doctor" ? DOCTOR : PATIENT;
       return Response.json(me, { status: 201 });
     }
+    const cardResponse = await emergencyCard.handle(request, pathname);
+    if (cardResponse) return cardResponse;
     if (request.method === "GET" && pathname === "/consents/current")
       return Response.json(consent);
     if (request.method === "POST" && pathname === "/consents") {
@@ -334,8 +342,104 @@ export function fakeApi(
     uploads,
     uploadRequests,
     completed,
+    cardSaves: emergencyCard.saves,
+    cardLog: emergencyCard.log,
     calls,
   };
+}
+
+const REQUIRED: EmergencyCardFieldName[] = [
+  "allergies",
+  "blood_thinners",
+  "critical_conditions",
+  "emergency_contacts",
+];
+
+const unanswered = (visible = true) => ({ state: null, value: null, visible });
+
+export function emptyFields(): EmergencyCardFields {
+  return {
+    photo_visible: false,
+    allergies: unanswered(),
+    blood_thinners: unanswered(),
+    critical_conditions: unanswered(),
+    medications: unanswered(),
+    implanted_devices: unanswered(),
+    blood_group: unanswered(),
+    emergency_contacts: unanswered(),
+    languages: unanswered(),
+  };
+}
+
+export function emptyCard(): EmergencyCard {
+  return {
+    active: false,
+    updated_at: null,
+    identity: { full_name: "Asha Patil", age: 42, sex: "female" },
+    has_photo: false,
+    photo_url: null,
+    fields: emptyFields(),
+    missing: [...REQUIRED],
+  };
+}
+
+export const PHOTO_UPLOAD_URL =
+  "http://storage.test/storage/v1/object/upload/sign/emergency-photos/me/photo?token=t";
+
+/** The `/emergency-card` endpoints, with the API's rule for `missing`. */
+function fakeEmergencyCard(initial: EmergencyCard) {
+  let card = initial;
+  const saves: EmergencyCardFields[] = [];
+  const log: string[] = [];
+  const missingOf = (fields: EmergencyCardFields) =>
+    REQUIRED.filter((name) => fields[name].state == null);
+  const handle = async (
+    request: Request,
+    pathname: string,
+  ): Promise<Response | undefined> => {
+    const route = `${request.method} ${pathname}`;
+    if (route === "GET /emergency-card") return Response.json(card);
+    if (route === "PUT /emergency-card") {
+      const fields = (await request.json()) as EmergencyCardFields;
+      saves.push(fields);
+      log.push("save");
+      card = {
+        ...card,
+        fields,
+        missing: missingOf(fields),
+        updated_at: "2026-12-06T12:00:00+05:30",
+      };
+      return Response.json(card);
+    }
+    if (route === "POST /emergency-card/activate") {
+      log.push("activate");
+      const missing = missingOf(card.fields);
+      if (missing.length > 0)
+        return Response.json(
+          {
+            type: "https://medisynth.app/problems/emergency-card-incomplete",
+            missing,
+          },
+          {
+            status: 409,
+            headers: { "content-type": "application/problem+json" },
+          },
+        );
+      card = { ...card, active: true };
+      return Response.json(card);
+    }
+    if (route === "POST /emergency-card/photo") {
+      log.push("photo");
+      card = {
+        ...card,
+        has_photo: true,
+        photo_url: "http://storage.test/photo",
+      };
+      return Response.json({ upload_url: PHOTO_UPLOAD_URL });
+    }
+    return undefined;
+  };
+  return { handle, saves, log };
 }
 
 export function renderWithQuery(ui: ReactNode) {

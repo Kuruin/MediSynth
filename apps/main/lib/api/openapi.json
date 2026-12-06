@@ -246,6 +246,72 @@
         "title": "AccessRequestOut",
         "type": "object"
       },
+      "AllergiesAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Allergy"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "AllergiesAnswer",
+        "type": "object"
+      },
+      "Allergy": {
+        "additionalProperties": false,
+        "properties": {
+          "reaction": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reaction",
+            "type": "string"
+          },
+          "substance": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Substance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "substance",
+          "reaction"
+        ],
+        "title": "Allergy",
+        "type": "object"
+      },
       "Approval": {
         "properties": {
           "duration": {
@@ -263,6 +329,121 @@
         "title": "Approval",
         "type": "object"
       },
+      "BloodGroupAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "BloodGroupAnswer",
+        "type": "object"
+      },
+      "CardIdentity": {
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "title": "Sex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "age",
+          "sex"
+        ],
+        "title": "CardIdentity",
+        "type": "object"
+      },
+      "ConditionsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriticalConditions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "ConditionsAnswer",
+        "type": "object"
+      },
       "ConsentAcceptance": {
         "properties": {
           "terms_version": {
@@ -274,6 +455,50 @@
           "terms_version"
         ],
         "title": "ConsentAcceptance",
+        "type": "object"
+      },
+      "ContactsAnswer": {
+        "additionalProperties": false,
+        "description": "Answered only with contacts: at least one is required to activate.",
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EmergencyContact"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "ContactsAnswer",
         "type": "object"
       },
       "CreatedUpload": {
@@ -290,6 +515,43 @@
           "signed_upload"
         ],
         "title": "CreatedUpload",
+        "type": "object"
+      },
+      "CriticalConditions": {
+        "additionalProperties": false,
+        "properties": {
+          "conditions": {
+            "items": {
+              "enum": [
+                "diabetes",
+                "epilepsy",
+                "heart_disease",
+                "asthma_copd",
+                "kidney_disease",
+                "bleeding_disorder",
+                "pregnancy"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
+          }
+        },
+        "title": "CriticalConditions",
         "type": "object"
       },
       "DoctorOnboarding": {
@@ -366,6 +628,171 @@
           "registration_verified"
         ],
         "title": "DoctorProfile",
+        "type": "object"
+      },
+      "EmergencyCardFields": {
+        "additionalProperties": false,
+        "description": "Everything the Patient types on their card, in display order.",
+        "properties": {
+          "allergies": {
+            "$ref": "#/components/schemas/AllergiesAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "blood_group": {
+            "$ref": "#/components/schemas/BloodGroupAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "blood_thinners": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "critical_conditions": {
+            "$ref": "#/components/schemas/ConditionsAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "emergency_contacts": {
+            "$ref": "#/components/schemas/ContactsAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "implanted_devices": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "languages": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "medications": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "photo_visible": {
+            "default": false,
+            "title": "Photo Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "EmergencyCardFields",
+        "type": "object"
+      },
+      "EmergencyCardView": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/EmergencyCardFields"
+          },
+          "has_photo": {
+            "title": "Has Photo",
+            "type": "boolean"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/CardIdentity"
+          },
+          "missing": {
+            "items": {
+              "enum": [
+                "allergies",
+                "blood_thinners",
+                "critical_conditions",
+                "medications",
+                "implanted_devices",
+                "blood_group",
+                "emergency_contacts",
+                "languages"
+              ],
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "active",
+          "updated_at",
+          "identity",
+          "has_photo",
+          "photo_url",
+          "fields",
+          "missing"
+        ],
+        "title": "EmergencyCardView",
+        "type": "object"
+      },
+      "EmergencyContact": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "pattern": "^\\+?[0-9][0-9 ()-]{5,19}$",
+            "title": "Phone",
+            "type": "string"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ],
+        "title": "EmergencyContact",
         "type": "object"
       },
       "GrantedPatientOut": {
@@ -613,6 +1040,19 @@
         "title": "PendingAccessRequest",
         "type": "object"
       },
+      "PhotoUpload": {
+        "properties": {
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_url"
+        ],
+        "title": "PhotoUpload",
+        "type": "object"
+      },
       "ProcessingConsent": {
         "properties": {
           "accepted_at": {
@@ -700,6 +1140,47 @@
           "text_url"
         ],
         "title": "Terms",
+        "type": "object"
+      },
+      "TextAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "TextAnswer",
         "type": "object"
       },
       "UploadOut": {
@@ -1235,6 +1716,152 @@
         "summary": "List My Patients",
         "tags": [
           "access"
+        ]
+      }
+    },
+    "/emergency-card": {
+      "get": {
+        "operationId": "read_emergency_card_emergency_card_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Emergency Card",
+        "tags": [
+          "emergency-card"
+        ]
+      },
+      "put": {
+        "operationId": "save_emergency_card_emergency_card_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCardFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Required fields are unanswered (listed in `missing`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Emergency Card",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
+    "/emergency-card/activate": {
+      "post": {
+        "operationId": "activate_emergency_card_emergency_card_activate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Required fields are unanswered (listed in `missing`)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activate Emergency Card",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
+    "/emergency-card/photo": {
+      "delete": {
+        "operationId": "remove_photo_emergency_card_photo_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Photo",
+        "tags": [
+          "emergency-card"
+        ]
+      },
+      "post": {
+        "description": "A signed URL to upload the card photo to the Patient's own prefix in a private bucket.\n\nLogged as ``emergency_card.update`` when issued.",
+        "operationId": "start_photo_upload_emergency_card_photo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Photo Upload",
+        "tags": [
+          "emergency-card"
         ]
       }
     },
