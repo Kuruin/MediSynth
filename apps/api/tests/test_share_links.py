@@ -134,6 +134,35 @@ async def test_anyone_with_the_token_views_the_record_and_the_open_is_logged(
     ]
 
 
+async def test_the_shared_record_shows_corrections_and_leaves_out_deleted_findings(
+    client: AsyncClient, patient: Actor, processor: Processor
+) -> None:
+    await processed(client, patient, processor, "S001.pdf")
+    findings = (await client.get("/timeline", headers=patient.headers)).json()["reports"][0][
+        "findings"
+    ]
+    tg = next(f for f in findings if f["test_as_printed"] == "TG")
+    deleted = next(f for f in findings if f["id"] != tg["id"])
+    url = f"/findings/{tg['id']}"
+    await client.patch(url, headers=patient.headers, json={"value_as_printed": "1.79"})
+    await client.patch(url, headers=patient.headers, json={"unit": "mmol/L"})
+    await client.patch(url, headers=patient.headers, json={"value_as_printed": "17.9"})
+    await client.delete(f"/findings/{deleted['id']}", headers=patient.headers)
+    link = await _create(client, patient)
+    own = (await client.get("/timeline", headers=patient.headers)).json()
+
+    shared = (await client.get(f"/public/share/{link['token']}")).json()["timeline"]
+
+    assert shared == own
+    shared_findings = shared["reports"][0]["findings"]
+    assert deleted["id"] not in [f["id"] for f in shared_findings]
+    shared_tg = next(f for f in shared_findings if f["id"] == tg["id"])
+    assert shared_tg["value_as_printed"] == "179"
+    assert [
+        (c["field"], c["original_value"], c["corrected_value"]) for c in shared_tg["corrections"]
+    ] == [("value_as_printed", "179", "17.9"), ("unit", "mg/dL", "mmol/L")]
+
+
 async def test_a_wrong_token_is_not_found(client: AsyncClient, patient: Actor) -> None:
     await _create(client, patient)
     missing = await client.get(f"/public/share/{'x' * 43}")

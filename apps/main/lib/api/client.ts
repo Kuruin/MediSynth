@@ -441,6 +441,39 @@ export async function fetchTimeline(api: ApiClient): Promise<TimelineData> {
   return data;
 }
 
+export type Correction = components["schemas"]["CorrectionOut"];
+export type FindingField = Correction["field"];
+export type FindingCorrection = components["schemas"]["FindingCorrection"];
+
+/**
+ * Correct a Finding (`PATCH /findings/{id}`, logged): one Correction per
+ * field given, the printed value is kept. Returns the Finding as the
+ * Timeline now shows it.
+ */
+export async function correctFinding(
+  api: ApiClient,
+  findingId: string,
+  body: FindingCorrection,
+): Promise<TimelineFinding> {
+  const { data, response } = await api.PATCH("/findings/{finding_id}", {
+    params: { path: { finding_id: findingId } },
+    body,
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Delete a Finding from every view of the record (`DELETE /findings/{id}`, logged). */
+export async function deleteFinding(
+  api: ApiClient,
+  findingId: string,
+): Promise<void> {
+  const { response } = await api.DELETE("/findings/{finding_id}", {
+    params: { path: { finding_id: findingId } },
+  });
+  if (!response.ok) throw new ApiError(response.status);
+}
+
 /** A 5-minute signed URL for an Upload's original file (logged as a file view). */
 export async function fetchFileUrl(
   api: ApiClient,

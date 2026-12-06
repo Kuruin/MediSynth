@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import type {
+  Correction,
+  FindingField,
   ReportType,
   TimelineData,
   TimelineFinding,
@@ -12,7 +14,9 @@ import type {
 
 /*
  * The Timeline (GLOSSARY): a Patient's Reports, newest Report date first,
- * each with its Findings exactly as printed. Read-only by default, so the
+ * each with its Findings exactly as printed, and the Patient's latest
+ * Correction of any field marked "Corrected by patient" beside the printed
+ * value. Read-only by default, so the
  * Doctor record view and the Share link view render it as is; the Patient's
  * screen adds the original-file button (`onOpenFile`) and per-Finding actions
  * (`findingActions`, for correct/delete).
@@ -36,6 +40,28 @@ const reportDate = new Intl.DateTimeFormat("en-IN", {
 /** "2026-02-14" -> "14 Feb 2026" (a calendar date: no time zone shift). */
 export function formatReportDate(date: string): string {
   return reportDate.format(new Date(`${date}T00:00:00Z`));
+}
+
+export const FINDING_FIELD_LABELS: Record<FindingField, string> = {
+  test_as_printed: "Test",
+  value_as_printed: "Value",
+  unit: "Unit",
+  range_as_printed: "Range",
+  name_as_printed: "Medicine",
+  dose: "Dose",
+  frequency: "Frequency",
+  duration: "Duration",
+  instructions: "Instructions",
+};
+
+/** A field as the Timeline shows it: the latest Correction, else as printed. */
+export function shownValue(
+  finding: TimelineFinding,
+  field: FindingField,
+): string | null {
+  const corrected = finding.corrections.find((c) => c.field === field);
+  if (corrected) return corrected.corrected_value;
+  return (finding as unknown as Record<FindingField, string | null>)[field];
 }
 
 /** Shown on every record view (spec #23 §9). */
@@ -163,23 +189,44 @@ function abnormalLabel(f: TimelineTest): string | null {
   return null;
 }
 
+/** "Corrected by patient", with what the Report printed for each field. */
+function CorrectionNote({ corrections }: { corrections: Correction[] }) {
+  if (corrections.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-0.5 text-sm text-ink-body">
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-soft px-2.5 py-0.5 font-medium text-ink">
+        <span aria-hidden="true">✎</span>
+        Corrected by patient
+      </span>
+      {corrections.map((c) => (
+        <span key={c.field}>
+          {`On the report: ${FINDING_FIELD_LABELS[c.field]} ${c.original_value ?? "(blank)"}`}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function TestRow({ finding: f }: { finding: TimelineTest }) {
   const flag = abnormalLabel(f);
-  const value = [f.value_as_printed, f.unit].filter(Boolean).join(" ");
+  const value = [shownValue(f, "value_as_printed"), shownValue(f, "unit")]
+    .filter(Boolean)
+    .join(" ");
+  const range = shownValue(f, "range_as_printed");
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-base text-ink">{f.test_as_printed}</span>
+        <span className="text-base text-ink">
+          {shownValue(f, "test_as_printed")}
+        </span>
         <span
           className={`text-base font-semibold tabular-nums ${flag ? "text-accent-strong" : "text-ink"}`}
         >
           {value}
         </span>
       </div>
-      {f.range_as_printed ? (
-        <span className="text-sm text-ink-body">
-          Range: {f.range_as_printed}
-        </span>
+      {range ? (
+        <span className="text-sm text-ink-body">Range: {range}</span>
       ) : null}
       {flag ? (
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-tint px-2.5 py-0.5 text-sm font-medium text-accent-strong">
@@ -187,21 +234,19 @@ function TestRow({ finding: f }: { finding: TimelineTest }) {
           {flag}
         </span>
       ) : null}
+      <CorrectionNote corrections={f.corrections} />
     </div>
   );
 }
 
 function MedicationRow({ finding: f }: { finding: TimelineMedication }) {
-  const details: [string, string | null][] = [
-    ["Dose", f.dose],
-    ["Frequency", f.frequency],
-    ["Duration", f.duration],
-    ["Instructions", f.instructions],
-  ];
+  const details: [string, string | null][] = (
+    ["dose", "frequency", "duration", "instructions"] as const
+  ).map((field) => [FINDING_FIELD_LABELS[field], shownValue(f, field)]);
   return (
     <div className="flex flex-col gap-1">
       <span className="text-base font-semibold text-ink">
-        {f.name_as_printed}
+        {shownValue(f, "name_as_printed")}
       </span>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
         {details
@@ -213,6 +258,7 @@ function MedicationRow({ finding: f }: { finding: TimelineMedication }) {
             </div>
           ))}
       </dl>
+      <CorrectionNote corrections={f.corrections} />
     </div>
   );
 }

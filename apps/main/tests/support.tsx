@@ -20,9 +20,11 @@ import {
   type PendingAccessRequest,
   type ProcessingConsent,
   type PublicEmergencyCard,
+  type FindingField,
   type SharedRecord,
   type ShareLink,
   type TimelineData,
+  type TimelineFinding,
   type TimelineMedication,
   type TimelineReport,
   type TimelineTest,
@@ -219,6 +221,7 @@ export function testFinding(
     flagged_on_report: false,
     abnormal_vs_range: false,
     abnormal: false,
+    corrections: [],
     ...overrides,
   };
 }
@@ -234,6 +237,7 @@ export function medicationFinding(
     frequency: "1-0-1",
     duration: "30 days",
     instructions: null,
+    corrections: [],
     ...overrides,
   };
 }
@@ -268,7 +272,9 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
  * makes every retry fail. `deleted` records the Uploads deleted
  * (`DELETE /uploads/{id}` removes them from the list); `deleteFails` makes
  * every delete fail. `timeline` is what `GET /timeline` answers;
- * `fileUrlRequests` records the Uploads whose file URL was asked for.
+ * `fileUrlRequests` records the Uploads whose file URL was asked for;
+ * `PATCH`/`DELETE /findings/{id}` change the served Timeline and are
+ * recorded in `findingCalls`.
  * `meChanges` records `PATCH /me` bodies; `accountDeletions` counts accepted
  * `DELETE /me` calls (`deleteAccountFails` makes them fail).
  * `access` sets the Access request answers; `calls`
@@ -331,6 +337,52 @@ export function fakeApi(
   const retried: string[] = [];
   const deleted: string[] = [];
   const fileUrlRequests: string[] = [];
+  let ownTimeline = timeline;
+  const findingCalls: { method: string; id: string; body: unknown }[] = [];
+  const findingRoutes = async (request: Request, pathname: string) => {
+    const id = pathname.match(/^\/findings\/([^/]+)$/)?.[1];
+    if (!id) return null;
+    const found = ownTimeline.reports
+      .flatMap((r) => r.findings)
+      .find((f) => f.id === id);
+    if (request.method === "DELETE") {
+      findingCalls.push({ method: "DELETE", id, body: null });
+      if (!found) return new Response(null, { status: 404 });
+      ownTimeline = {
+        reports: ownTimeline.reports.map((r) => ({
+          ...r,
+          findings: r.findings.filter((f) => f.id !== id),
+        })),
+      };
+      return new Response(null, { status: 204 });
+    }
+    if (request.method !== "PATCH") return null;
+    const body = (await request.json()) as Record<string, string>;
+    findingCalls.push({ method: "PATCH", id, body });
+    if (!found) return new Response(null, { status: 404 });
+    const fields = Object.keys(body);
+    const corrected = {
+      ...found,
+      corrections: [
+        ...found.corrections.filter((c) => !fields.includes(c.field)),
+        ...fields.map((field) => ({
+          field: field as FindingField,
+          original_value: (found as unknown as Record<string, string | null>)[
+            field
+          ]!,
+          corrected_value: body[field]!,
+          corrected_at: "2026-12-06T10:10:00+05:30",
+        })),
+      ],
+    } as TimelineFinding;
+    ownTimeline = {
+      reports: ownTimeline.reports.map((r) => ({
+        ...r,
+        findings: r.findings.map((f) => (f.id === id ? corrected : f)),
+      })),
+    };
+    return Response.json(corrected);
+  };
   const doctorFileUrlRequests: string[] = [];
   const meChanges: unknown[] = [];
   let accountDeletions = 0;
@@ -384,7 +436,7 @@ export function fakeApi(
     const fileUrl = pathname.match(/^\/uploads\/([^/]+)\/file-url$/);
     if (request.method === "GET" && fileUrl) {
       fileUrlRequests.push(fileUrl[1]!);
-      const found = timeline.reports.find((r) => r.upload_id === fileUrl[1]);
+      const found = ownTimeline.reports.find((r) => r.upload_id === fileUrl[1]);
       if (!found) return new Response(null, { status: 404 });
       return Response.json({
         url: `http://storage.test/signed/${found.upload_id}`,
@@ -595,6 +647,8 @@ export function fakeApi(
     }
     if (request.method === "GET" && pathname === "/me")
       return Response.json(me);
+    const findingResponse = await findingRoutes(request, pathname);
+    if (findingResponse) return findingResponse;
     if (request.method === "PATCH" && pathname === "/me") {
       const body = (await request.json()) as {
         preferred_language: NonNullable<Me["patient"]>["preferred_language"];
@@ -612,7 +666,7 @@ export function fakeApi(
     }
     if (request.method === "GET" && pathname === "/timeline") {
       if (me.role !== "patient") return new Response(null, { status: 403 });
-      return Response.json(timeline);
+      return Response.json(ownTimeline);
     }
     if (request.method === "POST" && pathname === "/onboarding") {
       const body = (await request.json()) as { role: string };
@@ -669,6 +723,7 @@ export function fakeApi(
     retried,
     deleted,
     fileUrlRequests,
+    findingCalls,
     doctorFileUrlRequests,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,

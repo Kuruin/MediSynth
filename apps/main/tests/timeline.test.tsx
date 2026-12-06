@@ -191,3 +191,116 @@ describe("Timeline component, read-only", () => {
     expect(screen.getByText(/not a diagnostic tool/i)).toBeTruthy();
   });
 });
+
+const CORRECTED_TG = testFinding({
+  test_as_printed: "TG",
+  value_as_printed: "179",
+  unit: "mg/dL",
+  range_as_printed: "< 150",
+  abnormal_vs_range: true,
+  abnormal: true,
+  corrections: [
+    {
+      field: "value_as_printed",
+      original_value: "179",
+      corrected_value: "17.9",
+      corrected_at: "2026-12-06T10:00:00+05:30",
+    },
+  ],
+});
+
+describe("Corrections on the Timeline", () => {
+  it("shows the corrected value, a corrected-by-patient mark and the original (read-only views too)", () => {
+    renderWithQuery(
+      <Timeline
+        timeline={{ reports: [report({ findings: [CORRECTED_TG] })] }}
+      />,
+    );
+
+    const row = screen.getByText("TG").closest("li")!;
+    expect(text(row)).toContain("17.9 mg/dL");
+    expect(text(row)).toContain("Corrected by patient");
+    expect(text(row)).toContain("On the report: Value 179");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows a corrected medication field with the printed one", () => {
+    const med = medicationFinding({
+      dose: "40 mg",
+      corrections: [
+        {
+          field: "dose",
+          original_value: "40 mg",
+          corrected_value: "20 mg",
+          corrected_at: "2026-12-06T10:00:00+05:30",
+        },
+      ],
+    });
+    renderWithQuery(
+      <Timeline timeline={{ reports: [report({ findings: [med] })] }} />,
+    );
+
+    const row = screen.getByText(med.name_as_printed).closest("li")!;
+    expect(text(row)).toContain("Dose: 20 mg");
+    expect(text(row)).toContain("Corrected by patient");
+    expect(text(row)).toContain("On the report: Dose 40 mg");
+  });
+});
+
+describe("Correcting and deleting a Finding", () => {
+  async function tgRow() {
+    const lab = (await reportCards())[0]!;
+    return within(lab).getByText("TG").closest("li")! as HTMLElement;
+  }
+
+  it("corrects only the fields the Patient changed", async () => {
+    const fake = fakeApi(PATIENT, { timeline: { reports: [LAB] } });
+    const { user } = renderScreen(fake.api);
+    const tg = LAB.findings[2]!;
+
+    await user.click(
+      within(await tgRow()).getByRole("button", { name: /correct/i }),
+    );
+    const value = within(await tgRow()).getByLabelText("Value");
+    await user.clear(value);
+    await user.type(value, "17.9");
+    await user.click(
+      within(await tgRow()).getByRole("button", { name: /save/i }),
+    );
+
+    expect(fake.findingCalls).toEqual([
+      { method: "PATCH", id: tg.id, body: { value_as_printed: "17.9" } },
+    ]);
+    await vi.waitFor(async () =>
+      expect(text(await tgRow())).toContain("Corrected by patient"),
+    );
+    expect(text(await tgRow())).toContain("17.9 mg/dL");
+  });
+
+  it("deletes a Finding after the Patient confirms", async () => {
+    const fake = fakeApi(PATIENT, { timeline: { reports: [LAB] } });
+    const { user } = renderScreen(fake.api);
+    const tg = LAB.findings[2]!;
+
+    await user.click(
+      within(await tgRow()).getByRole("button", { name: /delete/i }),
+    );
+    await user.click(
+      within(await tgRow()).getByRole("button", { name: /keep it/i }),
+    );
+    expect(fake.findingCalls).toEqual([]);
+
+    await user.click(
+      within(await tgRow()).getByRole("button", { name: /delete/i }),
+    );
+    await user.click(
+      within(await tgRow()).getByRole("button", { name: /yes, delete/i }),
+    );
+
+    expect(fake.findingCalls).toEqual([
+      { method: "DELETE", id: tg.id, body: null },
+    ]);
+    await vi.waitFor(() => expect(screen.queryByText("TG")).toBeNull());
+    expect(screen.getByText("MCV")).toBeTruthy();
+  });
+});

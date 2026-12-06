@@ -80,10 +80,23 @@ async def _share_token(client: AsyncClient, patient: Actor) -> str:
     return created.json()["token"]
 
 
+async def _corrected_and_deleted_finding(client: AsyncClient, patient: Actor) -> None:
+    timeline = (await client.get("/timeline", headers=patient.headers)).json()
+    first, second = timeline["reports"][0]["findings"][:2]
+    field = "value_as_printed" if first["kind"] == "test" else "dose"
+    corrected = await client.patch(
+        f"/findings/{first['id']}", json={field: "corrected"}, headers=patient.headers
+    )
+    assert corrected.status_code == 200
+    deleted = await client.delete(f"/findings/{second['id']}", headers=patient.headers)
+    assert deleted.status_code == 204
+
+
 @pytest.fixture
 async def account(harness: Harness, client: AsyncClient) -> AsyncGenerator[Account]:
-    """A Patient with a processed Upload, an active Emergency card with a photo, an Access
-    grant to one Doctor, an open invite to another and a Share link."""
+    """A Patient with a processed Upload (one Finding corrected, one deleted), an active
+    Emergency card with a photo, an Access grant to one Doctor, an open invite to another and a
+    Share link."""
     patient = await harness.create_user("delete_account_patient")
     doctor = await harness.create_user("delete_account_doctor")
     invited = await harness.create_user("delete_account_invited")
@@ -94,6 +107,7 @@ async def account(harness: Harness, client: AsyncClient) -> AsyncGenerator[Accou
             assert onboarded.status_code == 201
         await upload_file(client, patient, (FIXTURES / "S018.pdf").read_bytes())
         await run_worker(harness.worker_settings(), extractor=FixtureExtractor(FIXTURES))
+        await _corrected_and_deleted_finding(client, patient)
         await _granted(client, doctor, patient)
         yield Account(
             patient=patient,
@@ -177,6 +191,7 @@ async def test_deleting_leaves_only_access_log_rows_and_no_storage_objects(
     before = await _leftovers(harness, uid)
     assert before["uploads.patient_id"] == 1
     assert before["findings.patient_id"] > 0
+    assert before["finding_corrections.patient_id"] == 1
     assert before["storage.objects"] == 2  # the Upload's file and the Emergency card photo
     assert before["access_grants.patient_id"] == 1
     assert before["doctor_invites.patient_id"] == 1

@@ -11,6 +11,7 @@ from medisynth.api import (
     doctor_record,
     emergency_card,
     emergency_public,
+    findings,
     invites,
     me,
     share_links,
@@ -63,6 +64,7 @@ def create_app(
     app.include_router(consent.router)
     app.include_router(uploads.router)
     app.include_router(timeline.router)
+    app.include_router(findings.router)
     app.include_router(emergency_card.router)
     app.include_router(emergency_public.router)
     app.include_router(access.doctor_router)

@@ -13,6 +13,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from medisynth.db.access_log import write_access_log
+from medisynth.db.timeline import in_field_order
 from medisynth.domain.access_log import AccessLogEntry, Action, RequestOrigin
 from medisynth.domain.extraction import ReportType
 from medisynth.domain.people import Sex
@@ -23,6 +24,8 @@ from medisynth.domain.share_links import (
     ShareLink,
 )
 from medisynth.domain.timeline import (
+    Correction,
+    FindingField,
     Timeline,
     TimelineFinding,
     TimelineMedication,
@@ -116,6 +119,18 @@ def _opt_bool(value: Any) -> bool | None:
     return None if value is None else bool(value)
 
 
+def _corrections(f: dict[str, Any]) -> tuple[Correction, ...]:
+    return in_field_order(
+        Correction(
+            field=cast(FindingField, c["field"]),
+            original_value=_opt_str(c["original_value"]),
+            corrected_value=str(c["corrected_value"]),
+            corrected_at=datetime.fromisoformat(str(c["corrected_at"])),
+        )
+        for c in cast(list[dict[str, Any]], f.get("corrections") or [])
+    )
+
+
 def _finding(f: dict[str, Any]) -> TimelineFinding:
     if f["kind"] == "test":
         return TimelineTest(
@@ -126,6 +141,7 @@ def _finding(f: dict[str, Any]) -> TimelineFinding:
             range_as_printed=_opt_str(f["range_as_printed"]),
             flagged_on_report=_opt_bool(f["flagged_on_report"]),
             abnormal_vs_range=_opt_bool(f["abnormal_vs_range"]),
+            corrections=_corrections(f),
         )
     return TimelineMedication(
         id=UUID(f["id"]),
@@ -134,6 +150,7 @@ def _finding(f: dict[str, Any]) -> TimelineFinding:
         frequency=_opt_str(f["frequency"]),
         duration=_opt_str(f["duration"]),
         instructions=_opt_str(f["instructions"]),
+        corrections=_corrections(f),
     )
 
 

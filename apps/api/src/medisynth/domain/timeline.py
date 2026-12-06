@@ -3,12 +3,41 @@ with its Findings exactly as printed. The same shape serves the Patient, a Docto
 Access grant and a Share link holder: only who may read it differs."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
 from medisynth.domain.extraction import ReportType
 from medisynth.domain.uploads import MimeType
+
+TestField = Literal["test_as_printed", "value_as_printed", "unit", "range_as_printed"]
+MedicationField = Literal["name_as_printed", "dose", "frequency", "duration", "instructions"]
+FindingField = TestField | MedicationField
+
+TEST_FIELDS: tuple[TestField, ...] = (
+    "test_as_printed",
+    "value_as_printed",
+    "unit",
+    "range_as_printed",
+)
+MEDICATION_FIELDS: tuple[MedicationField, ...] = (
+    "name_as_printed",
+    "dose",
+    "frequency",
+    "duration",
+    "instructions",
+)
+
+
+@dataclass(frozen=True)
+class Correction:
+    """The latest Correction (GLOSSARY) of one field of a Finding, by the Patient. The Finding
+    itself keeps the value as printed; ``original_value`` repeats it."""
+
+    field: FindingField
+    original_value: str | None
+    corrected_value: str
+    corrected_at: datetime
 
 
 @dataclass(frozen=True)
@@ -26,6 +55,8 @@ class TimelineTest:
     """The Report itself marks the value (H/L, a flag column, ``*``)."""
     abnormal_vs_range: bool | None
     """The value is outside its printed range, even if the Report doesn't flag it."""
+    corrections: tuple[Correction, ...] = ()
+    """The latest Correction per corrected field, in field order. Empty if never corrected."""
     kind: Literal["test"] = "test"
 
     @property
@@ -43,6 +74,8 @@ class TimelineMedication:
     frequency: str | None
     duration: str | None
     instructions: str | None
+    corrections: tuple[Correction, ...] = ()
+    """The latest Correction per corrected field, in field order. Empty if never corrected."""
     kind: Literal["medication"] = "medication"
 
 

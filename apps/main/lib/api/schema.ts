@@ -273,6 +273,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/findings/{finding_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Finding
+         * @description Delete a Finding: it disappears from the Timeline (and every view of the record). 404
+         *     ``finding-not-found`` if it isn't the Patient's or is already deleted. Not consent-gated,
+         *     like deleting an Upload: a Patient can always remove data.
+         */
+        delete: operations["remove_finding_findings__finding_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Finding
+         * @description Correct a Finding: one Correction per field given. Returns the Finding as the Timeline
+         *     now shows it. 404 ``finding-not-found`` if it isn't the Patient's or was deleted; 422
+         *     ``field-not-correctable`` (with ``fields``) for fields of the other kind of Finding.
+         */
+        patch: operations["patch_finding_findings__finding_id__patch"];
+        trace?: never;
+    };
     "/grants": {
         parameters: {
             query?: never;
@@ -822,6 +850,24 @@ export interface components {
              */
             visible: boolean;
         };
+        /**
+         * CorrectionOut
+         * @description The latest Correction of one field, by the Patient: show the corrected value, a
+         *     "corrected by patient" mark and the original value.
+         */
+        CorrectionOut: {
+            /**
+             * Corrected At
+             * Format: date-time
+             */
+            corrected_at: string;
+            /** Corrected Value */
+            corrected_value: string;
+            /** Field */
+            field: ("test_as_printed" | "value_as_printed" | "unit" | "range_as_printed") | ("name_as_printed" | "dose" | "frequency" | "duration" | "instructions");
+            /** Original Value */
+            original_value: string | null;
+        };
         /** CreatedShareLinkOut */
         CreatedShareLinkOut: {
             /**
@@ -1015,6 +1061,31 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * FindingCorrection
+         * @description The fields to correct and their right values. Give only the fields that are wrong; a
+         *     test result takes the test fields, a medication the medication fields.
+         */
+        FindingCorrection: {
+            /** Dose */
+            dose?: string | null;
+            /** Duration */
+            duration?: string | null;
+            /** Frequency */
+            frequency?: string | null;
+            /** Instructions */
+            instructions?: string | null;
+            /** Name As Printed */
+            name_as_printed?: string | null;
+            /** Range As Printed */
+            range_as_printed?: string | null;
+            /** Test As Printed */
+            test_as_printed?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value As Printed */
+            value_as_printed?: string | null;
+        };
         /** GrantedPatientOut */
         GrantedPatientOut: {
             /**
@@ -1091,6 +1162,8 @@ export interface components {
         };
         /** MedicationFindingOut */
         MedicationFindingOut: {
+            /** Corrections */
+            corrections: components["schemas"]["CorrectionOut"][];
             /** Dose */
             dose: string | null;
             /** Duration */
@@ -1360,6 +1433,8 @@ export interface components {
             abnormal: boolean;
             /** Abnormal Vs Range */
             abnormal_vs_range: boolean | null;
+            /** Corrections */
+            corrections: components["schemas"]["CorrectionOut"][];
             /** Flagged On Report */
             flagged_on_report: boolean | null;
             /**
@@ -1987,6 +2062,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    remove_finding_findings__finding_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_finding_findings__finding_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingCorrection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestFindingOut"] | components["schemas"]["MedicationFindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

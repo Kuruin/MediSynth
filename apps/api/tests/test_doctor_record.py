@@ -109,6 +109,33 @@ async def test_a_granted_doctor_sees_the_same_timeline_as_the_patient(
     ]
 
 
+async def test_the_doctor_sees_correction_marks_and_not_deleted_findings(
+    client: AsyncClient, people: People
+) -> None:
+    await _granted(client, people.doctor, people.patient, people.medical_id)
+    own = (await client.get("/timeline", headers=people.patient.headers)).json()
+    lab = next(r for r in own["reports"] if r["report_type"] == "lab_report")
+    corrected, deleted = lab["findings"][:2]
+    patched = await client.patch(
+        f"/findings/{corrected['id']}",
+        headers=people.patient.headers,
+        json={"value_as_printed": "12.3"},
+    )
+    assert patched.status_code == 200, patched.text
+    removed = await client.delete(f"/findings/{deleted['id']}", headers=people.patient.headers)
+    assert removed.status_code == 204
+
+    got = (await client.get(_timeline_url(people.patient), headers=people.doctor.headers)).json()
+
+    findings = {f["id"]: f for r in got["reports"] for f in r["findings"]}
+    assert deleted["id"] not in findings
+    shown = findings[corrected["id"]]
+    assert shown["value_as_printed"] == corrected["value_as_printed"]
+    assert [
+        (c["field"], c["original_value"], c["corrected_value"]) for c in shown["corrections"]
+    ] == [("value_as_printed", corrected["value_as_printed"], "12.3")]
+
+
 async def test_the_doctor_timeline_names_the_patient_and_when_access_ends(
     client: AsyncClient, people: People
 ) -> None:

@@ -8,6 +8,7 @@ import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { ErrorText } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
+import { FindingActions } from "@/components/patient/finding-actions";
 import { Timeline } from "@/components/record/timeline";
 import { type ApiClient, fetchFileUrl, fetchTimeline } from "@/lib/api/client";
 
@@ -87,6 +88,13 @@ export function TimelineScreen({
           listLabel="Your reports"
           onOpenFile={(r) => open.mutate(r.upload_id)}
           openingUploadId={open.isPending ? open.variables : null}
+          findingActions={(finding) => (
+            <FindingActions
+              api={api}
+              finding={finding}
+              queryKey={timelineQueryKey(userId)}
+            />
+          )}
         />
         <ErrorText
           error={
