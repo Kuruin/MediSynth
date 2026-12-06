@@ -35,7 +35,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from medisynth.api.jwt import InvalidToken, JwksVerifier
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.consent import has_current_consent
 from medisynth.db.people import get_role
 from medisynth.db.session import Database
@@ -126,7 +126,7 @@ AnonSession = Annotated[AsyncSession, Depends(_anon_session)]
 def wrong_role(role: Role) -> Problem:
     return Problem(
         403,
-        type="https://medisynth.app/problems/wrong-role",
+        type=f"{PROBLEM_BASE}/wrong-role",
         detail=f"Only a {role} account can do this",
     )
 
@@ -142,7 +142,7 @@ def _require(role: Role) -> Callable[[CurrentUser, UserSession], Awaitable[None]
 PATIENTS_ONLY = [Depends(_require("patient"))]
 DOCTORS_ONLY = [Depends(_require("doctor"))]
 
-CONSENT_REQUIRED = "https://medisynth.app/problems/consent-required"
+CONSENT_REQUIRED = f"{PROBLEM_BASE}/consent-required"
 
 
 async def _consented_patient(user: CurrentUser, session: UserSession) -> UserClaims:

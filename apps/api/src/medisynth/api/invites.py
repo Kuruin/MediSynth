@@ -21,7 +21,7 @@ from medisynth.api.deps import (
     Origin,
     UserSession,
 )
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.invites import (
     InviteNotOpen,
     InviteRefusal,
@@ -37,8 +37,6 @@ from medisynth.email import EmailNotSent
 
 patient_router = APIRouter(tags=["invites"], dependencies=PATIENTS_ONLY)
 doctor_router = APIRouter(tags=["invites"], dependencies=DOCTORS_ONLY)
-
-_PROBLEMS = "https://medisynth.app/problems"
 
 
 def _email(value: str) -> str:
@@ -101,7 +99,7 @@ async def create_doctor_invite(
         # Raising rolls the invite back: no invite exists that its Doctor never heard about.
         raise Problem(
             502,
-            type=f"{_PROBLEMS}/email-not-sent",
+            type=f"{PROBLEM_BASE}/email-not-sent",
             detail="We couldn't send the invite email. Try again in a moment",
         ) from e
     return _out(invite)
@@ -127,7 +125,7 @@ async def revoke_doctor_invite(
     except InviteNotOpen as e:
         raise Problem(
             404,
-            type=f"{_PROBLEMS}/invite-not-open",
+            type=f"{PROBLEM_BASE}/invite-not-open",
             detail="This invite was already accepted, revoked or has expired",
         ) from e
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -166,7 +164,7 @@ async def accept_doctor_invite(
         patient = await accept_invite(session, user.user_id, token, origin)
     except InviteRefused as e:
         code, kind, detail = _REFUSED[e.reason]
-        raise Problem(code, type=f"{_PROBLEMS}/{kind}", detail=detail) from e
+        raise Problem(code, type=f"{PROBLEM_BASE}/{kind}", detail=detail) from e
     return GrantedPatientOut(
         patient_id=patient.patient_id,
         medical_id=patient.medical_id,

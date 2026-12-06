@@ -19,7 +19,7 @@ from medisynth.api.deps import (
     StorageClient,
     UserSession,
 )
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.emergency_card import (
     PHOTO_BUCKET,
     CardInactive,
@@ -38,8 +38,8 @@ from medisynth.storage import Storage, StorageRefused
 
 router = APIRouter(tags=["emergency-card"], dependencies=PATIENTS_ONLY)
 
-CARD_INCOMPLETE = "https://medisynth.app/problems/emergency-card-incomplete"
-CARD_INACTIVE = "https://medisynth.app/problems/emergency-card-inactive"
+CARD_INCOMPLETE = f"{PROBLEM_BASE}/emergency-card-incomplete"
+CARD_INACTIVE = f"{PROBLEM_BASE}/emergency-card-inactive"
 
 
 class CardIdentity(BaseModel):

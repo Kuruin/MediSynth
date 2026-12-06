@@ -199,26 +199,67 @@ async def test_a_patient_cannot_read_their_card_through_the_public_function(
 
 
 async def test_anon_can_call_nothing_else(harness: Harness, actors: Actors) -> None:
+    """Every schema of ours anon could reach: ``public`` (the Data API), ``procrastinate`` (the
+    job queue) and ``storage`` (Supabase Storage, which runs anon requests as ``anon``)."""
     async with harness.session_as(actors.anon) as session:
         functions = await session.execute(
             text(
-                "select p.proname from pg_proc p"
-                " where p.pronamespace = 'public'::regnamespace"
+                "select n.nspname || '.' || p.proname from pg_proc p"
+                " join pg_namespace n on n.oid = p.pronamespace"
+                " where n.nspname in ('public', 'procrastinate')"
                 " and has_function_privilege('anon', p.oid, 'execute')"
             )
         )
         relations = await session.execute(
             text(
-                "select c.relname from pg_class c"
-                " where c.relnamespace = 'public'::regnamespace"
+                "select n.nspname || '.' || c.relname from pg_class c"
+                " join pg_namespace n on n.oid = c.relnamespace"
+                " where n.nspname in ('public', 'procrastinate')"
                 " and (has_table_privilege('anon', c.oid,"
                 "      'select, insert, update, delete, truncate, references, trigger')"
                 "   or (c.relkind = 'S' and has_sequence_privilege('anon', c.oid, 'usage')))"
             )
         )
         # The public Emergency card and Share link views (#46): nothing else.
-        assert set(functions.scalars().all()) == {"get_emergency_card", "get_shared_record"}
+        assert set(functions.scalars().all()) == {
+            "public.get_emergency_card",
+            "public.get_shared_record",
+        }
         assert relations.scalars().all() == []
+        assert (
+            await session.scalar(
+                text("select has_schema_privilege('anon', 'procrastinate', 'usage')")
+            )
+            is False
+        )
+
+        # Storage: Supabase grants anon its tables and helper functions; RLS keeps them empty.
+        # So no anon-callable SECURITY DEFINER function, RLS on every table anon may touch,
+        # and no policy that applies to anon.
+        storage_definers = await session.execute(
+            text(
+                "select p.proname from pg_proc p"
+                " where p.pronamespace = 'storage'::regnamespace and p.prosecdef"
+                " and has_function_privilege('anon', p.oid, 'execute')"
+            )
+        )
+        storage_without_rls = await session.execute(
+            text(
+                "select c.relname from pg_class c"
+                " where c.relnamespace = 'storage'::regnamespace and c.relkind in ('r', 'p')"
+                " and not c.relrowsecurity"
+                " and has_table_privilege('anon', c.oid, 'select, insert, update, delete')"
+            )
+        )
+        storage_anon_policies = await session.execute(
+            text(
+                "select tablename || ': ' || policyname from pg_policies"
+                " where schemaname = 'storage' and roles && array['anon', 'public']::name[]"
+            )
+        )
+        assert storage_definers.scalars().all() == []
+        assert storage_without_rls.scalars().all() == []
+        assert storage_anon_policies.scalars().all() == []
 
 
 async def test_anon_cannot_issue_a_token(harness: Harness, actors: Actors) -> None:

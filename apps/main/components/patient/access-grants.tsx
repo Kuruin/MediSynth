@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
-import { formatDate } from "@/components/doctor/my-patients";
 import { Button, ErrorText } from "@/components/form";
 import {
   fetchGrants,
@@ -10,6 +9,7 @@ import {
   type ApiClient,
   type PatientGrant,
 } from "@/lib/api/client";
+import { formatDate } from "@/lib/dates";
 
 export function accessGrantsQueryKey(userId: string | undefined) {
   return ["access-grants", userId] as const;

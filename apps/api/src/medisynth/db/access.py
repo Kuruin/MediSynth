@@ -259,19 +259,21 @@ async def list_granted_patients(
     (only ``patient_id``, if given)."""
     rows = await session.execute(
         text(
-            "select p.user_id, p.medical_id, p.full_name, max(g.expires_at) as expires_at"
+            # A Doctor reads Patients only through ``my_granted_patients()`` (name and
+            # Medical ID, spec §6.6), never the ``patients`` table.
+            "select p.patient_id, p.medical_id, p.full_name, max(g.expires_at) as expires_at"
             " from public.access_grants g"
-            " join public.patients p on p.user_id = g.patient_id"
+            " join public.my_granted_patients() p on p.patient_id = g.patient_id"
             " where g.doctor_id = :doctor_id and g.revoked_at is null and g.expires_at > now()"
             " and (cast(:patient_id as uuid) is null or g.patient_id = :patient_id)"
-            " group by p.user_id, p.medical_id, p.full_name"
+            " group by p.patient_id, p.medical_id, p.full_name"
             " order by expires_at, p.full_name"
         ),
         {"doctor_id": doctor_id, "patient_id": patient_id},
     )
     return [
         GrantedPatient(
-            patient_id=row.user_id,
+            patient_id=row.patient_id,
             medical_id=row.medical_id,
             full_name=row.full_name,
             expires_at=row.expires_at,

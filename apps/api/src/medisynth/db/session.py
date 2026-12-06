@@ -24,8 +24,12 @@ _SET_CLAIMS = text("select set_config('request.jwt.claims', :claims, true)")
 
 
 def create_engine(database_url: str) -> AsyncEngine:
-    """Engine for the API's connecting role (``medisynth_api``: no BYPASSRLS)."""
-    return create_async_engine(database_url, pool_pre_ping=True)
+    """Engine for a connecting role (the API's ``medisynth_api`` or the worker's
+    ``medisynth_worker``: no BYPASSRLS).
+
+    ``hide_parameters`` keeps bound values (possibly patient data) out of error messages and
+    so out of logged tracebacks (spec §10)."""
+    return create_async_engine(database_url, pool_pre_ping=True, hide_parameters=True)
 
 
 class Database:

@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { formatDateTime } from "@/components/patient/share-links";
 import { Timeline } from "@/components/record/timeline";
 import { type ApiClient, fetchSharedRecord } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * The Share link view (spec #23 story 22): a Patient's whole record,

@@ -66,3 +66,13 @@ async def test_connecting_role_cannot_become_a_privileged_role(harness: Harness,
     async with harness.api_db.engine.connect() as conn:
         with pytest.raises(DBAPIError, match="permission denied"):
             await conn.execute(text(f"set role {role}"))
+
+
+async def test_a_database_error_never_quotes_the_bound_values(harness: Harness) -> None:
+    # A failed statement ends up in logs (tracebacks); its parameters may be patient data.
+    with pytest.raises(DBAPIError) as failed:
+        async with harness.api_db.as_worker() as session:
+            await session.execute(text("select cast(:v as text), 1 / 0"), {"v": "Haemoglobin 9.1"})
+
+    assert "division by zero" in str(failed.value)
+    assert "Haemoglobin" not in str(failed.value)

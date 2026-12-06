@@ -9,7 +9,7 @@ from fastapi import APIRouter, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from medisynth.api.deps import CurrentUser, Origin, UserSession, wrong_role
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.people import (
     AlreadyOnboarded,
     get_account,
@@ -189,7 +189,7 @@ async def onboard(body: Onboarding, user: CurrentUser, session: UserSession) -> 
     except AlreadyOnboarded as e:
         raise Problem(
             409,
-            type="https://medisynth.app/problems/already-onboarded",
+            type=f"{PROBLEM_BASE}/already-onboarded",
             detail="This account has already been set up",
         ) from e
     return _me(user, await get_account(session, user.user_id))

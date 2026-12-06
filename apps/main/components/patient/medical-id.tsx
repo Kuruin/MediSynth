@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Card } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
@@ -21,17 +19,8 @@ export function MedicalIdScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const consented = useConsentGate(api, session?.user.id, me.data?.role);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const medicalId = consented ? me.data?.patient?.medical_id : undefined;
   if (session && me.isError) {

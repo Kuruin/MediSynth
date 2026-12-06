@@ -1,7 +1,8 @@
 """RLS for a Doctor reading a granted record (spec #23 §6.6; ticket #43): a Doctor selects the
-Patient's ``patients`` row, ``uploads``, ``reports`` and ``findings`` only while they hold an
-**active** Access grant from that Patient; with no grant, an expired grant or a revoked one they
-see nothing. A Doctor never writes any record table, grant or not.
+Patient's name and Medical ID (``my_granted_patients()``), ``uploads``, ``reports`` and
+``findings`` only while they hold an **active** Access grant from that Patient; with no grant,
+an expired grant or a revoked one they see nothing. A Doctor never writes any
+record table, grant or not.
 
 Original files are not readable through Storage with the Doctor's own token even under a grant:
 the API signs them with the secret key after checking the grant, so every view is logged."""
@@ -85,7 +86,8 @@ async def _grant(harness: Harness, patient: Actor, doctor: Actor, state: GrantSt
 
 
 VISIBLE_PATIENTS = {
-    "patients": "select user_id::text from public.patients",
+    # A Doctor reads Patients only through this definer (name and Medical ID, spec §6.6).
+    "patients": "select patient_id::text from public.my_granted_patients()",
     "uploads": "select distinct patient_id::text from public.uploads",
     "reports": "select distinct patient_id::text from public.reports",
     "findings": "select distinct patient_id::text from public.findings",

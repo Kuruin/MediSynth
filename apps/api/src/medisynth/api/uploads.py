@@ -29,7 +29,7 @@ from medisynth.api.deps import (
     StorageClient,
     UserSession,
 )
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.access_log import write_access_log
 from medisynth.db.uploads import (
     DuplicateUpload,
@@ -55,10 +55,10 @@ from medisynth.storage import DOWNLOAD_SECONDS, StorageRefused
 
 router = APIRouter(tags=["uploads"], dependencies=PATIENTS_ONLY)
 
-DUPLICATE = "https://medisynth.app/problems/duplicate-upload"
-FILE_MISSING = "https://medisynth.app/problems/upload-file-missing"
-NOT_FAILED = "https://medisynth.app/problems/upload-not-failed"
-BEING_DELETED = "https://medisynth.app/problems/upload-being-deleted"
+DUPLICATE = f"{PROBLEM_BASE}/duplicate-upload"
+FILE_MISSING = f"{PROBLEM_BASE}/upload-file-missing"
+NOT_FAILED = f"{PROBLEM_BASE}/upload-not-failed"
+BEING_DELETED = f"{PROBLEM_BASE}/upload-being-deleted"
 
 
 class UploadRequest(BaseModel):

@@ -2,9 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useId, useState } from "react";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText, inputClass } from "@/components/form";
 import {
@@ -44,23 +43,14 @@ export function AccessRequestsScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
   const consented = useConsentGate(api, userId, me.data?.role);
   const requests = useQuery({
     queryKey: accessRequestsQueryKey(userId),
     queryFn: () => fetchAccessRequests(api),
     enabled: consented && userId !== undefined,
   });
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const title = "Doctors asking for access";
   if (session && (me.isError || requests.isError)) {

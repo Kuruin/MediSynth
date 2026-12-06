@@ -6,7 +6,7 @@ from fastapi import APIRouter, Response, status
 from pydantic import BaseModel
 
 from medisynth.api.deps import PATIENTS_ONLY, CurrentUser, Origin, UserSession
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.consent import TermsChanged, accept_terms, get_consent_status
 from medisynth.domain.consent import ConsentStatus
 
@@ -69,7 +69,7 @@ async def accept_current_terms(
     except TermsChanged as e:
         raise Problem(
             409,
-            type="https://medisynth.app/problems/terms-changed",
+            type=f"{PROBLEM_BASE}/terms-changed",
             detail="The terms have changed: read and accept the current version",
         ) from e
     if not created:

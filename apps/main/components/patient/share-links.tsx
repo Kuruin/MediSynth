@@ -2,10 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useId, useState } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useId, useState } from "react";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, ErrorText } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
@@ -18,6 +17,7 @@ import {
   type ShareDuration,
   type ShareLink,
 } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Share links (spec #23 story 21): the Patient makes a link that lets anyone
@@ -43,20 +43,6 @@ export function shareUrl(token: string) {
   return `${window.location.origin}/share#${token}`;
 }
 
-const dateTime = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Kolkata",
-});
-
-/** "7 Dec 2026, 10:00 am" in India time. */
-export function formatDateTime(iso: string): string {
-  return dateTime.format(new Date(iso));
-}
-
 export function ShareLinksScreen({
   auth,
   api,
@@ -64,18 +50,9 @@ export function ShareLinksScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
   const consented = useConsentGate(api, userId, me.data?.role);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">

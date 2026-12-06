@@ -19,7 +19,7 @@ from fastapi import APIRouter
 
 from medisynth.api.access import GrantedPatientOut
 from medisynth.api.deps import DOCTORS_ONLY, CurrentUser, Origin, StorageClient, UserSession
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.api.timeline import TimelineOut, timeline_out
 from medisynth.api.uploads import FileUrlOut
 from medisynth.db.access import get_granted_patient
@@ -33,7 +33,7 @@ from medisynth.storage import DOWNLOAD_SECONDS, StorageRefused
 
 router = APIRouter(tags=["record"], dependencies=DOCTORS_ONLY)
 
-NO_ACTIVE_GRANT = "https://medisynth.app/problems/no-active-grant"
+NO_ACTIVE_GRANT = f"{PROBLEM_BASE}/no-active-grant"
 _NO_GRANT: dict[int | str, dict[str, Any]] = {
     403: {"description": "No active Access grant from this Patient"}
 }

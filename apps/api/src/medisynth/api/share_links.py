@@ -20,7 +20,7 @@ from medisynth.api.deps import (
     Origin,
     UserSession,
 )
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.api.timeline import TimelineOut, timeline_out
 from medisynth.db.share_links import (
     ShareLinkNotActive,
@@ -34,8 +34,6 @@ from medisynth.domain.share_links import DEFAULT_SHARE_DURATION, ShareDuration, 
 
 patient_router = APIRouter(tags=["share links"], dependencies=PATIENTS_ONLY)
 public_router = APIRouter(tags=["public"])
-
-_PROBLEMS = "https://medisynth.app/problems"
 
 
 class ShareLinkCreate(BaseModel):
@@ -107,7 +105,7 @@ async def revoke_link(
     except ShareLinkNotActive as e:
         raise Problem(
             404,
-            type=f"{_PROBLEMS}/share-link-not-active",
+            type=f"{PROBLEM_BASE}/share-link-not-active",
             detail="This Share link was already revoked or has expired",
         ) from e
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -124,7 +122,7 @@ async def read_shared(token: str, session: AnonSession, origin: Origin) -> Share
         # The same answer for a wrong, expired or revoked link.
         raise Problem(
             404,
-            type=f"{_PROBLEMS}/share-link-not-found",
+            type=f"{PROBLEM_BASE}/share-link-not-found",
             detail="This Share link has expired or was turned off",
         )
     return SharedRecordOut(

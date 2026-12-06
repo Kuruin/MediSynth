@@ -42,10 +42,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchMe(api: ApiClient): Promise<Me> {
-  const { data, response } = await api.GET("/me");
+/** The response body, or `ApiError` with the status when there is none (non-2xx). */
+function unwrap<T>({ data, response }: { data?: T; response: Response }): T {
   if (!data) throw new ApiError(response.status);
   return data;
+}
+
+export async function fetchMe(api: ApiClient): Promise<Me> {
+  return unwrap(await api.GET("/me"));
 }
 
 /**
@@ -56,9 +60,7 @@ export async function onboard(
   api: ApiClient,
   body: PatientOnboarding | DoctorOnboarding,
 ): Promise<Me> {
-  const { data, response } = await api.POST("/onboarding", { body });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.POST("/onboarding", { body }));
 }
 
 export type Language = components["schemas"]["Settings"]["preferred_language"];
@@ -68,11 +70,11 @@ export async function changeLanguage(
   api: ApiClient,
   language: Language,
 ): Promise<Me> {
-  const { data, response } = await api.PATCH("/me", {
-    body: { preferred_language: language },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.PATCH("/me", {
+      body: { preferred_language: language },
+    }),
+  );
 }
 
 /**
@@ -88,9 +90,7 @@ export type ProcessingConsent = components["schemas"]["ProcessingConsent"];
 
 /** The current terms version and whether the user has accepted it. */
 export async function fetchConsent(api: ApiClient): Promise<ProcessingConsent> {
-  const { data, response } = await api.GET("/consents/current");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/consents/current"));
 }
 
 /** Accept a terms version (`POST /consents`). 409 if it is no longer current. */
@@ -98,11 +98,11 @@ export async function acceptTerms(
   api: ApiClient,
   termsVersion: string,
 ): Promise<ProcessingConsent> {
-  const { data, response } = await api.POST("/consents", {
-    body: { terms_version: termsVersion },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.POST("/consents", {
+      body: { terms_version: termsVersion },
+    }),
+  );
 }
 
 export type PendingAccessRequest =
@@ -115,9 +115,12 @@ export type GrantDuration = NonNullable<
 export type GrantedPatient = components["schemas"]["GrantedPatientOut"];
 export type PatientGrant = components["schemas"]["PatientGrantOut"];
 
+/** Every problem+json `type` the API sends is `${PROBLEM_BASE}/<kind>`. */
+export const PROBLEM_BASE = "https://medisynth.app/problems";
+
 /**
  * A non-2xx API answer with its problem+json `type` (e.g.
- * `https://medisynth.app/problems/request-pending`), when it has one.
+ * `${PROBLEM_BASE}/request-pending`), when it has one.
  */
 export class ApiProblem extends ApiError {
   constructor(
@@ -152,9 +155,7 @@ export async function requestAccess(
 export async function fetchAccessRequests(
   api: ApiClient,
 ): Promise<PendingAccessRequest[]> {
-  const { data, response } = await api.GET("/access-requests");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/access-requests"));
 }
 
 /** Approve a pending request for `duration`, creating an Access grant. */
@@ -163,12 +164,12 @@ export async function approveAccessRequest(
   requestId: string,
   duration: GrantDuration,
 ): Promise<AccessGrant> {
-  const { data, response } = await api.POST(
-    "/access-requests/{request_id}/approve",
-    { params: { path: { request_id: requestId } }, body: { duration } },
+  return unwrap(
+    await api.POST("/access-requests/{request_id}/approve", {
+      params: { path: { request_id: requestId } },
+      body: { duration },
+    }),
   );
-  if (!data) throw new ApiError(response.status);
-  return data;
 }
 
 /** Decline a pending request. */
@@ -176,19 +177,16 @@ export async function declineAccessRequest(
   api: ApiClient,
   requestId: string,
 ): Promise<AccessRequest> {
-  const { data, response } = await api.POST(
-    "/access-requests/{request_id}/decline",
-    { params: { path: { request_id: requestId } } },
+  return unwrap(
+    await api.POST("/access-requests/{request_id}/decline", {
+      params: { path: { request_id: requestId } },
+    }),
   );
-  if (!data) throw new ApiError(response.status);
-  return data;
 }
 
 /** The Patient's active Access grants, soonest expiry first. */
 export async function fetchGrants(api: ApiClient): Promise<PatientGrant[]> {
-  const { data, response } = await api.GET("/grants");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/grants"));
 }
 
 /** Revoke an Access grant: the Doctor loses access on their next request. */
@@ -206,9 +204,7 @@ export async function revokeGrant(
 export async function fetchMyPatients(
   api: ApiClient,
 ): Promise<GrantedPatient[]> {
-  const { data, response } = await api.GET("/doctor/patients");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/doctor/patients"));
 }
 
 export type DoctorInvite = components["schemas"]["InviteOut"];
@@ -228,9 +224,7 @@ export async function inviteDoctor(
 
 /** The Patient's invites that can still be accepted, newest first. */
 export async function fetchInvites(api: ApiClient): Promise<DoctorInvite[]> {
-  const { data, response } = await api.GET("/invites");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/invites"));
 }
 
 /** Withdraw an open invite; its link stops working. */
@@ -336,8 +330,7 @@ export async function fetchPublicEmergencyCard(
 
 /** A signed URL to PUT the card photo to (replacing any earlier one). */
 export async function startPhotoUpload(api: ApiClient): Promise<string> {
-  const { data, response } = await api.POST("/emergency-card/photo");
-  if (!data) throw new ApiError(response.status);
+  const data = unwrap(await api.POST("/emergency-card/photo"));
   return data.upload_url;
 }
 
@@ -353,9 +346,7 @@ export type SignedUpload = components["schemas"]["SignedUploadOut"];
 
 /** The Patient's own Uploads with their status, newest first. */
 export async function fetchUploads(api: ApiClient): Promise<Upload[]> {
-  const { data, response } = await api.GET("/uploads");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/uploads"));
 }
 
 /**
@@ -366,9 +357,7 @@ export async function startUpload(
   api: ApiClient,
   body: { sha256: string; size_bytes: number; mime_type: UploadMimeType },
 ): Promise<{ upload: Upload; signed_upload: SignedUpload }> {
-  const { data, response } = await api.POST("/uploads", { body });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.POST("/uploads", { body }));
 }
 
 /** Tell the API the file is in Storage (`POST /uploads/{id}/complete`). */
@@ -376,11 +365,11 @@ export async function completeUpload(
   api: ApiClient,
   uploadId: string,
 ): Promise<Upload> {
-  const { data, response } = await api.POST("/uploads/{upload_id}/complete", {
-    params: { path: { upload_id: uploadId } },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.POST("/uploads/{upload_id}/complete", {
+      params: { path: { upload_id: uploadId } },
+    }),
+  );
 }
 
 /** Process a failed Upload again (`POST /uploads/{id}/retry`): it is queued. */
@@ -388,11 +377,11 @@ export async function retryUpload(
   api: ApiClient,
   uploadId: string,
 ): Promise<Upload> {
-  const { data, response } = await api.POST("/uploads/{upload_id}/retry", {
-    params: { path: { upload_id: uploadId } },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.POST("/uploads/{upload_id}/retry", {
+      params: { path: { upload_id: uploadId } },
+    }),
+  );
 }
 
 /**
@@ -419,11 +408,11 @@ export async function fetchAccessLog(
   api: ApiClient,
   cursor?: string,
 ): Promise<AccessLogPage> {
-  const { data, response } = await api.GET("/access-log", {
-    params: { query: cursor ? { cursor } : {} },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.GET("/access-log", {
+      params: { query: cursor ? { cursor } : {} },
+    }),
+  );
 }
 
 export type TimelineData = components["schemas"]["TimelineOut"];
@@ -436,9 +425,7 @@ export type FileUrl = components["schemas"]["FileUrlOut"];
 
 /** The Patient's own Timeline (`GET /timeline`, logged as a record view). */
 export async function fetchTimeline(api: ApiClient): Promise<TimelineData> {
-  const { data, response } = await api.GET("/timeline");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/timeline"));
 }
 
 export type Correction = components["schemas"]["CorrectionOut"];
@@ -455,12 +442,12 @@ export async function correctFinding(
   findingId: string,
   body: FindingCorrection,
 ): Promise<TimelineFinding> {
-  const { data, response } = await api.PATCH("/findings/{finding_id}", {
-    params: { path: { finding_id: findingId } },
-    body,
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.PATCH("/findings/{finding_id}", {
+      params: { path: { finding_id: findingId } },
+      body,
+    }),
+  );
 }
 
 /** Delete a Finding from every view of the record (`DELETE /findings/{id}`, logged). */
@@ -479,11 +466,11 @@ export async function fetchFileUrl(
   api: ApiClient,
   uploadId: string,
 ): Promise<FileUrl> {
-  const { data, response } = await api.GET("/uploads/{upload_id}/file-url", {
-    params: { path: { upload_id: uploadId } },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.GET("/uploads/{upload_id}/file-url", {
+      params: { path: { upload_id: uploadId } },
+    }),
+  );
 }
 
 export type DoctorTimeline = components["schemas"]["DoctorTimelineOut"];
@@ -524,9 +511,7 @@ export type DoctorRequest = components["schemas"]["DoctorRequestOut"];
 export async function fetchMyRequests(
   api: ApiClient,
 ): Promise<DoctorRequest[]> {
-  const { data, response } = await api.GET("/doctor/requests");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/doctor/requests"));
 }
 
 export type ShareLink = components["schemas"]["ShareLinkOut"];
@@ -541,18 +526,16 @@ export async function createShareLink(
   api: ApiClient,
   duration: ShareDuration,
 ): Promise<CreatedShareLink> {
-  const { data, response } = await api.POST("/share-links", {
-    body: { duration },
-  });
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(
+    await api.POST("/share-links", {
+      body: { duration },
+    }),
+  );
 }
 
 /** The Patient's Share links that still work, newest first. */
 export async function fetchShareLinks(api: ApiClient): Promise<ShareLink[]> {
-  const { data, response } = await api.GET("/share-links");
-  if (!data) throw new ApiError(response.status);
-  return data;
+  return unwrap(await api.GET("/share-links"));
 }
 
 /** Turn a Share link off at once (logged). */

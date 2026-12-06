@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -9,7 +8,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { DoctorLinks } from "@/components/doctor/links";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
@@ -18,25 +17,24 @@ import {
   browserCamera,
   type Camera,
 } from "@/components/doctor/qr-camera";
-import { formatDate } from "@/components/doctor/my-patients";
 import {
   ApiProblem,
+  PROBLEM_BASE,
   type ApiClient,
   type DoctorRequest,
   fetchMyRequests,
   requestAccess,
 } from "@/lib/api/client";
-
-const PROBLEMS = "https://medisynth.app/problems";
+import { formatDate } from "@/lib/dates";
 
 const MESSAGES: Record<string, string> = {
-  [`${PROBLEMS}/patient-not-found`]:
+  [`${PROBLEM_BASE}/patient-not-found`]:
     "No Patient has this Medical ID. Check it with the Patient.",
-  [`${PROBLEMS}/request-pending`]:
+  [`${PROBLEM_BASE}/request-pending`]:
     "You already asked this Patient. They haven't decided yet.",
-  [`${PROBLEMS}/already-granted`]:
+  [`${PROBLEM_BASE}/already-granted`]:
     "This Patient has already granted you access.",
-  [`${PROBLEMS}/recently-declined`]:
+  [`${PROBLEM_BASE}/recently-declined`]:
     "This Patient declined your request. You can ask again after 24 hours.",
 };
 
@@ -62,9 +60,7 @@ export function RequestAccessScreen({
   api: ApiClient;
   camera?: Camera;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "doctor");
   const [medicalId, setMedicalId] = useState("");
   const [scanning, setScanning] = useState(false);
   // Known only in the browser: false while prerendering, so hydration matches.
@@ -80,13 +76,6 @@ export function RequestAccessScreen({
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["doctor-requests"] }),
   });
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "doctor") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const title = "Request access";
   if (!session || me.data?.role !== "doctor") {

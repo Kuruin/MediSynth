@@ -1,9 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
@@ -13,6 +11,7 @@ import {
   type ApiClient,
   fetchAccessLog,
 } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/dates";
 
 /**
  * What happened, in plain words, after the actor's name ("Dr Rao" + "viewed
@@ -64,12 +63,6 @@ export function describeAccess(entry: AccessLogItem): string {
   return `${actorLabel(entry.actor)} ${what}`;
 }
 
-const when = new Intl.DateTimeFormat("en-IN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Kolkata",
-});
-
 export function accessLogQueryKey(userId: string | undefined) {
   return ["access-log", userId] as const;
 }
@@ -85,17 +78,8 @@ export function AccessLogScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const consented = useConsentGate(api, session?.user.id, me.data?.role);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const log = useInfiniteQuery({
     queryKey: accessLogQueryKey(session?.user.id),
@@ -133,7 +117,7 @@ export function AccessLogScreen({
                 dateTime={e.at}
                 className="text-sm text-ink-body tabular-nums"
               >
-                {when.format(new Date(e.at))}
+                {formatDateTime(e.at)}
               </time>
             </li>
           ))}

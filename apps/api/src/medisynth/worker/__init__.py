@@ -22,6 +22,7 @@ import sys
 from uuid import UUID
 
 import procrastinate
+from procrastinate.jobs import Job
 
 from medisynth.auth_admin import AuthAdmin
 from medisynth.db.session import Database, create_engine
@@ -29,14 +30,30 @@ from medisynth.extraction import Extractor, FixtureExtractor
 from medisynth.settings import WorkerSettings
 from medisynth.storage import Storage
 from medisynth.worker.deletion import Deleter
-from medisynth.worker.processing import Processor
+from medisynth.worker.processing import ProcessingFailed, Processor
 
 PROCESS_UPLOAD = "process_upload"
 DELETE_UPLOAD = "delete_upload"
 DELETE_ACCOUNT = "delete_account"
 
-RETRY = procrastinate.RetryStrategy(max_attempts=3, exponential_wait=4)
-"""3 retries after the first attempt, waiting 4 s, 16 s, then 64 s."""
+
+class _Retry(procrastinate.RetryStrategy):
+    """Procrastinate's strategy, except a permanent ``ProcessingFailed`` is never retried."""
+
+    def get_retry_decision(
+        self, *, exception: BaseException, job: Job
+    ) -> procrastinate.RetryDecision | None:
+        if isinstance(exception, ProcessingFailed) and exception.permanent:
+            return None
+        return super().get_retry_decision(exception=exception, job=job)
+
+
+RETRY = _Retry(max_attempts=3, exponential_wait=4)
+"""3 retries after the first attempt, waiting 4 s, 16 s, then 64 s.
+
+``max_attempts`` counts retries: procrastinate retries while the job's previous ``attempts``
+(0 on the first run) is below it, so a job runs at most 4 times (``attempts`` = 4 once failed).
+"""
 
 
 def build_app(processor: Processor, deleter: Deleter, conninfo: str) -> procrastinate.App:

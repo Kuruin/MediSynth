@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from medisynth.api.deps import PATIENTS_ONLY, CurrentUser, UserSession
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.access_log import read_access_log
 from medisynth.domain.access_log import (
     Action,
@@ -68,7 +68,7 @@ def _position(cursor: str | None) -> LogPosition | None:
     except ValueError as e:
         raise Problem(
             400,
-            type="https://medisynth.app/problems/invalid-cursor",
+            type=f"{PROBLEM_BASE}/invalid-cursor",
             detail="Start again from the first page",
         ) from e
 

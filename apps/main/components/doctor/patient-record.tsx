@@ -2,22 +2,21 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { formatDate } from "@/components/doctor/my-patients";
 import { ErrorText } from "@/components/form";
 import { openInNewTab, type OpenUrl } from "@/components/patient/timeline";
 import { Timeline } from "@/components/record/timeline";
 import {
   ApiProblem,
+  PROBLEM_BASE,
   type ApiClient,
   fetchPatientFileUrl,
   fetchPatientTimeline,
 } from "@/lib/api/client";
+import { formatDate } from "@/lib/dates";
 
-const NO_ACTIVE_GRANT = "https://medisynth.app/problems/no-active-grant";
+const NO_ACTIVE_GRANT = `${PROBLEM_BASE}/no-active-grant`;
 
 /**
  * A granted Patient's record, read-only: who they are, when the Doctor's
@@ -35,17 +34,8 @@ export function PatientRecordScreen({
   patientId: string;
   openUrl?: OpenUrl;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "doctor");
   const isDoctor = me.data?.role === "doctor";
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "doctor") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const record = useQuery({
     queryKey: ["doctor-record", session?.user.id, patientId],
