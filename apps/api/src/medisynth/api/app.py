@@ -8,6 +8,7 @@ from medisynth.api import (
     access,
     access_log,
     consent,
+    doctor_record,
     emergency_card,
     emergency_public,
     findings,
@@ -68,6 +69,7 @@ def create_app(
     app.include_router(emergency_public.router)
     app.include_router(access.doctor_router)
     app.include_router(access.patient_router)
+    app.include_router(doctor_record.router)
     app.include_router(access_log.router)
     app.include_router(invites.patient_router)
     app.include_router(invites.doctor_router)

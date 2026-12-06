@@ -9,6 +9,8 @@ import {
   type AccessLogPage,
   createApiClient,
   type DoctorInvite,
+  type DoctorRequest,
+  type DoctorTimeline,
   type EmergencyCard,
   type EmergencyCardFieldName,
   type EmergencyCardFields,
@@ -150,6 +152,8 @@ export type AccessOptions = {
   patients?: GrantedPatient[];
   /** problem+json `type` (and status) to answer `POST /access-requests` with. */
   requestProblem?: { status: number; type: string };
+  /** The Doctor's own requests (`GET /doctor/requests`). */
+  myRequests?: DoctorRequest[];
 };
 
 export const OPEN_INVITE: DoctorInvite = {
@@ -289,6 +293,7 @@ export function fakeApi(
     deleteFails = false,
     deleteAccountFails = false,
     timeline = { reports: [] },
+    doctorRecords = {},
     access = {},
     invites = {},
     shareLinks = {},
@@ -305,6 +310,9 @@ export function fakeApi(
     /** Makes `DELETE /me` fail. */
     deleteAccountFails?: boolean;
     timeline?: TimelineData;
+    /** Granted Patients' records by Patient id (`GET /doctor/patients/{id}/timeline`);
+     * any other id answers 403 `no-active-grant`. */
+    doctorRecords?: Record<string, DoctorTimeline>;
     access?: AccessOptions;
     invites?: InviteOptions;
     shareLinks?: ShareLinkOptions;
@@ -329,19 +337,19 @@ export function fakeApi(
   const retried: string[] = [];
   const deleted: string[] = [];
   const fileUrlRequests: string[] = [];
-  let record = timeline;
+  let ownTimeline = timeline;
   const findingCalls: { method: string; id: string; body: unknown }[] = [];
   const findingRoutes = async (request: Request, pathname: string) => {
     const id = pathname.match(/^\/findings\/([^/]+)$/)?.[1];
     if (!id) return null;
-    const found = record.reports
+    const found = ownTimeline.reports
       .flatMap((r) => r.findings)
       .find((f) => f.id === id);
     if (request.method === "DELETE") {
       findingCalls.push({ method: "DELETE", id, body: null });
       if (!found) return new Response(null, { status: 404 });
-      record = {
-        reports: record.reports.map((r) => ({
+      ownTimeline = {
+        reports: ownTimeline.reports.map((r) => ({
           ...r,
           findings: r.findings.filter((f) => f.id !== id),
         })),
@@ -367,14 +375,15 @@ export function fakeApi(
         })),
       ],
     } as TimelineFinding;
-    record = {
-      reports: record.reports.map((r) => ({
+    ownTimeline = {
+      reports: ownTimeline.reports.map((r) => ({
         ...r,
         findings: r.findings.map((f) => (f.id === id ? corrected : f)),
       })),
     };
     return Response.json(corrected);
   };
+  const doctorFileUrlRequests: string[] = [];
   const meChanges: unknown[] = [];
   let accountDeletions = 0;
   const uploadRoutes = async (request: Request, pathname: string) => {
@@ -427,7 +436,7 @@ export function fakeApi(
     const fileUrl = pathname.match(/^\/uploads\/([^/]+)\/file-url$/);
     if (request.method === "GET" && fileUrl) {
       fileUrlRequests.push(fileUrl[1]!);
-      const found = record.reports.find((r) => r.upload_id === fileUrl[1]);
+      const found = ownTimeline.reports.find((r) => r.upload_id === fileUrl[1]);
       if (!found) return new Response(null, { status: 404 });
       return Response.json({
         url: `http://storage.test/signed/${found.upload_id}`,
@@ -549,6 +558,33 @@ export function fakeApi(
       }
       return new Response(null, { status: 404 });
     }
+    const record =
+      /^\/doctor\/patients\/([^/]+)\/(timeline|uploads\/([^/]+)\/file-url)$/.exec(
+        pathname,
+      );
+    if (request.method === "GET" && record) {
+      if (me.role !== "doctor") return new Response(null, { status: 403 });
+      const [, patientId, , uploadId] = record;
+      const granted = doctorRecords[patientId!];
+      if (!granted)
+        return problem({
+          status: 403,
+          type: "https://medisynth.app/problems/no-active-grant",
+        });
+      if (!uploadId) return Response.json(granted);
+      doctorFileUrlRequests.push(`${patientId}/${uploadId}`);
+      const found = granted.reports.find((r) => r.upload_id === uploadId);
+      if (!found) return new Response(null, { status: 404 });
+      return Response.json({
+        url: `http://storage.test/doctor-signed/${uploadId}`,
+        mime_type: found.upload_mime_type,
+        expires_in: 300,
+      });
+    }
+    if (request.method === "GET" && pathname === "/doctor/requests") {
+      if (me.role !== "doctor") return new Response(null, { status: 403 });
+      return Response.json(access.myRequests ?? []);
+    }
     if (
       pathname.startsWith("/access-requests") ||
       pathname.startsWith("/grants") ||
@@ -630,7 +666,7 @@ export function fakeApi(
     }
     if (request.method === "GET" && pathname === "/timeline") {
       if (me.role !== "patient") return new Response(null, { status: 403 });
-      return Response.json(record);
+      return Response.json(ownTimeline);
     }
     if (request.method === "POST" && pathname === "/onboarding") {
       const body = (await request.json()) as { role: string };
@@ -688,6 +724,7 @@ export function fakeApi(
     deleted,
     fileUrlRequests,
     findingCalls,
+    doctorFileUrlRequests,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
     publicCardRequests,

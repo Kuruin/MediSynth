@@ -130,6 +130,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/doctor/patients/{patient_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Patient Timeline
+         * @description The granted Patient's Timeline, exactly as the Patient sees it. Logged as
+         *     ``record.view``.
+         */
+        get: operations["get_patient_timeline_doctor_patients__patient_id__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/patients/{patient_id}/uploads/{upload_id}/file-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Patient File Url
+         * @description A signed URL for one of the granted Patient's original files, valid for 5 minutes.
+         *     Logged as ``file.view``.
+         */
+        get: operations["get_patient_file_url_doctor_patients__patient_id__uploads__upload_id__file_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List My Requests
+         * @description The Doctor's own Access requests, newest first, with the Medical ID each was made to.
+         *
+         *     Not Access-logged: it shows nothing of the Patient beyond the Medical ID the Doctor typed.
+         */
+        get: operations["list_my_requests_doctor_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/emergency-card": {
         parameters: {
             query?: never;
@@ -864,6 +928,39 @@ export interface components {
             registration_verified: boolean;
             /** Specialization */
             specialization: string;
+        };
+        /** DoctorRequestOut */
+        DoctorRequestOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Medical Id */
+            medical_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "declined" | "expired" | "cancelled";
+        };
+        /** DoctorTimelineOut */
+        DoctorTimelineOut: {
+            patient: components["schemas"]["GrantedPatientOut"];
+            /** Reports */
+            reports: components["schemas"]["ReportOut"][];
         };
         /**
          * EmergencyCardFields
@@ -1708,6 +1805,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GrantedPatientOut"][];
+                };
+            };
+        };
+    };
+    get_patient_timeline_doctor_patients__patient_id__timeline_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorTimelineOut"];
+                };
+            };
+            /** @description No active Access grant from this Patient */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_patient_file_url_doctor_patients__patient_id__uploads__upload_id__file_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileUrlOut"];
+                };
+            };
+            /** @description No active Access grant from this Patient */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such Upload of this Patient, or its file never arrived */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_requests_doctor_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctorRequestOut"][];
                 };
             };
         };

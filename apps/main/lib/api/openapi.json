@@ -718,6 +718,82 @@
         "title": "DoctorProfile",
         "type": "object"
       },
+      "DoctorRequestOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at",
+          "medical_id",
+          "decided_at"
+        ],
+        "title": "DoctorRequestOut",
+        "type": "object"
+      },
+      "DoctorTimelineOut": {
+        "properties": {
+          "patient": {
+            "$ref": "#/components/schemas/GrantedPatientOut"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports",
+          "patient"
+        ],
+        "title": "DoctorTimelineOut",
+        "type": "object"
+      },
       "EmergencyCardFields": {
         "additionalProperties": false,
         "description": "Everything the Patient types on their card, in display order.",
@@ -2513,6 +2589,154 @@
           }
         ],
         "summary": "List My Patients",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/doctor/patients/{patient_id}/timeline": {
+      "get": {
+        "description": "The granted Patient's Timeline, exactly as the Patient sees it. Logged as\n``record.view``.",
+        "operationId": "get_patient_timeline_doctor_patients__patient_id__timeline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorTimelineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "No active Access grant from this Patient"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Patient Timeline",
+        "tags": [
+          "record"
+        ]
+      }
+    },
+    "/doctor/patients/{patient_id}/uploads/{upload_id}/file-url": {
+      "get": {
+        "description": "A signed URL for one of the granted Patient's original files, valid for 5 minutes.\nLogged as ``file.view``.",
+        "operationId": "get_patient_file_url_doctor_patients__patient_id__uploads__upload_id__file_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "No active Access grant from this Patient"
+          },
+          "404": {
+            "description": "No such Upload of this Patient, or its file never arrived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Patient File Url",
+        "tags": [
+          "record"
+        ]
+      }
+    },
+    "/doctor/requests": {
+      "get": {
+        "description": "The Doctor's own Access requests, newest first, with the Medical ID each was made to.\n\nNot Access-logged: it shows nothing of the Patient beyond the Medical ID the Doctor typed.",
+        "operationId": "list_my_requests_doctor_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DoctorRequestOut"
+                  },
+                  "title": "Response List My Requests Doctor Requests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List My Requests",
         "tags": [
           "access"
         ]

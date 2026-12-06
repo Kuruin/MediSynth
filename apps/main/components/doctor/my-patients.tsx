@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
@@ -70,9 +71,12 @@ export function MyPatientsScreen({
         <ul className="mt-6 flex flex-col divide-y divide-line">
           {patients.data.map((p) => (
             <li key={p.patient_id} className="flex flex-col gap-1 py-4">
-              <span className="font-heading text-lg font-semibold text-ink">
+              <Link
+                href={`/doctor/patients/${p.patient_id}`}
+                className="inline-flex min-h-11 items-center font-heading text-lg font-semibold text-ink underline"
+              >
                 {p.full_name}
-              </span>
+              </Link>
               <span className="font-mono text-sm text-ink-body">
                 {p.medical_id}
               </span>

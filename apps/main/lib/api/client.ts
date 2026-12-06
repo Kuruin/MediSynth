@@ -486,6 +486,49 @@ export async function fetchFileUrl(
   return data;
 }
 
+export type DoctorTimeline = components["schemas"]["DoctorTimelineOut"];
+
+/**
+ * A granted Patient's Timeline, read-only (logged as a record view). Throws
+ * `ApiProblem` with type `.../no-active-grant` once access has ended.
+ */
+export async function fetchPatientTimeline(
+  api: ApiClient,
+  patientId: string,
+): Promise<DoctorTimeline> {
+  const { data, error, response } = await api.GET(
+    "/doctor/patients/{patient_id}/timeline",
+    { params: { path: { patient_id: patientId } } },
+  );
+  if (!data) throw new ApiProblem(response.status, problemType(error));
+  return data;
+}
+
+/** A 5-minute URL for a granted Patient's original file (logged as a file view). */
+export async function fetchPatientFileUrl(
+  api: ApiClient,
+  patientId: string,
+  uploadId: string,
+): Promise<FileUrl> {
+  const { data, error, response } = await api.GET(
+    "/doctor/patients/{patient_id}/uploads/{upload_id}/file-url",
+    { params: { path: { patient_id: patientId, upload_id: uploadId } } },
+  );
+  if (!data) throw new ApiProblem(response.status, problemType(error));
+  return data;
+}
+
+export type DoctorRequest = components["schemas"]["DoctorRequestOut"];
+
+/** The Doctor's own Access requests, newest first. */
+export async function fetchMyRequests(
+  api: ApiClient,
+): Promise<DoctorRequest[]> {
+  const { data, response } = await api.GET("/doctor/requests");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
 export type ShareLink = components["schemas"]["ShareLinkOut"];
 export type CreatedShareLink = components["schemas"]["CreatedShareLinkOut"];
 export type ShareDuration = NonNullable<
