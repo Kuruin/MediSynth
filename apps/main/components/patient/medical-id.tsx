@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect } from "react";
@@ -70,6 +71,14 @@ export function MedicalIdCard({ medicalId }: { medicalId: string }) {
           />
         </div>
       </div>
+      <p className="mt-6 text-center">
+        <Link
+          href="/access-log"
+          className="inline-flex min-h-12 items-center font-semibold text-ink underline underline-offset-4"
+        >
+          See who has seen your records
+        </Link>
+      </p>
     </Card>
   );
 }
