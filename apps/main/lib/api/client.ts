@@ -323,6 +323,20 @@ export async function retryUpload(
   return data;
 }
 
+/**
+ * Permanently delete an Upload and everything read from it. The API hides
+ * it at once and deletes it in the background.
+ */
+export async function deleteUpload(
+  api: ApiClient,
+  uploadId: string,
+): Promise<void> {
+  const { response } = await api.DELETE("/uploads/{upload_id}", {
+    params: { path: { upload_id: uploadId } },
+  });
+  if (!response.ok) throw new ApiError(response.status);
+}
+
 export type AccessLogPage = components["schemas"]["AccessLogPage"];
 export type AccessLogItem = components["schemas"]["AccessLogItem"];
 export type AccessLogAction = AccessLogItem["action"];

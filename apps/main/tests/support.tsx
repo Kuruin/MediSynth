@@ -168,7 +168,9 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
  * cursor, then page `n` for the cursor `"page-n"`. `uploads` are the
  * Patient's existing Uploads, newest first; `duplicates` are SHA-256s
  * already uploaded. `retried` records the Uploads retried; `retryFails`
- * makes every retry fail. `access` sets the Access request answers; `calls`
+ * makes every retry fail. `deleted` records the Uploads deleted
+ * (`DELETE /uploads/{id}` removes them from the list); `deleteFails` makes
+ * every delete fail. `access` sets the Access request answers; `calls`
  * records each Access request call (method, path, body).
  */
 export function fakeApi(
@@ -181,6 +183,7 @@ export function fakeApi(
     uploads: initialUploads = [],
     duplicates = [],
     retryFails = false,
+    deleteFails = false,
     access = {},
   }: {
     consent?: ConsentState;
@@ -191,6 +194,7 @@ export function fakeApi(
     uploads?: Upload[];
     duplicates?: string[];
     retryFails?: boolean;
+    deleteFails?: boolean;
     access?: AccessOptions;
   } = {},
 ) {
@@ -207,6 +211,7 @@ export function fakeApi(
   const uploadRequests: UploadRequest[] = [];
   const completed: string[] = [];
   const retried: string[] = [];
+  const deleted: string[] = [];
   const uploadRoutes = async (request: Request, pathname: string) => {
     if (request.method === "GET" && pathname === "/uploads")
       return Response.json(uploads);
@@ -259,12 +264,19 @@ export function fakeApi(
       if (retryFails) return new Response(null, { status: 503 });
       const found = uploads.find((u) => u.id === retry[1]);
       if (!found) return new Response(null, { status: 404 });
-      if (found.status !== "failed")
-        return new Response(null, { status: 409 });
+      if (found.status !== "failed") return new Response(null, { status: 409 });
       retried.push(found.id);
       found.status = "queued";
       found.error = null;
       return Response.json(found);
+    }
+    const one = pathname.match(/^\/uploads\/([^/]+)$/);
+    if (request.method === "DELETE" && one) {
+      if (deleteFails) return new Response(null, { status: 503 });
+      const at = uploads.findIndex((u) => u.id === one[1]);
+      if (at < 0) return new Response(null, { status: 404 });
+      deleted.push(...uploads.splice(at, 1).map((u) => u.id));
+      return new Response(null, { status: 202 });
     }
     return null;
   };
@@ -398,6 +410,7 @@ export function fakeApi(
     uploadRequests,
     completed,
     retried,
+    deleted,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
     publicCardRequests,

@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Card, ErrorText } from "@/components/form";
+import { Button, Card, ErrorText } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
 import {
   ApiError,
   completeUpload,
+  deleteUpload,
   fetchUploads,
   retryUpload,
   startUpload,
@@ -37,6 +38,7 @@ const STATUS_LABEL: Record<UploadStatus, string> = {
   processing: "Processing",
   processed: "Processed",
   failed: "Failed",
+  deleting: "Deleting",
 };
 
 const TYPE_LABEL: Record<UploadMimeType, string> = {
@@ -80,7 +82,8 @@ class Refused extends Error {}
 
 /**
  * The Patient's home: upload a report (from a file or the camera) and see
- * every Upload with its status.
+ * every Upload with its status. A failed Upload can be retried; any Upload
+ * can be deleted once the Patient confirms.
  */
 export function PatientHome({
   auth,
@@ -195,6 +198,8 @@ export function PatientHome({
         uploads={uploads.data}
         retrying={retry.isPending ? retry.variables : null}
         onRetry={(uploadId) => retry.mutate(uploadId)}
+        api={api}
+        userId={userId}
       />
       <div className="mt-2">
         <ErrorText
@@ -264,10 +269,14 @@ function UploadList({
   uploads,
   retrying,
   onRetry,
+  api,
+  userId,
 }: {
   uploads: Upload[] | undefined;
   retrying: string | null;
   onRetry: (uploadId: string) => void;
+  api: ApiClient;
+  userId: string | undefined;
 }) {
   if (!uploads) return <p className="mt-6 text-ink-muted">Loading…</p>;
   if (uploads.length === 0) {
@@ -287,37 +296,119 @@ function UploadList({
         className="mt-2 divide-y divide-line border-y border-line"
       >
         {uploads.map((u) => (
-          <li key={u.id} className="flex items-center justify-between py-3">
-            <span className="text-ink">
-              {TYPE_LABEL[u.mime_type]}
-              <span className="block text-sm text-ink-muted">
-                {new Date(u.created_at).toLocaleString("en-IN", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}
-              </span>
-            </span>
-            <span className="flex items-center gap-2">
-              <span
-                data-status={u.status}
-                className="rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink"
-              >
-                {STATUS_LABEL[u.status]}
-              </span>
-              {u.status === "failed" ? (
-                <button
-                  type="button"
-                  disabled={retrying !== null}
-                  onClick={() => onRetry(u.id)}
-                  className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink/90 disabled:opacity-60"
-                >
-                  {retrying === u.id ? "Retrying…" : "Try again"}
-                </button>
-              ) : null}
-            </span>
-          </li>
+          <UploadItem
+            key={u.id}
+            upload={u}
+            retrying={retrying}
+            onRetry={onRetry}
+            api={api}
+            userId={userId}
+          />
         ))}
       </ul>
     </section>
+  );
+}
+
+function UploadItem({
+  upload: u,
+  retrying,
+  onRetry,
+  api,
+  userId,
+}: {
+  upload: Upload;
+  retrying: string | null;
+  onRetry: (uploadId: string) => void;
+  api: ApiClient;
+  userId: string | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => deleteUpload(api, u.id),
+    onSuccess: () =>
+      queryClient.setQueryData<Upload[]>(uploadsQueryKey(userId), (old) =>
+        old?.filter((other) => other.id !== u.id),
+      ),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: uploadsQueryKey(userId) }),
+  });
+
+  return (
+    <li className="py-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-ink">
+          {TYPE_LABEL[u.mime_type]}
+          <span className="block text-sm text-ink-muted">
+            {new Date(u.created_at).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </span>
+        </span>
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          <span
+            data-status={u.status}
+            className="rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink"
+          >
+            {STATUS_LABEL[u.status]}
+          </span>
+          {u.status === "failed" ? (
+            <button
+              type="button"
+              disabled={retrying !== null}
+              onClick={() => onRetry(u.id)}
+              className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink/90 disabled:opacity-60"
+            >
+              {retrying === u.id ? "Retrying…" : "Try again"}
+            </button>
+          ) : null}
+          {confirming ? null : (
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              className="min-h-11 rounded-full border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+            >
+              Delete
+            </button>
+          )}
+        </span>
+      </div>
+      {confirming ? (
+        <div className="mt-3 rounded-xl border border-line p-4">
+          <p className="text-ink-body">
+            This permanently deletes the file and everything read from it. It
+            can&apos;t be undone.
+          </p>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <Button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
+              {remove.isPending ? "Deleting…" : "Yes, delete"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={remove.isPending}
+              onClick={() => setConfirming(false)}
+            >
+              Keep it
+            </Button>
+          </div>
+          <div className="mt-2">
+            <ErrorText
+              error={
+                remove.isError
+                  ? "We couldn't delete that upload. Try again in a moment."
+                  : null
+              }
+            />
+          </div>
+        </div>
+      ) : null}
+    </li>
   );
 }
