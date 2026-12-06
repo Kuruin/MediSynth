@@ -150,6 +150,20 @@ async def test_anon_opens_the_record_with_the_token_and_the_open_is_logged(
     )
 
 
+async def test_an_upload_being_deleted_is_left_out(
+    harness: Harness, actors: Actors, sharer: Sharer
+) -> None:
+    _, token = await _create(harness, sharer.actor)
+    sql = "update public.uploads set status = :s where patient_id = :p"
+    await harness.admin_execute(sql, {"s": "deleting", "p": _uid(sharer.actor)})
+    try:
+        rows = await _open_as_anon(harness, actors, token)
+    finally:
+        await harness.admin_execute(sql, {"s": "processed", "p": _uid(sharer.actor)})
+
+    assert rows[0]["reports"] == []
+
+
 async def test_an_expired_link_returns_nothing(
     harness: Harness, actors: Actors, sharer: Sharer
 ) -> None:
