@@ -47,6 +47,7 @@ export const NEW_USER: Me = {
   role: null,
   onboarded: false,
   patient: null,
+  doctor: null,
 };
 
 export const PATIENT: Me = {
@@ -60,6 +61,22 @@ export const PATIENT: Me = {
     date_of_birth: "1984-03-17",
     sex: "female",
     preferred_language: "mr",
+  },
+  doctor: null,
+};
+
+export const DOCTOR: Me = {
+  user_id: USER_ID,
+  email: EMAIL,
+  role: "doctor",
+  onboarded: true,
+  patient: null,
+  doctor: {
+    full_name: "Dr Meera Joshi",
+    specialization: "General medicine",
+    registration_number: "MMC-2011-04521",
+    registration_council: "Maharashtra Medical Council",
+    registration_verified: false,
   },
 };
 
@@ -103,10 +120,10 @@ export function fakeApi(
     if (request.method === "GET" && pathname === "/me")
       return Response.json(me);
     if (request.method === "POST" && pathname === "/onboarding") {
-      const body = await request.json();
+      const body = (await request.json()) as { role: string };
       onboardings.push(body);
       if (me.onboarded) return new Response(null, { status: 409 });
-      me = PATIENT;
+      me = body.role === "doctor" ? DOCTOR : PATIENT;
       return Response.json(me, { status: 201 });
     }
     if (request.method === "GET" && pathname === "/consents/current")

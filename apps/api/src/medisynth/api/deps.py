@@ -9,8 +9,14 @@ An endpoint that reads or writes patient data takes ``UserSession``::
 The transaction commits when the endpoint returns and rolls back if it raises.
 Public endpoints take ``AnonSession`` instead.
 
-An endpoint that touches a Patient's records also takes ``ConsentedPatient``: it refuses
-anyone who is not a Patient with Processing consent to the current terms version (403)::
+Every Patient-only or Doctor-only router opts in to its role guard, which answers 403
+(``wrong-role``) to anyone else, including users who have not finished onboarding::
+
+    router = APIRouter(dependencies=PATIENTS_ONLY)
+
+An endpoint that touches a Patient's records also takes ``ConsentedPatient``: it refuses a
+Patient without Processing consent to the current terms version (403 ``consent-required``),
+and anyone who is not a Patient (403 ``wrong-role``)::
 
     @router.get("/uploads")
     async def list_uploads(patient: ConsentedPatient, session: UserSession) -> list[Upload]:
@@ -20,7 +26,7 @@ Write the endpoint's Access log row with ``write_access_log(session, ...)`` (sam
 passing ``origin: Origin`` for the request's IP and user agent.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from ipaddress import ip_address
 from typing import Annotated
 
@@ -31,10 +37,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from medisynth.api.jwt import InvalidToken, JwksVerifier
 from medisynth.api.problems import Problem
 from medisynth.db.consent import has_current_consent
-from medisynth.db.people import get_account
+from medisynth.db.people import get_role
 from medisynth.db.session import Database
 from medisynth.domain.access_log import RequestOrigin
 from medisynth.domain.auth import UserClaims
+from medisynth.domain.people import Role
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -77,24 +84,34 @@ UserSession = Annotated[AsyncSession, Depends(_user_session)]
 AnonSession = Annotated[AsyncSession, Depends(_anon_session)]
 
 
-PATIENTS_ONLY = "https://medisynth.app/problems/patients-only"
+def _wrong_role(role: Role) -> Problem:
+    return Problem(
+        403,
+        type="https://medisynth.app/problems/wrong-role",
+        detail=f"Only a {role} account can do this",
+    )
+
+
+def _require(role: Role) -> Callable[[CurrentUser, UserSession], Awaitable[None]]:
+    async def guard(user: CurrentUser, session: UserSession) -> None:
+        if await get_role(session, user.user_id) != role:
+            raise _wrong_role(role)
+
+    return guard
+
+
+PATIENTS_ONLY = [Depends(_require("patient"))]
+DOCTORS_ONLY = [Depends(_require("doctor"))]
+
 CONSENT_REQUIRED = "https://medisynth.app/problems/consent-required"
-
-
-def patients_only() -> Problem:
-    return Problem(403, type=PATIENTS_ONLY, detail="Only a Patient can do this")
 
 
 async def _consented_patient(user: CurrentUser, session: UserSession) -> UserClaims:
     if await has_current_consent(session):
         return user
-    if (await get_account(session, user.user_id)).role != "patient":
-        raise patients_only()
-    raise Problem(
-        403,
-        type=CONSENT_REQUIRED,
-        detail="Accept the current terms before continuing",
-    )
+    if await get_role(session, user.user_id) != "patient":
+        raise _wrong_role("patient")
+    raise Problem(403, type=CONSENT_REQUIRED, detail="Accept the current terms before continuing")
 
 
 ConsentedPatient = Annotated[UserClaims, Depends(_consented_patient)]
@@ -110,10 +127,7 @@ def _ip(request: Request) -> str | None:
 
 
 def _request_origin(request: Request) -> RequestOrigin:
-    return RequestOrigin(
-        ip=_ip(request),
-        user_agent=request.headers.get("user-agent"),
-    )
+    return RequestOrigin(ip=_ip(request), user_agent=request.headers.get("user-agent"))
 
 
 Origin = Annotated[RequestOrigin, Depends(_request_origin)]

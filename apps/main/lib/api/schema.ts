@@ -98,6 +98,35 @@ export interface components {
             /** Terms Version */
             terms_version: string;
         };
+        /** DoctorOnboarding */
+        DoctorOnboarding: {
+            /** Full Name */
+            full_name: string;
+            /** Registration Council */
+            registration_council: string;
+            /** Registration Number */
+            registration_number: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            role: "doctor";
+            /** Specialization */
+            specialization: string;
+        };
+        /** DoctorProfile */
+        DoctorProfile: {
+            /** Full Name */
+            full_name: string;
+            /** Registration Council */
+            registration_council: string;
+            /** Registration Number */
+            registration_number: string;
+            /** Registration Verified */
+            registration_verified: boolean;
+            /** Specialization */
+            specialization: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -105,6 +134,7 @@ export interface components {
         };
         /** Me */
         Me: {
+            doctor: components["schemas"]["DoctorProfile"] | null;
             /** Email */
             email: string | null;
             /** Onboarded */
@@ -133,8 +163,8 @@ export interface components {
              */
             preferred_language: "en" | "hi" | "mr";
             /**
-             * Role
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             role: "patient";
             /**
@@ -236,13 +266,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProcessingConsent"];
                 };
             };
-            /** @description Only a Patient gives Processing consent */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description The terms version changed: show the current one and ask again */
             409: {
                 headers: {
@@ -332,7 +355,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PatientOnboarding"];
+                "application/json": components["schemas"]["PatientOnboarding"] | components["schemas"]["DoctorOnboarding"];
             };
         };
         responses: {

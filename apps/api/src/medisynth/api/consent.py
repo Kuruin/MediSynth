@@ -5,13 +5,12 @@ from datetime import datetime
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel
 
-from medisynth.api.deps import CurrentUser, Origin, UserSession, patients_only
+from medisynth.api.deps import PATIENTS_ONLY, CurrentUser, Origin, UserSession
 from medisynth.api.problems import Problem
 from medisynth.db.consent import TermsChanged, accept_terms, get_consent_status
-from medisynth.db.people import get_account
 from medisynth.domain.consent import ConsentStatus
 
-router = APIRouter(tags=["consent"])
+router = APIRouter(tags=["consent"], dependencies=PATIENTS_ONLY)
 
 
 class Terms(BaseModel):
@@ -55,7 +54,6 @@ async def get_current_consent(user: CurrentUser, session: UserSession) -> Proces
     status_code=status.HTTP_201_CREATED,
     responses={
         200: {"description": "Already accepted: nothing new recorded"},
-        403: {"description": "Only a Patient gives Processing consent"},
         409: {"description": "The terms version changed: show the current one and ask again"},
     },
 )
@@ -66,8 +64,6 @@ async def accept_current_terms(
     origin: Origin,
     response: Response,
 ) -> ProcessingConsent:
-    if (await get_account(session, user.user_id)).role != "patient":
-        raise patients_only()
     try:
         consent, created = await accept_terms(session, user.user_id, body.terms_version, origin)
     except TermsChanged as e:

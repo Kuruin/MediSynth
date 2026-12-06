@@ -1,5 +1,5 @@
-"""``profiles`` and ``patients``. Every function runs in the caller's per-request session, as the
-user, so RLS decides what each one can see and write."""
+"""``profiles``, ``patients`` and ``doctors``. Every function runs in the caller's per-request
+session, as the user, so RLS decides what each one can see and write."""
 
 from collections.abc import Callable
 from typing import cast
@@ -10,7 +10,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from medisynth.domain.medical_id import new_medical_id
-from medisynth.domain.people import Account, Patient, PatientDetails, Role
+from medisynth.domain.people import (
+    Account,
+    Doctor,
+    DoctorDetails,
+    Patient,
+    PatientDetails,
+    Role,
+)
 
 _MEDICAL_ID_ATTEMPTS = 5
 
@@ -19,14 +26,25 @@ class AlreadyOnboarded(Exception):
     """The user already has a profile; the role is chosen only once."""
 
 
+async def get_role(session: AsyncSession, user_id: UUID) -> Role | None:
+    """The user's role, or None before onboarding."""
+    role = await session.scalar(
+        text("select role from public.profiles where user_id = :user_id"), {"user_id": user_id}
+    )
+    return cast(Role | None, role)
+
+
 async def get_account(session: AsyncSession, user_id: UUID) -> Account:
     row = (
         await session.execute(
             text(
                 "select pr.role, pa.medical_id, pa.full_name, pa.date_of_birth, pa.sex,"
-                " pa.preferred_language"
+                " pa.preferred_language, d.user_id is not null as is_doctor,"
+                " d.full_name as doctor_full_name, d.specialization, d.registration_number,"
+                " d.registration_council, d.registration_verified"
                 " from public.profiles pr"
                 " left join public.patients pa on pa.user_id = pr.user_id"
+                " left join public.doctors d on d.user_id = pr.user_id"
                 " where pr.user_id = :user_id"
             ),
             {"user_id": user_id},
@@ -45,7 +63,29 @@ async def get_account(session: AsyncSession, user_id: UUID) -> Account:
                 preferred_language=row.preferred_language,
             ),
         )
-    return Account(role=cast(Role, row.role), patient=patient)
+    doctor = None
+    if row.is_doctor:
+        doctor = Doctor(
+            details=DoctorDetails(
+                full_name=row.doctor_full_name,
+                specialization=row.specialization,
+                registration_number=row.registration_number,
+                registration_council=row.registration_council,
+            ),
+            registration_verified=row.registration_verified,
+        )
+    return Account(role=cast(Role, row.role), patient=patient, doctor=doctor)
+
+
+async def _create_profile(session: AsyncSession, user_id: UUID, role: Role) -> None:
+    try:
+        async with session.begin_nested():
+            await session.execute(
+                text("insert into public.profiles (user_id, role) values (:user_id, :role)"),
+                {"user_id": user_id, "role": role},
+            )
+    except IntegrityError as e:
+        raise AlreadyOnboarded from e
 
 
 async def onboard_patient(
@@ -56,14 +96,7 @@ async def onboard_patient(
     medical_ids: Callable[[], str] = new_medical_id,
 ) -> Patient:
     """Create the user's Patient profile and Medical ID. Raises ``AlreadyOnboarded``."""
-    try:
-        async with session.begin_nested():
-            await session.execute(
-                text("insert into public.profiles (user_id, role) values (:user_id, 'patient')"),
-                {"user_id": user_id},
-            )
-    except IntegrityError as e:
-        raise AlreadyOnboarded from e
+    await _create_profile(session, user_id, "patient")
 
     for attempt in range(_MEDICAL_ID_ATTEMPTS):
         medical_id = medical_ids()
@@ -92,3 +125,24 @@ async def onboard_patient(
             continue
         return Patient(medical_id=medical_id, details=details)
     raise AssertionError("unreachable")
+
+
+async def onboard_doctor(session: AsyncSession, user_id: UUID, details: DoctorDetails) -> Doctor:
+    """Create the user's Doctor profile, unverified. Raises ``AlreadyOnboarded``."""
+    await _create_profile(session, user_id, "doctor")
+    await session.execute(
+        text(
+            "insert into public.doctors"
+            " (user_id, full_name, specialization, registration_number, registration_council)"
+            " values (:user_id, :full_name, :specialization, :registration_number,"
+            " :registration_council)"
+        ),
+        {
+            "user_id": user_id,
+            "full_name": details.full_name,
+            "specialization": details.specialization,
+            "registration_number": details.registration_number,
+            "registration_council": details.registration_council,
+        },
+    )
+    return Doctor(details=details)

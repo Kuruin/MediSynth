@@ -127,15 +127,16 @@ async def test_only_a_patient_gives_processing_consent(
 ) -> None:
     newcomer = await harness.create_user("consent_newcomer")
     try:
-        version = (await _current_terms(client, newcomer))["terms"]["version"]
+        current = await client.get("/consents/current", headers=newcomer.headers)
         response = await client.post(
-            "/consents", json={"terms_version": version}, headers=newcomer.headers
+            "/consents", json={"terms_version": "2026-12-06"}, headers=newcomer.headers
         )
     finally:
         await harness.delete_user(newcomer)
 
+    assert current.status_code == 403
     assert response.status_code == 403
-    assert response.json()["type"] == "https://medisynth.app/problems/patients-only"
+    assert response.json()["type"] == "https://medisynth.app/problems/wrong-role"
 
 
 async def test_consent_needs_a_signed_in_user(client: AsyncClient, harness: Harness) -> None:
@@ -247,4 +248,4 @@ async def test_someone_who_is_not_a_patient_cannot_touch_records(
         await harness.delete_user(newcomer)
 
     assert response.status_code == 403
-    assert response.json()["type"] == "https://medisynth.app/problems/patients-only"
+    assert response.json()["type"] == "https://medisynth.app/problems/wrong-role"

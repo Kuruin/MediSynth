@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useAuthSession, useMe } from "@/components/auth/account";
+import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText } from "@/components/form";
 import {
@@ -14,7 +14,7 @@ import {
 } from "@/lib/api/client";
 
 /** Where a Patient goes once they have current Processing consent. */
-export const PATIENT_HOME = "/medical-id";
+const PATIENT_HOME = homeFor({ role: "patient" });
 
 export function consentQueryKey(userId: string | undefined) {
   return ["consent", userId] as const;
@@ -110,8 +110,9 @@ export function ConsentScreen({
 
   useEffect(() => {
     if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") router.replace("/onboarding");
-    else if (accepted) router.replace(PATIENT_HOME);
+    else if (me.data && me.data.role !== "patient") {
+      router.replace(homeFor(me.data));
+    } else if (accepted) router.replace(PATIENT_HOME);
   }, [session, me.data, accepted, router]);
 
   const accept = useMutation({

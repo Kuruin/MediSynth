@@ -14,6 +14,82 @@
         "title": "ConsentAcceptance",
         "type": "object"
       },
+      "DoctorOnboarding": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "registration_council": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Registration Council",
+            "type": "string"
+          },
+          "registration_number": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Registration Number",
+            "type": "string"
+          },
+          "role": {
+            "const": "doctor",
+            "title": "Role",
+            "type": "string"
+          },
+          "specialization": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Specialization",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "full_name",
+          "specialization",
+          "registration_number",
+          "registration_council"
+        ],
+        "title": "DoctorOnboarding",
+        "type": "object"
+      },
+      "DoctorProfile": {
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "registration_council": {
+            "title": "Registration Council",
+            "type": "string"
+          },
+          "registration_number": {
+            "title": "Registration Number",
+            "type": "string"
+          },
+          "registration_verified": {
+            "title": "Registration Verified",
+            "type": "boolean"
+          },
+          "specialization": {
+            "title": "Specialization",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "specialization",
+          "registration_number",
+          "registration_council",
+          "registration_verified"
+        ],
+        "title": "DoctorProfile",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -29,6 +105,16 @@
       },
       "Me": {
         "properties": {
+          "doctor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctorProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "email": {
             "anyOf": [
               {
@@ -80,7 +166,8 @@
           "email",
           "role",
           "onboarded",
-          "patient"
+          "patient",
+          "doctor"
         ],
         "title": "Me",
         "type": "object"
@@ -318,9 +405,6 @@
             },
             "description": "Successful Response"
           },
-          "403": {
-            "description": "Only a Patient gives Processing consent"
-          },
           "409": {
             "description": "The terms version changed: show the current one and ask again"
           },
@@ -427,7 +511,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatientOnboarding"
+                "discriminator": {
+                  "mapping": {
+                    "doctor": "#/components/schemas/DoctorOnboarding",
+                    "patient": "#/components/schemas/PatientOnboarding"
+                  },
+                  "propertyName": "role"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PatientOnboarding"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DoctorOnboarding"
+                  }
+                ],
+                "title": "Body"
               }
             }
           },

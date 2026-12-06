@@ -71,7 +71,7 @@ function fakeAuth() {
 }
 
 /** The API's GET /me, which only answers a request carrying the visitor's token. */
-function fakeApi(role: "patient" | null) {
+function fakeApi(role: "patient" | "doctor" | null) {
   const calls: Request[] = [];
   const fetch = async (request: Request) => {
     calls.push(request);
@@ -86,12 +86,13 @@ function fakeApi(role: "patient" | null) {
       role,
       onboarded: role !== null,
       patient: null,
+      doctor: null,
     });
   };
   return { fetch, calls };
 }
 
-function renderSignIn(role: "patient" | null = null) {
+function renderSignIn(role: "patient" | "doctor" | null = null) {
   const { auth, spies, emit, accessToken } = fakeAuth();
   const { fetch, calls } = fakeApi(role);
   const api = createApiClient({
@@ -197,5 +198,14 @@ describe("sign in with email", () => {
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith("/medical-id"),
     );
+  });
+
+  it("sends a signed-in Doctor to the Doctor home", async () => {
+    const { emit } = renderSignIn("doctor");
+    await screen.findByLabelText(/email/i);
+
+    await emit("SIGNED_IN", session());
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/doctor"));
   });
 });

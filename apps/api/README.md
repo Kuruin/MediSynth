@@ -42,3 +42,11 @@ The defaults in `settings.py` point at the default local stack. For another stac
 `medisynth_api`, which has no `BYPASSRLS` and can only become `authenticated` or `anon`
 ([ADR 0003](../../docs/adr/0003-all-patient-data-through-the-api.md)). Errors are
 problem+json (`api/problems.py`).
+
+## Roles
+
+One account is one Patient or one Doctor, chosen once at `POST /onboarding`. A router that
+serves only one role opts in to its guard, which answers 403 (`wrong-role`) to everyone else,
+including users who have not onboarded: `APIRouter(dependencies=PATIENTS_ONLY)` or
+`DOCTORS_ONLY` (`api/deps.py`). RLS still decides which rows each user sees; the guard only
+keeps each role off the other's endpoints.

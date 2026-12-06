@@ -12,6 +12,7 @@ import type { components, paths } from "./schema";
 export type ApiClient = ReturnType<typeof createClient<paths>>;
 export type Me = components["schemas"]["Me"];
 export type PatientOnboarding = components["schemas"]["PatientOnboarding"];
+export type DoctorOnboarding = components["schemas"]["DoctorOnboarding"];
 
 export function createApiClient(options: {
   baseUrl: string;
@@ -47,10 +48,13 @@ export async function fetchMe(api: ApiClient): Promise<Me> {
   return data;
 }
 
-/** Become a Patient (`POST /onboarding`); returns the onboarded user. 409 if already set up. */
+/**
+ * Become a Patient or a Doctor (`POST /onboarding`); returns the onboarded
+ * user. 409 if already set up.
+ */
 export async function onboard(
   api: ApiClient,
-  body: PatientOnboarding,
+  body: PatientOnboarding | DoctorOnboarding,
 ): Promise<Me> {
   const { data, response } = await api.POST("/onboarding", { body });
   if (!data) throw new ApiError(response.status);
