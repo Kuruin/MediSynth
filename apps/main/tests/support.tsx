@@ -4,7 +4,11 @@ import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { createApiClient, type Me } from "@/lib/api/client";
+import {
+  createApiClient,
+  type Me,
+  type ProcessingConsent,
+} from "@/lib/api/client";
 
 export const USER_ID = "6f1c2a7e-4d1b-4c55-9a8e-0b3a2f9d1e77";
 export const EMAIL = "visitor@example.com";
@@ -59,13 +63,38 @@ export const PATIENT: Me = {
   },
 };
 
+export const CURRENT_TERMS = "2026-12-06";
+export const NEW_TERMS = "2027-01-15";
+
+/** The Patient's Processing consent: accepted, never given, or given to older terms. */
+export type ConsentState = "accepted" | "none" | "outdated";
+
+function consentBody(state: ConsentState): ProcessingConsent {
+  const version = state === "outdated" ? NEW_TERMS : CURRENT_TERMS;
+  return {
+    terms: {
+      version,
+      published_at: `${version}T00:00:00+05:30`,
+      text_url: "/terms",
+    },
+    accepted_at: state === "accepted" ? "2026-12-06T10:00:00+05:30" : null,
+    previously_accepted_version: state === "outdated" ? CURRENT_TERMS : null,
+  };
+}
+
 /**
- * The MediSynth API as the browser sees it: `GET /me` and `POST /onboarding`,
- * answering only requests that carry the visitor's token.
+ * The MediSynth API as the browser sees it: `GET /me`, `POST /onboarding`,
+ * `GET /consents/current` and `POST /consents`, answering only requests that
+ * carry the visitor's token.
  */
-export function fakeApi(initial: Me) {
+export function fakeApi(
+  initial: Me,
+  { consent: initialConsent = "accepted" }: { consent?: ConsentState } = {},
+) {
   let me = initial;
+  let consent = consentBody(initialConsent);
   const onboardings: unknown[] = [];
+  const consents: unknown[] = [];
   const fetch = async (request: Request) => {
     if (request.headers.get("authorization") !== `Bearer ${TOKEN}`) {
       return new Response(null, { status: 401 });
@@ -80,6 +109,20 @@ export function fakeApi(initial: Me) {
       me = PATIENT;
       return Response.json(me, { status: 201 });
     }
+    if (request.method === "GET" && pathname === "/consents/current")
+      return Response.json(consent);
+    if (request.method === "POST" && pathname === "/consents") {
+      const body = await request.json();
+      consents.push(body);
+      if (body.terms_version !== consent.terms.version)
+        return new Response(null, { status: 409 });
+      consent = {
+        ...consent,
+        accepted_at: "2026-12-06T10:05:00+05:30",
+        previously_accepted_version: null,
+      };
+      return Response.json(consent, { status: 201 });
+    }
     return new Response(null, { status: 404 });
   };
   const api = createApiClient({
@@ -87,7 +130,7 @@ export function fakeApi(initial: Me) {
     fetch,
     getAccessToken: async () => TOKEN,
   });
-  return { api, onboardings };
+  return { api, onboardings, consents };
 }
 
 export function renderWithQuery(ui: ReactNode) {
