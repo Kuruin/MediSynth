@@ -97,24 +97,24 @@ When a document is uploaded, MediSynth:
 
 ## Tech stack
 
-| Layer                 | Technology                                                                                                                                                                                                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend              | [Next.js](https://nextjs.org/) 16, [React](https://react.dev/) 19, [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/) 4, [shadcn/ui](https://ui.shadcn.com/), [Motion](https://motion.dev/)                      |
-| Data fetching & forms | [TanStack Query](https://tanstack.com/query), [React Hook Form](https://react-hook-form.com/), [Zod](https://zod.dev/)                                                                                                                                |
-| API types             | [openapi-typescript](https://openapi-ts.dev/), which generates frontend types from the FastAPI OpenAPI schema                                                                                                                                         |
-| Backend API           | Python, [FastAPI](https://fastapi.tiangolo.com/)                                                                                                                                                                                                      |
-| Background jobs       | [ARQ](https://arq-docs.helpmanual.io/) workers on Redis ([Upstash](https://upstash.com/))                                                                                                                                                             |
-| Database              | PostgreSQL with [pgvector](https://github.com/pgvector/pgvector), via [Supabase](https://supabase.com/) (Mumbai region)                                                                                                                               |
-| ORM & migrations      | [SQLAlchemy](https://www.sqlalchemy.org/) 2, [Alembic](https://alembic.sqlalchemy.org/)                                                                                                                                                               |
-| Auth & file storage   | Supabase Auth (email and phone OTP), Supabase Storage (private buckets)                                                                                                                                                                               |
-| Document extraction   | pdfplumber (digital PDFs), multimodal LLM (scans and photos), PaddleOCR (fallback)                                                                                                                                                                    |
-| AI                    | LLM behind a provider-agnostic interface, accessed through [Vertex AI](https://cloud.google.com/vertex-ai) or [Amazon Bedrock](https://aws.amazon.com/bedrock/); [LangGraph](https://www.langchain.com/langgraph) for the chatbot and WhatsApp agents |
-| Speech                | Indian-language speech services (e.g. Sarvam AI or Bhashini)                                                                                                                                                                                          |
-| Messaging             | [WhatsApp Business Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api)                                                                                                                                                                |
-| Hosting               | [Vercel](https://vercel.com/) for the web app (`bom1` region); API and workers on [Google Cloud Run](https://cloud.google.com/run) (`asia-south1`) or AWS Mumbai                                                                                      |
-| Testing & CI          | [pytest](https://pytest.org/), [Playwright](https://playwright.dev/), GitHub Actions                                                                                                                                                                  |
-| Monitoring            | [Sentry](https://sentry.io/)                                                                                                                                                                                                                          |
-| Monorepo tooling      | [Turborepo](https://turborepo.com/), npm workspaces, [uv](https://docs.astral.sh/uv/) for Python                                                                                                                                                      |
+| Layer                 | Technology                                                                                                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend              | [Next.js](https://nextjs.org/) 16, [React](https://react.dev/) 19, [TypeScript](https://www.typescriptlang.org/), [Tailwind CSS](https://tailwindcss.com/) 4, [shadcn/ui](https://ui.shadcn.com/), [Motion](https://motion.dev/) |
+| Data fetching & forms | [TanStack Query](https://tanstack.com/query), [React Hook Form](https://react-hook-form.com/), [Zod](https://zod.dev/)                                                                                                           |
+| API types             | [openapi-typescript](https://openapi-ts.dev/), which generates frontend types from the FastAPI OpenAPI schema                                                                                                                    |
+| Backend API           | Python, [FastAPI](https://fastapi.tiangolo.com/)                                                                                                                                                                                 |
+| Background jobs       | [procrastinate](https://procrastinate.readthedocs.io/) job queue stored in Supabase Postgres; Supabase wakes the worker                                                                                                          |
+| Database              | PostgreSQL with [pgvector](https://github.com/pgvector/pgvector), via [Supabase](https://supabase.com/) (Mumbai region)                                                                                                          |
+| ORM & migrations      | Supabase CLI SQL migrations (schema and RLS); [SQLAlchemy](https://www.sqlalchemy.org/) 2 for queries                                                                                                                            |
+| Auth & file storage   | Supabase Auth (email one-time code or magic link), Supabase Storage (private buckets); email via Amazon SES (Mumbai)                                                                                                             |
+| Document extraction   | Vision LLM, with pdfplumber and OCR as candidates, chosen by an extraction test on sample reports                                                                                                                                |
+| AI                    | LLM behind a provider-agnostic interface, India-region and no-training terms only; Gemini (Vertex AI), Claude (Amazon Bedrock) and Sarvam under evaluation                                                                       |
+| Speech                | Sarvam (Bulbul), with Azure Speech (Central India) as fallback                                                                                                                                                                   |
+| Messaging             | [WhatsApp Business Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api)                                                                                                                                           |
+| Hosting               | [Vercel](https://vercel.com/) for the web app (`bom1`); API and worker on [Google Cloud Run](https://cloud.google.com/run) (`asia-south1`)                                                                                       |
+| Testing & CI          | [pytest](https://pytest.org/), [ruff](https://docs.astral.sh/ruff/), [pyright](https://microsoft.github.io/pyright/), [Playwright](https://playwright.dev/), GitHub Actions                                                      |
+| Monitoring            | [Sentry](https://sentry.io/)                                                                                                                                                                                                     |
+| Monorepo tooling      | [Turborepo](https://turborepo.com/), npm workspaces, [uv](https://docs.astral.sh/uv/) for Python                                                                                                                                 |
 
 ## Architecture
 
@@ -126,7 +126,7 @@ flowchart LR
     WA --> API
     API --> DB[(Supabase<br/>Postgres + pgvector)]
     API --> S[(Supabase Storage)]
-    API --> Q[Redis queue]
+    API --> Q[Job queue in Postgres]
     Q --> WK[Worker]
     WK --> X[Extract: PDF / OCR / vision LLM]
     X --> A[Analyze & summarize]
@@ -155,7 +155,7 @@ Uploads are stored first and processed asynchronously, so the user never waits o
 └── package.json              # Workspace root
 ```
 
-A Python API (`apps/api`), with its ARQ worker, will be added alongside `apps/main` when backend work begins.
+A Python package (`apps/api`) with two entry points, the API and the background worker, and SQL migrations in `supabase/migrations/` will be added when backend work begins. Architecture decisions are recorded in [`docs/adr/`](docs/adr/).
 
 ## Getting started
 
@@ -212,7 +212,7 @@ MediSynth handles sensitive health data, so these are design requirements rather
 - **Row-level security rules** — patients can read only their own records; doctors can read a patient's records only through an active, unexpired consent grant.
 - **Audit logging** — every access to a patient record is recorded.
 - **Private storage** — report files are never public; access uses short-lived signed URLs, and QR codes carry a revocable token, never patient data.
-- **Minimal AI exposure** — personal identifiers are removed before text is sent to an LLM, and only providers that do not train on API data are used.
+- **Minimal AI exposure** — only India-region LLM endpoints with no-training, zero-retention terms are used; file metadata is stripped and account identifiers never go into prompts. Reports keep the name, age and dates that extraction needs ([ADR 0008](docs/adr/0008-no-identifier-stripping-before-llm.md)).
 - **Compliance** — built to meet India's Digital Personal Data Protection Act, 2023: explicit and recorded consent, purpose limitation, and the right to erasure.
 
 Found a vulnerability? Please report it privately to the maintainers instead of opening a public issue.
@@ -223,7 +223,7 @@ Found a vulnerability? Please report it privately to the maintainers instead of 
 - [x] Marketing site: navbar, hero, FAQ, footer
 - [ ] FastAPI service, Supabase project, and database schema
 - [ ] CI pipeline (lint, type checks, tests) and Sentry
-- [ ] Authentication with patient and doctor roles (email and phone OTP)
+- [ ] Authentication with patient and doctor roles (email login)
 - [ ] Report upload and storage
 - [ ] Extraction pipeline (PDF, OCR, vision LLM)
 - [ ] AI summaries and abnormal-value detection
