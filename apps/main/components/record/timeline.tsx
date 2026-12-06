@@ -11,6 +11,7 @@ import type {
   TimelineReport,
   TimelineTest,
 } from "@/lib/api/client";
+import { formatReportDate } from "@/lib/dates";
 
 /*
  * The Timeline (GLOSSARY): a Patient's Reports, newest Report date first,
@@ -29,18 +30,6 @@ export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
   imaging_report: "Imaging report",
   other: "Other report",
 };
-
-const reportDate = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** "2026-02-14" -> "14 Feb 2026" (a calendar date: no time zone shift). */
-export function formatReportDate(date: string): string {
-  return reportDate.format(new Date(`${date}T00:00:00Z`));
-}
 
 export const FINDING_FIELD_LABELS: Record<FindingField, string> = {
   test_as_printed: "Test",

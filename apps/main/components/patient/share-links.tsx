@@ -17,6 +17,7 @@ import {
   type ShareDuration,
   type ShareLink,
 } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/dates";
 
 /*
  * Share links (spec #23 story 21): the Patient makes a link that lets anyone
@@ -40,20 +41,6 @@ const DURATIONS: { value: ShareDuration; label: string }[] = [
  * never send to the web host, so it stays out of its request logs. */
 export function shareUrl(token: string) {
   return `${window.location.origin}/share#${token}`;
-}
-
-const dateTime = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Kolkata",
-});
-
-/** "7 Dec 2026, 10:00 am" in India time. */
-export function formatDateTime(iso: string): string {
-  return dateTime.format(new Date(iso));
 }
 
 export function ShareLinksScreen({

@@ -17,7 +17,6 @@ import {
   browserCamera,
   type Camera,
 } from "@/components/doctor/qr-camera";
-import { formatDate } from "@/components/doctor/my-patients";
 import {
   ApiProblem,
   PROBLEM_BASE,
@@ -26,6 +25,7 @@ import {
   fetchMyRequests,
   requestAccess,
 } from "@/lib/api/client";
+import { formatDate } from "@/lib/dates";
 
 const MESSAGES: Record<string, string> = {
   [`${PROBLEM_BASE}/patient-not-found`]:

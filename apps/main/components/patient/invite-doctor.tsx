@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { formatDate } from "@/components/doctor/my-patients";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
 import { DURATIONS } from "@/components/patient/access-requests";
 import { useConsentGate } from "@/components/patient/consent";
@@ -17,6 +16,7 @@ import {
   type DoctorInvite,
   type GrantDuration,
 } from "@/lib/api/client";
+import { formatDate } from "@/lib/dates";
 
 export function invitesQueryKey(userId: string | undefined) {
   return ["invites", userId] as const;

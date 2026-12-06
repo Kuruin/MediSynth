@@ -7,18 +7,7 @@ import type { EmailAuth } from "@/components/auth/sign-in";
 import { DoctorLinks } from "@/components/doctor/links";
 import { Card } from "@/components/form";
 import { fetchMyPatients, type ApiClient } from "@/lib/api/client";
-
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
-
-/** "5 Jan 2027": a date as Indian users read it, in India time. */
-export function formatDate(iso: string): string {
-  return dateFormat.format(new Date(iso));
-}
+import { formatDate } from "@/lib/dates";
 
 /** The Patients who granted the Doctor access, and when each grant ends. */
 export function MyPatientsScreen({

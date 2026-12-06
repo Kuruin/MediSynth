@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { formatDate } from "@/components/doctor/my-patients";
 import { ErrorText } from "@/components/form";
 import { openInNewTab, type OpenUrl } from "@/components/patient/timeline";
 import { Timeline } from "@/components/record/timeline";
@@ -15,6 +14,7 @@ import {
   fetchPatientFileUrl,
   fetchPatientTimeline,
 } from "@/lib/api/client";
+import { formatDate } from "@/lib/dates";
 
 const NO_ACTIVE_GRANT = `${PROBLEM_BASE}/no-active-grant`;
 

@@ -11,6 +11,7 @@ import {
   type ApiClient,
   fetchAccessLog,
 } from "@/lib/api/client";
+import { formatDateTime } from "@/lib/dates";
 
 /**
  * What happened, in plain words, after the actor's name ("Dr Rao" + "viewed
@@ -61,12 +62,6 @@ export function describeAccess(entry: AccessLogItem): string {
   const what = ACTION_LABELS[entry.action] ?? "did something to your records";
   return `${actorLabel(entry.actor)} ${what}`;
 }
-
-const when = new Intl.DateTimeFormat("en-IN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Kolkata",
-});
 
 export function accessLogQueryKey(userId: string | undefined) {
   return ["access-log", userId] as const;
@@ -122,7 +117,7 @@ export function AccessLogScreen({
                 dateTime={e.at}
                 className="text-sm text-ink-body tabular-nums"
               >
-                {when.format(new Date(e.at))}
+                {formatDateTime(e.at)}
               </time>
             </li>
           ))}

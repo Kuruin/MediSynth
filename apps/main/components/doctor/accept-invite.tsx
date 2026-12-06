@@ -7,7 +7,6 @@ import { useEffect } from "react";
 import { useAuthSession, useMe } from "@/components/auth/account";
 import { clearReturnTo, rememberReturnTo } from "@/components/auth/return-to";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { formatDate } from "@/components/doctor/my-patients";
 import { Button, Card, ErrorText } from "@/components/form";
 import {
   acceptInvite,
@@ -15,6 +14,7 @@ import {
   PROBLEM_BASE,
   type ApiClient,
 } from "@/lib/api/client";
+import { formatDate } from "@/lib/dates";
 
 const REFUSALS: Record<string, string> = {
   [`${PROBLEM_BASE}/invite-expired`]:
