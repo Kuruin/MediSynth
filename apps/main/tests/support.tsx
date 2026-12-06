@@ -13,6 +13,7 @@ import {
   type EmergencyCardFields,
   type GrantedPatient,
   type Me,
+  type PatientGrant,
   type PendingAccessRequest,
   type ProcessingConsent,
   type Upload,
@@ -122,9 +123,20 @@ export const GRANTED_PATIENT: GrantedPatient = {
   expires_at: "2027-01-05T09:00:00+05:30",
 };
 
+export const ACTIVE_GRANT: PatientGrant = {
+  id: "3e4f5a6b-7c8d-4e9f-8a0b-1c2d3e4f5a6b",
+  doctor_id: "1d2c3b4a-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  granted_at: "2026-12-06T09:00:00+05:30",
+  expires_at: "2027-01-05T09:00:00+05:30",
+  source: "request",
+  doctor: DOCTOR.doctor!,
+};
+
 /** What the fake API answers on the Access request and grant endpoints. */
 export type AccessOptions = {
   requests?: PendingAccessRequest[];
+  /** The Patient's active grants (`GET /grants`); `DELETE /grants/{id}` removes one. */
+  grants?: PatientGrant[];
   patients?: GrantedPatient[];
   /** problem+json `type` (and status) to answer `POST /access-requests` with. */
   requestProblem?: { status: number; type: string };
@@ -148,7 +160,7 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
 /**
  * The MediSynth API as the browser sees it: `GET /me`, `POST /onboarding`,
  * `GET /consents/current`, `POST /consents`, `GET /access-log`, `/uploads`
- * and the Access request endpoints, answering only requests that carry the
+ * and the Access request and grant endpoints, answering only requests that carry the
  * visitor's token.
  *
  * `accessLog` holds the pages `GET /access-log` serves: the first without a
@@ -178,6 +190,7 @@ export function fakeApi(
   let me = initial;
   let consent = consentBody(initialConsent);
   let requests = access.requests ?? [];
+  let grants = access.grants ?? [];
   const onboardings: unknown[] = [];
   const consents: unknown[] = [];
   const calls: { method: string; path: string; body: unknown }[] = [];
@@ -251,6 +264,7 @@ export function fakeApi(
     }
     if (
       pathname.startsWith("/access-requests") ||
+      pathname.startsWith("/grants") ||
       pathname === "/doctor/patients"
     ) {
       const text = await request.text();
@@ -260,6 +274,15 @@ export function fakeApi(
         return Response.json(access.patients ?? []);
       if (request.method === "GET" && pathname === "/access-requests")
         return Response.json(requests);
+      if (request.method === "GET" && pathname === "/grants")
+        return Response.json(grants);
+      const revoked = /^\/grants\/([^/]+)$/.exec(pathname);
+      if (request.method === "DELETE" && revoked) {
+        if (!grants.some((g) => g.id === revoked[1]))
+          return new Response(null, { status: 404 });
+        grants = grants.filter((g) => g.id !== revoked[1]);
+        return new Response(null, { status: 204 });
+      }
       if (request.method === "POST" && pathname === "/access-requests") {
         const problem = access.requestProblem;
         if (problem)

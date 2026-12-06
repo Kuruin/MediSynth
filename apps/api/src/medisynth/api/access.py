@@ -1,7 +1,8 @@
 """Access requests and Access grants (spec #23 stories 15, 16 and 19).
 
 Doctor: ``POST /access-requests`` (by Medical ID), ``GET /doctor/patients``.
-Patient: ``GET /access-requests``, ``POST /access-requests/{id}/approve`` and ``/decline``.
+Patient: ``GET /access-requests``, ``POST /access-requests/{id}/approve`` and ``/decline``;
+``GET /grants`` and ``DELETE /grants/{id}`` (ticket #44).
 """
 
 from datetime import datetime
@@ -23,20 +24,24 @@ from medisynth.api.me import DoctorProfile
 from medisynth.api.problems import Problem
 from medisynth.db.access import (
     AlreadyGranted,
+    GrantNotActive,
     PatientNotFound,
     RecentlyDeclined,
     RequestAlreadyPending,
     RequestNotPending,
     approve_request,
     decline_request,
+    list_active_grants,
     list_granted_patients,
     list_pending_requests,
     request_access,
+    revoke_grant,
 )
 from medisynth.domain.access import (
     DEFAULT_DURATION,
     AccessRequest,
     GrantDuration,
+    GrantSource,
     IncomingRequest,
     RequestStatus,
 )
@@ -84,6 +89,12 @@ class AccessGrantOut(BaseModel):
     doctor_id: UUID
     granted_at: datetime
     expires_at: datetime
+
+
+class PatientGrantOut(AccessGrantOut):
+    doctor: DoctorProfile
+    """Who holds the grant, as they declared it; `registration_verified` is false until checked."""
+    source: GrantSource
 
 
 class GrantedPatientOut(BaseModel):
@@ -222,3 +233,47 @@ async def decline_access_request(
     except RequestNotPending as e:
         raise _not_pending() from e
     return _out(request)
+
+
+@patient_router.get("/grants")
+async def list_grants(user: CurrentUser, session: UserSession) -> list[PatientGrantOut]:
+    """The Patient's active Access grants, soonest expiry first.
+
+    Not behind the consent gate: a Patient can always see and withdraw access.
+    """
+    return [
+        PatientGrantOut(
+            id=g.grant.id,
+            doctor_id=g.grant.doctor_id,
+            granted_at=g.grant.granted_at,
+            expires_at=g.grant.expires_at,
+            doctor=DoctorProfile(
+                full_name=g.doctor.full_name,
+                specialization=g.doctor.specialization,
+                registration_number=g.doctor.registration_number,
+                registration_council=g.doctor.registration_council,
+                registration_verified=g.registration_verified,
+            ),
+            source=g.source,
+        )
+        for g in await list_active_grants(session, user.user_id)
+    ]
+
+
+@patient_router.delete(
+    "/grants/{grant_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"description": "No active grant with this id"}},
+)
+async def revoke_access_grant(
+    grant_id: UUID, user: CurrentUser, session: UserSession, origin: Origin
+) -> None:
+    """Revoke an Access grant now: the Doctor loses access on their next request."""
+    try:
+        await revoke_grant(session, user.user_id, grant_id, origin)
+    except GrantNotActive as e:
+        raise Problem(
+            404,
+            type=f"{_PROBLEMS}/grant-not-active",
+            detail="This access has already ended or been revoked",
+        ) from e

@@ -7,6 +7,10 @@ import { useEffect, useId, useState } from "react";
 import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText, inputClass } from "@/components/form";
+import {
+  AccessGrants,
+  accessGrantsQueryKey,
+} from "@/components/patient/access-grants";
 import { useConsentGate } from "@/components/patient/consent";
 import {
   approveAccessRequest,
@@ -88,6 +92,7 @@ export function AccessRequestsScreen({
           ))}
         </ul>
       )}
+      <AccessGrants api={api} userId={userId} />
       <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link href="/home" className="font-medium text-ink underline">
           Home
@@ -113,9 +118,14 @@ function RequestItem({
   const [duration, setDuration] = useState<GrantDuration>(DEFAULT_DURATION);
   const durationId = useId();
   const done = () =>
-    queryClient.invalidateQueries({
-      queryKey: accessRequestsQueryKey(userId),
-    });
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: accessRequestsQueryKey(userId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: accessGrantsQueryKey(userId),
+      }),
+    ]);
   const approve = useMutation({
     mutationFn: () => approveAccessRequest(api, request.id, duration),
     onSuccess: done,
