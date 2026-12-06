@@ -26,6 +26,7 @@ uv run uvicorn medisynth.api:app --reload    # http://127.0.0.1:8000/health
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 uv run pytest                                 # needs `npx supabase start` for DB tests
+uv run medisynth-worker                       # process waiting jobs, then exit (--watch: keep going)
 ```
 
 After changing an endpoint, regenerate the web app's types with `scripts/api-types.sh` (repo
@@ -62,3 +63,29 @@ of their own Upload that is still awaiting it, at `{patient_id}/{upload_id}` in 
 `uploads` bucket (PDF, JPEG or PNG, at most 20 MiB, enforced by the bucket too).
 `POST /uploads/{id}/complete` calls the SQL function `complete_upload`, the only way a user
 moves an Upload (`awaiting_file` -> `queued`); users have no update grant on `uploads`.
+
+## Processing (the worker)
+
+Completing an Upload queues a `process_upload` job **in the same transaction**: `complete_upload`
+(and `retry_upload`, behind `POST /uploads/{id}/retry`) call `public.queue_process_upload`, which
+inserts into procrastinate's own tables (schema `procrastinate`, migration
+`*_procrastinate_schema.sql`). The payload is `{"upload_id": ...}` only. The API never imports
+procrastinate.
+
+The worker (`worker/__init__.py`, `worker/processing.py`) connects as `medisynth_worker`, a
+role with no `BYPASSRLS` whose grants and `to medisynth_worker` policies allow only processing:
+read Uploads, set their status, replace Reports and Findings. A job sets `processing`, downloads
+the file from Storage with the secret key, strips its metadata (`extraction/metadata.py`, ADR
+0008), calls the `Extractor` (`extraction/`), then replaces the Upload's Reports and Findings
+and sets `processed` in one transaction. On error the Upload gets a safe error code
+(`file_missing`, `file_unreadable`, `extraction_failed`, `internal_error`, `storage_error`) and
+goes back to `queued` while procrastinate retries (3 retries, 4 s / 16 s / 64 s), then `failed`.
+Logs carry IDs, the code and the exception type only.
+
+The foundation's extractor is `FixtureExtractor`: it answers from the sample files and answer
+keys in [`fixtures/synthetic-reports/`](fixtures/synthetic-reports/README.md), matched by the
+SHA-256 of the uploaded file; any other file becomes one `other` Report with no Findings.
+
+Run it locally against the default stack with `uv run medisynth-worker` (drains the queue and
+exits) or `--watch`. For another stack set `MEDISYNTH_WORKER_DATABASE_URL` (as
+`medisynth_worker`), `MEDISYNTH_SUPABASE_URL` and `MEDISYNTH_SUPABASE_SECRET_KEY`.

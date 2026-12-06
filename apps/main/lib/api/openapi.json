@@ -2419,6 +2419,61 @@
           "uploads"
         ]
       }
+    },
+    "/uploads/{upload_id}/retry": {
+      "post": {
+        "description": "Process a ``failed`` Upload again: it goes back to ``queued``.",
+        "operationId": "retry_failed_upload_uploads__upload_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload"
+          },
+          "409": {
+            "description": "The Upload has not failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retry Failed Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
     }
   }
 }

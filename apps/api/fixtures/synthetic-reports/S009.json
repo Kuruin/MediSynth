@@ -1,0 +1,71 @@
+{
+  "upload_id": "S009",
+  "kind": "photo_lab_report",
+  "synthetic": true,
+  "languages": [
+    "en"
+  ],
+  "reports": [
+    {
+      "report_type": "lab_report",
+      "report_date": "2026-01-01",
+      "pages": [
+        1
+      ],
+      "patient_as_printed": {
+        "name": "Pooja Iyer",
+        "age": 34,
+        "sex": "F"
+      },
+      "findings": [
+        {
+          "test_as_printed": "S. Urea",
+          "value": "30",
+          "unit": "mg/dL",
+          "range_as_printed": "17 - 43",
+          "flagged_on_report": false,
+          "catalogue_test": "Urea",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "S. Creatinine",
+          "value": "0.70",
+          "unit": "mg/dL",
+          "range_as_printed": "(0.60 - 1.10)",
+          "flagged_on_report": false,
+          "catalogue_test": "Creatinine",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "Uric Acid",
+          "value": "1.5",
+          "unit": "mg/dL",
+          "range_as_printed": "2.6 - 6.0",
+          "flagged_on_report": true,
+          "catalogue_test": "Uric acid",
+          "abnormal_vs_range": true
+        },
+        {
+          "test_as_printed": "Sodium",
+          "value": "143",
+          "unit": "mmol/L",
+          "range_as_printed": "136-145",
+          "flagged_on_report": false,
+          "catalogue_test": "Sodium",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "K",
+          "value": "4.3",
+          "unit": "mmol/L",
+          "range_as_printed": "3.5-5.1",
+          "flagged_on_report": false,
+          "catalogue_test": "Potassium",
+          "abnormal_vs_range": false
+        }
+      ],
+      "medications": []
+    }
+  ],
+  "notes": "simulated phone photo"
+}

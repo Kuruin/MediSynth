@@ -11,6 +11,12 @@ dependencies = [
     "pyjwt[crypto]>=2.10",
     "pydantic-settings>=2.6",
     "httpx>=0.28",
+    # Pinned to the minor version whose schema.sql is in supabase/migrations: an upgrade needs
+    # a migration with procrastinate's SQL migrations between the two versions.
+    "procrastinate==3.12.*",
+    "psycopg[binary]>=3.2",
+    "pikepdf>=10.18",
+    "pillow>=13.0",
 ]
 
 [project.scripts]

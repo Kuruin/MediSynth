@@ -1,0 +1,201 @@
+{
+  "upload_id": "S018",
+  "kind": "multi_report_pdf",
+  "synthetic": true,
+  "languages": [
+    "en"
+  ],
+  "reports": [
+    {
+      "report_type": "lab_report",
+      "report_date": "2026-02-10",
+      "pages": [
+        1
+      ],
+      "patient_as_printed": {
+        "name": "Neha Verma",
+        "age": 65,
+        "sex": "F"
+      },
+      "findings": [
+        {
+          "test_as_printed": "Haemoglobin (Hb)",
+          "value": "14.9",
+          "unit": "g/dL",
+          "range_as_printed": "12.0-15.5",
+          "flagged_on_report": false,
+          "catalogue_test": "Haemoglobin",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "HCT",
+          "value": "37.5",
+          "unit": "%",
+          "range_as_printed": "36.0-46.0",
+          "flagged_on_report": false,
+          "catalogue_test": "Packed cell volume",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "MCV",
+          "value": "78.7",
+          "unit": "fL",
+          "range_as_printed": "83.0-101.0",
+          "flagged_on_report": true,
+          "catalogue_test": "MCV",
+          "abnormal_vs_range": true
+        },
+        {
+          "test_as_printed": "Mean Corpuscular Hb",
+          "value": "28.2",
+          "unit": "pg",
+          "range_as_printed": "27.0 - 32.0",
+          "flagged_on_report": false,
+          "catalogue_test": "MCH",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "WBC Count",
+          "value": "8803",
+          "unit": "cells/cumm",
+          "range_as_printed": "(4000 - 11000)",
+          "flagged_on_report": false,
+          "catalogue_test": "Total WBC count",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "Neutrophils",
+          "value": "50",
+          "unit": "%",
+          "range_as_printed": "40 - 80",
+          "flagged_on_report": false,
+          "catalogue_test": "Neutrophils",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "Eosinophils %",
+          "value": "4",
+          "unit": "%",
+          "range_as_printed": "1 - 6",
+          "flagged_on_report": false,
+          "catalogue_test": "Eosinophils",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "Monocytes %",
+          "value": "3",
+          "unit": "%",
+          "range_as_printed": "2-10",
+          "flagged_on_report": false,
+          "catalogue_test": "Monocytes",
+          "abnormal_vs_range": false
+        }
+      ],
+      "medications": []
+    },
+    {
+      "report_type": "lab_report",
+      "report_date": "2026-02-10",
+      "pages": [
+        2
+      ],
+      "patient_as_printed": {
+        "name": "Neha Verma",
+        "age": 65,
+        "sex": "F"
+      },
+      "findings": [
+        {
+          "test_as_printed": "Urea",
+          "value": "35",
+          "unit": "mg/dL",
+          "range_as_printed": "17 - 43",
+          "flagged_on_report": false,
+          "catalogue_test": "Urea",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "S. Creatinine",
+          "value": "0.77",
+          "unit": "mg/dL",
+          "range_as_printed": "0.60-1.10",
+          "flagged_on_report": false,
+          "catalogue_test": "Creatinine",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "S. Uric Acid",
+          "value": "2.0",
+          "unit": "mg/dL",
+          "range_as_printed": "2.6 - 6.0",
+          "flagged_on_report": true,
+          "catalogue_test": "Uric acid",
+          "abnormal_vs_range": true
+        },
+        {
+          "test_as_printed": "S. Sodium (Na+)",
+          "value": "142",
+          "unit": "mmol/L",
+          "range_as_printed": "136 - 145",
+          "flagged_on_report": false,
+          "catalogue_test": "Sodium",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "S. Potassium (K+)",
+          "value": "4.0",
+          "unit": "mmol/L",
+          "range_as_printed": "3.5 - 5.1",
+          "flagged_on_report": false,
+          "catalogue_test": "Potassium",
+          "abnormal_vs_range": false
+        }
+      ],
+      "medications": []
+    },
+    {
+      "report_type": "prescription",
+      "report_date": "2026-02-14",
+      "pages": [
+        3
+      ],
+      "patient_as_printed": {
+        "name": "Neha Verma",
+        "age": 65,
+        "sex": "F"
+      },
+      "findings": [],
+      "medications": [
+        {
+          "name_as_printed": "Tab. Telmisartan 40 mg",
+          "dose": "40 mg",
+          "frequency": "1-0-0",
+          "duration": "15 days",
+          "instructions": "morning"
+        },
+        {
+          "name_as_printed": "Tab. Cetirizine 10 mg",
+          "dose": "10 mg",
+          "frequency": "0-0-1",
+          "duration": "15 days",
+          "instructions": "at night"
+        },
+        {
+          "name_as_printed": "Tab. Glimepiride 1 mg",
+          "dose": "1 mg",
+          "frequency": "1-0-0",
+          "duration": "15 days",
+          "instructions": "before breakfast"
+        },
+        {
+          "name_as_printed": "Tab. Clopidogrel 75 mg",
+          "dose": "75 mg",
+          "frequency": "0-1-0",
+          "duration": "15 days",
+          "instructions": "after lunch"
+        }
+      ]
+    }
+  ],
+  "notes": "one Upload holding two lab reports and a prescription"
+}
