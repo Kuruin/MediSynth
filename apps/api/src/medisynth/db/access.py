@@ -49,7 +49,9 @@ async def expire_stale_requests(session: AsyncSession) -> None:
 
 
 def _request(row: Row[tuple[UUID, str, object]]) -> AccessRequest:
-    return AccessRequest(id=row.id, status=cast(RequestStatus, row.status), created_at=row.created_at)
+    return AccessRequest(
+        id=row.id, status=cast(RequestStatus, row.status), created_at=row.created_at
+    )
 
 
 async def request_access(
@@ -177,7 +179,8 @@ async def approve_request(
         await session.execute(
             text(
                 "insert into public.access_grants (patient_id, doctor_id, source, expires_at)"
-                " values (:patient_id, :doctor_id, 'request', now() + cast(cast(:interval as text) as interval))"
+                " values (:patient_id, :doctor_id, 'request',"
+                " now() + cast(cast(:interval as text) as interval))"
                 " returning id, granted_at, expires_at"
             ),
             {

@@ -9,8 +9,11 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import text
 
 from tests.harness import Actor, Harness
+
+PROBLEMS = "https://medisynth.app/problems"
 
 PATIENT_PROFILE: dict[str, Any] = {
     "role": "patient",
@@ -158,3 +161,199 @@ async def test_a_declined_request_creates_no_grant(client: AsyncClient, people: 
     assert await _pending_ids(client, people.patient) == []
     mine = await client.get("/doctor/patients", headers=people.doctor.headers)
     assert mine.json() == []
+
+
+# The rules on asking
+
+
+async def _age_request(harness: Harness, request_id: str, *, days: float) -> None:
+    await harness.admin_execute(
+        "update public.access_requests set created_at = now() - make_interval(secs => :s)"
+        " where id = :id",
+        {"id": request_id, "s": days * 86400},
+    )
+
+
+async def test_a_doctor_has_at_most_one_pending_request_per_patient(
+    client: AsyncClient, people: People
+) -> None:
+    assert (await _request(client, people.doctor, people.medical_id)).status_code == 201
+
+    again = await _request(client, people.doctor, people.medical_id)
+
+    assert again.status_code == 409
+    assert again.json()["type"] == f"{PROBLEMS}/request-pending"
+    assert (await _request(client, people.other_doctor, people.medical_id)).status_code == 201
+    assert len(await _pending_ids(client, people.patient)) == 2
+
+
+async def test_a_pending_request_expires_after_7_days(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    old = (await _request(client, people.doctor, people.medical_id)).json()
+    await _age_request(harness, old["id"], days=7)
+
+    assert await _pending_ids(client, people.patient) == []
+    approve = await client.post(
+        f"/access-requests/{old['id']}/approve", headers=people.patient.headers
+    )
+    assert approve.status_code == 404
+    assert approve.json()["type"] == f"{PROBLEMS}/request-not-pending"
+    assert (await _request(client, people.doctor, people.medical_id)).status_code == 201
+
+
+async def test_a_request_under_7_days_old_is_still_pending(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+    await _age_request(harness, request["id"], days=6.9)
+
+    assert await _pending_ids(client, people.patient) == [request["id"]]
+
+
+async def test_no_new_request_within_24_hours_of_a_decline(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+    await client.post(f"/access-requests/{request['id']}/decline", headers=people.patient.headers)
+
+    again = await _request(client, people.doctor, people.medical_id)
+
+    assert again.status_code == 409
+    assert again.json()["type"] == f"{PROBLEMS}/recently-declined"
+    assert (await _request(client, people.other_doctor, people.medical_id)).status_code == 201
+
+    await harness.admin_execute(
+        "update public.access_requests set decided_at = now() - interval '24 hours 1 minute'"
+        " where id = :id",
+        {"id": request["id"]},
+    )
+    assert (await _request(client, people.doctor, people.medical_id)).status_code == 201
+
+
+async def test_a_doctor_with_an_active_grant_cannot_ask_again(
+    client: AsyncClient, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+    await client.post(f"/access-requests/{request['id']}/approve", headers=people.patient.headers)
+
+    again = await _request(client, people.doctor, people.medical_id)
+
+    assert again.status_code == 409
+    assert again.json()["type"] == f"{PROBLEMS}/already-granted"
+
+
+async def test_an_unknown_medical_id_is_not_found(client: AsyncClient, people: People) -> None:
+    response = await _request(client, people.doctor, "MS-0000-0000")
+
+    assert response.status_code == 404
+    assert response.json()["type"] == f"{PROBLEMS}/patient-not-found"
+
+
+async def test_a_typed_medical_id_is_forgiving_about_case_and_spaces(
+    client: AsyncClient, people: People
+) -> None:
+    typed = f"  {people.medical_id.lower()} "
+
+    assert (await _request(client, people.doctor, typed)).status_code == 201
+
+
+async def test_a_malformed_medical_id_is_rejected(client: AsyncClient, people: People) -> None:
+    assert (await _request(client, people.doctor, "not an id")).status_code == 422
+
+
+async def test_a_patient_cannot_decide_another_patients_request(
+    client: AsyncClient, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+
+    for action in ("approve", "decline"):
+        response = await client.post(
+            f"/access-requests/{request['id']}/{action}", headers=people.other_patient.headers
+        )
+        assert response.status_code == 404
+    assert await _pending_ids(client, people.patient) == [request["id"]]
+
+
+async def test_a_decided_request_cannot_be_decided_again(
+    client: AsyncClient, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+    await client.post(f"/access-requests/{request['id']}/decline", headers=people.patient.headers)
+
+    approve = await client.post(
+        f"/access-requests/{request['id']}/approve", headers=people.patient.headers
+    )
+
+    assert approve.status_code == 404
+    mine = await client.get("/doctor/patients", headers=people.doctor.headers)
+    assert mine.json() == []
+
+
+async def test_patients_cannot_ask_and_doctors_cannot_decide(
+    client: AsyncClient, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+
+    assert (await _request(client, people.other_patient, people.medical_id)).status_code == 403
+    assert (await client.get("/access-requests", headers=people.doctor.headers)).status_code == 403
+    approve = await client.post(
+        f"/access-requests/{request['id']}/approve", headers=people.doctor.headers
+    )
+    assert approve.status_code == 403
+    mine = await client.get("/doctor/patients", headers=people.patient.headers)
+    assert mine.status_code == 403
+
+
+async def test_the_doctor_list_leaves_out_expired_and_revoked_grants(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+    await client.post(f"/access-requests/{request['id']}/approve", headers=people.patient.headers)
+
+    for change in (
+        "revoked_at = now()",
+        "granted_at = now() - interval '2 days', expires_at = now() - interval '1 day'",
+    ):
+        await harness.admin_execute(
+            "update public.access_grants set revoked_at = null,"
+            " granted_at = now(), expires_at = now() + interval '1 day' where patient_id = :p",
+            {"p": people.patient.user_id},
+        )
+        await harness.admin_execute(
+            f"update public.access_grants set {change} where patient_id = :p",  # noqa: S608
+            {"p": people.patient.user_id},
+        )
+        mine = await client.get("/doctor/patients", headers=people.doctor.headers)
+        assert mine.json() == []
+
+
+# The Access log
+
+
+async def _log(harness: Harness, patient: Actor) -> list[tuple[str, str, str, str]]:
+    async with harness.session_as(patient) as session:
+        rows = await session.execute(
+            text(
+                "select action, actor_type, actor_id::text, target_id::text"
+                " from public.access_log where action like 'request.%' order by at, action"
+            )
+        )
+        return [(r.action, r.actor_type, r.actor_id, r.target_id) for r in rows]
+
+
+async def test_asking_approving_and_declining_are_written_to_the_access_log(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    first = (await _request(client, people.doctor, people.medical_id)).json()
+    second = (await _request(client, people.other_doctor, people.medical_id)).json()
+    await client.post(f"/access-requests/{first['id']}/approve", headers=people.patient.headers)
+    await client.post(f"/access-requests/{second['id']}/decline", headers=people.patient.headers)
+
+    assert await _log(harness, people.patient) == [
+        ("request.create", "doctor", people.doctor.user_id, first["id"]),
+        ("request.create", "doctor", people.other_doctor.user_id, second["id"]),
+        ("request.approve", "patient", people.patient.user_id, first["id"]),
+        ("request.decline", "patient", people.patient.user_id, second["id"]),
+    ]
+    assert await _log(harness, people.other_patient) == []

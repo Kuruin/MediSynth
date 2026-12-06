@@ -121,9 +121,7 @@ def _pending(r: IncomingRequest) -> PendingAccessRequest:
     status_code=status.HTTP_201_CREATED,
     responses={
         404: {"description": "No Patient has this Medical ID"},
-        409: {
-            "description": "Already pending, already granted, or declined in the last 24 hours"
-        },
+        409: {"description": "Already pending, already granted, or declined in the last 24 hours"},
     },
 )
 async def create_access_request(
