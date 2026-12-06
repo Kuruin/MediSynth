@@ -173,9 +173,12 @@ export function PatientHome({
         <ErrorText error={send.error ? errorMessage(send.error) : null} />
       </div>
       <UploadList uploads={uploads.data} />
-      <p className="mt-8 text-sm">
+      <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link href="/medical-id" className="font-medium text-ink underline">
           Your Medical ID
+        </Link>
+        <Link href="/access" className="font-medium text-ink underline">
+          Doctors asking for access
         </Link>
       </p>
     </Card>

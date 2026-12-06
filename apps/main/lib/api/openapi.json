@@ -1,6 +1,38 @@
 {
   "components": {
     "schemas": {
+      "AccessGrantOut": {
+        "properties": {
+          "doctor_id": {
+            "format": "uuid",
+            "title": "Doctor Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "granted_at": {
+            "format": "date-time",
+            "title": "Granted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doctor_id",
+          "granted_at",
+          "expires_at"
+        ],
+        "title": "AccessGrantOut",
+        "type": "object"
+      },
       "AccessLogActor": {
         "properties": {
           "id": {
@@ -163,6 +195,57 @@
         "title": "AccessLogPage",
         "type": "object"
       },
+      "AccessRequestCreate": {
+        "properties": {
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "medical_id"
+        ],
+        "title": "AccessRequestCreate",
+        "type": "object"
+      },
+      "AccessRequestOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "AccessRequestOut",
+        "type": "object"
+      },
       "AllergiesAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -227,6 +310,23 @@
           "reaction"
         ],
         "title": "Allergy",
+        "type": "object"
+      },
+      "Approval": {
+        "properties": {
+          "duration": {
+            "default": "30d",
+            "enum": [
+              "7d",
+              "30d",
+              "6mo",
+              "1y"
+            ],
+            "title": "Duration",
+            "type": "string"
+          }
+        },
+        "title": "Approval",
         "type": "object"
       },
       "BloodGroupAnswer": {
@@ -695,6 +795,36 @@
         "title": "EmergencyContact",
         "type": "object"
       },
+      "GrantedPatientOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "medical_id",
+          "full_name",
+          "expires_at"
+        ],
+        "title": "GrantedPatientOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -866,6 +996,48 @@
           "preferred_language"
         ],
         "title": "PatientProfile",
+        "type": "object"
+      },
+      "PendingAccessRequest": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "doctor": {
+            "$ref": "#/components/schemas/DoctorProfile"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at",
+          "doctor"
+        ],
+        "title": "PendingAccessRequest",
         "type": "object"
       },
       "PhotoUpload": {
@@ -1239,6 +1411,206 @@
         ]
       }
     },
+    "/access-requests": {
+      "get": {
+        "description": "The Patient's pending Access requests, newest first.",
+        "operationId": "list_access_requests_access_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PendingAccessRequest"
+                  },
+                  "title": "Response List Access Requests Access Requests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Access Requests",
+        "tags": [
+          "access"
+        ]
+      },
+      "post": {
+        "operationId": "create_access_request_access_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No Patient has this Medical ID"
+          },
+          "409": {
+            "description": "Already pending, already granted, or declined in the last 24 hours"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Access Request",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/access-requests/{request_id}/approve": {
+      "post": {
+        "operationId": "approve_access_request_access_requests__request_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Approval"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessGrantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No pending request with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve Access Request",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/access-requests/{request_id}/decline": {
+      "post": {
+        "operationId": "decline_access_request_access_requests__request_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No pending request with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decline Access Request",
+        "tags": [
+          "access"
+        ]
+      }
+    },
     "/consents": {
       "post": {
         "operationId": "accept_current_terms_consents_post",
@@ -1314,6 +1686,36 @@
         "summary": "Get Current Consent",
         "tags": [
           "consent"
+        ]
+      }
+    },
+    "/doctor/patients": {
+      "get": {
+        "operationId": "list_my_patients_doctor_patients_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GrantedPatientOut"
+                  },
+                  "title": "Response List My Patients Doctor Patients Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List My Patients",
+        "tags": [
+          "access"
         ]
       }
     },

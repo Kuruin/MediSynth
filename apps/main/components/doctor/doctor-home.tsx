@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
+import { DoctorLinks } from "@/components/doctor/links";
 import { Card } from "@/components/form";
 import type { ApiClient, Me } from "@/lib/api/client";
 
@@ -73,6 +74,9 @@ function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
         Patients see this when you ask to view their records. You can see a
         Patient&apos;s records only after they grant you access.
       </p>
+      <div className="mt-6">
+        <DoctorLinks />
+      </div>
     </Card>
   );
 }
