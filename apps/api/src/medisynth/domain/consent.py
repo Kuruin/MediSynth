@@ -25,6 +25,8 @@ class ConsentStatus:
 
     terms: TermsVersion
     consent: Consent | None
+    previously_accepted_version: str | None = None
+    """The latest earlier version the user accepted, when the current one is new to them."""
 
     @property
     def current(self) -> bool:

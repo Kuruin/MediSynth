@@ -36,7 +36,19 @@ async def get_consent_status(session: AsyncSession, user_id: UUID) -> ConsentSta
             {"user_id": user_id, "version": terms.version},
         )
     ).one_or_none()
+    previous = None
+    if consent is None:
+        previous = await session.scalar(
+            text(
+                "select c.terms_version from public.processing_consents c"
+                " join public.terms_versions t on t.version = c.terms_version"
+                " where c.patient_id = :user_id and c.terms_version <> :version"
+                " order by t.published_at desc limit 1"
+            ),
+            {"user_id": user_id, "version": terms.version},
+        )
     return ConsentStatus(
+        previously_accepted_version=previous,
         terms=TermsVersion(
             version=terms.version, published_at=terms.published_at, text_url=terms.text_url
         ),

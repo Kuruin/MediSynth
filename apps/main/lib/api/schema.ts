@@ -169,6 +169,8 @@ export interface components {
         ProcessingConsent: {
             /** Accepted At */
             accepted_at: string | null;
+            /** Previously Accepted Version */
+            previously_accepted_version: string | null;
             terms: components["schemas"]["Terms"];
         };
         /** Terms */

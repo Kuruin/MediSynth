@@ -26,6 +26,8 @@ class ProcessingConsent(BaseModel):
     """The current terms version."""
     accepted_at: datetime | None
     """When the user accepted the current version; None means they must accept it first."""
+    previously_accepted_version: str | None
+    """Set when the user accepted an earlier version but not this one: the terms changed."""
 
 
 class ConsentAcceptance(BaseModel):
@@ -39,6 +41,7 @@ def _body(s: ConsentStatus) -> ProcessingConsent:
             version=s.terms.version, published_at=s.terms.published_at, text_url=s.terms.text_url
         ),
         accepted_at=s.consent.accepted_at if s.consent else None,
+        previously_accepted_version=s.previously_accepted_version,
     )
 
 

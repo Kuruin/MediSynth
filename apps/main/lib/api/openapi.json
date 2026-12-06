@@ -190,13 +190,25 @@
             ],
             "title": "Accepted At"
           },
+          "previously_accepted_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previously Accepted Version"
+          },
           "terms": {
             "$ref": "#/components/schemas/Terms"
           }
         },
         "required": [
           "terms",
-          "accepted_at"
+          "accepted_at",
+          "previously_accepted_version"
         ],
         "title": "ProcessingConsent",
         "type": "object"

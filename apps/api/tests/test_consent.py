@@ -45,6 +45,7 @@ async def test_a_new_patient_has_not_accepted_the_current_terms(
     assert current["terms"]["version"]
     assert current["terms"]["text_url"]
     assert current["accepted_at"] is None
+    assert current["previously_accepted_version"] is None
 
 
 async def test_accepting_records_consent_and_logs_it_in_the_access_log(
@@ -218,6 +219,7 @@ async def test_a_new_terms_version_makes_the_patient_accept_again(
     patient: Actor,
     publish_new_terms: Callable[[], Awaitable[str]],
 ) -> None:
+    old_version = (await _current_terms(client, patient))["terms"]["version"]
     await _accept_current(client, patient)
 
     new_version = await publish_new_terms()
@@ -225,6 +227,7 @@ async def test_a_new_terms_version_makes_the_patient_accept_again(
     current = await _current_terms(client, patient)
     assert current["terms"]["version"] == new_version
     assert current["accepted_at"] is None
+    assert current["previously_accepted_version"] == old_version
     refused = await gated.get("/test/records", headers=patient.headers)
     assert refused.status_code == 403
     assert refused.json()["type"] == "https://medisynth.app/problems/consent-required"
