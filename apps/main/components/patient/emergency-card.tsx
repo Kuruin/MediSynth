@@ -2,19 +2,34 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import {
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText, inputClass } from "@/components/form";
+import {
+  type Condition,
+  EmergencyCardBody,
+  ENGLISH,
+  FIELD_ORDER,
+  type FieldName,
+  type Language,
+  REQUIRED_FIELDS,
+} from "@/components/emergency/card";
 import { useConsentGate } from "@/components/patient/consent";
 import {
   activateEmergencyCard,
   type ApiClient,
   CardIncompleteError,
   type EmergencyCard,
-  type EmergencyCardFieldName,
   type EmergencyCardFields,
   fetchEmergencyCard,
+  regenerateEmergencyQr,
   removeEmergencyPhoto,
   saveEmergencyCard,
   startPhotoUpload,
@@ -28,51 +43,13 @@ import {
  * exactly what a first responder will see.
  */
 
-type FieldName = EmergencyCardFieldName;
 type AnswerState = EmergencyCardFields["allergies"]["state"];
-type Condition = NonNullable<
-  NonNullable<EmergencyCardFields["critical_conditions"]["value"]>["conditions"]
->[number];
 type BloodGroup = NonNullable<EmergencyCardFields["blood_group"]["value"]>;
 
-const LABELS: Record<FieldName, string> = {
-  allergies: "Allergies",
-  blood_thinners: "Blood thinners",
-  critical_conditions: "Critical conditions",
-  medications: "Other current medications",
-  implanted_devices: "Implanted devices",
-  blood_group: "Blood group",
-  emergency_contacts: "Emergency contacts",
-  languages: "Languages spoken",
-};
-
-const ORDER: FieldName[] = [
-  "allergies",
-  "blood_thinners",
-  "critical_conditions",
-  "medications",
-  "implanted_devices",
-  "blood_group",
-  "emergency_contacts",
-  "languages",
-];
-
-const REQUIRED = new Set<FieldName>([
-  "allergies",
-  "blood_thinners",
-  "critical_conditions",
-  "emergency_contacts",
-]);
-
-const CONDITIONS: Record<Condition, string> = {
-  diabetes: "Diabetes",
-  epilepsy: "Epilepsy",
-  heart_disease: "Heart disease",
-  asthma_copd: "Asthma or COPD",
-  kidney_disease: "Kidney disease",
-  bleeding_disorder: "Bleeding disorder",
-  pregnancy: "Pregnancy",
-};
+const LABELS = ENGLISH.fields;
+const ORDER = FIELD_ORDER;
+const REQUIRED = REQUIRED_FIELDS;
+const CONDITIONS = ENGLISH.conditions;
 
 const BLOOD_GROUPS: BloodGroup[] = [
   "A+",
@@ -253,6 +230,7 @@ export function EmergencyCardScreen({
       api={api}
       userId={userId}
       card={card.data}
+      language={me.data?.patient?.preferred_language ?? "en"}
       uploadFile={uploadFile}
     />
   );
@@ -262,11 +240,13 @@ function EmergencyCardEditor({
   api,
   userId,
   card,
+  language,
   uploadFile,
 }: {
   api: ApiClient;
   userId: string;
   card: EmergencyCard;
+  language: Language;
   uploadFile: (url: string, file: File) => Promise<void>;
 }) {
   const queryClient = useQueryClient();
@@ -280,8 +260,10 @@ function EmergencyCardEditor({
     setDraft((d) => change(d));
     setDirty(true);
   };
-  const stored = (next: EmergencyCard) =>
+  const stored = (next: EmergencyCard) => {
+    if (next.qr_token) keepQrToken(userId, next.qr_token);
     queryClient.setQueryData(emergencyCardQueryKey(userId), next);
+  };
   const failed = (e: unknown) => {
     if (e instanceof CardIncompleteError) {
       setError(
@@ -596,8 +578,16 @@ function EmergencyCardEditor({
           </form>
         </Card>
       </div>
-      <div className="w-full lg:sticky lg:top-8 lg:max-w-sm">
-        <EmergencyCardPreview card={card} fields={fields} />
+      <div className="flex w-full flex-col gap-6 lg:sticky lg:top-8 lg:max-w-sm">
+        {card.active && (
+          <EmergencyQr
+            api={api}
+            userId={userId}
+            hasQr={card.has_qr}
+            onIssued={stored}
+          />
+        )}
+        <EmergencyCardPreview card={card} fields={fields} language={language} />
       </div>
     </div>
   );
@@ -787,135 +777,173 @@ function SmallButton({
   );
 }
 
-const SEX: Record<EmergencyCard["identity"]["sex"], string> = {
-  female: "Female",
-  male: "Male",
-  other: "Other",
-};
-
-function telHref(phone: string) {
-  return `tel:${phone.replace(/[^\d+]/g, "")}`;
-}
-
 /** The public card as a first responder will see it: required fields, plus the optional ones the Patient chose to show. */
 export function EmergencyCardPreview({
   card,
   fields,
+  language = "en",
 }: {
   card: EmergencyCard;
   fields: EmergencyCardFields;
+  language?: Language;
 }) {
-  const shown = ORDER.filter(
-    (name) =>
-      REQUIRED.has(name) ||
-      (fields[name].visible !== false && fields[name].state != null),
-  );
   return (
     <section
       aria-label="Preview of your public Emergency card"
       className="rounded-2xl border-2 border-ink bg-surface p-6"
     >
-      <p className="text-sm font-semibold uppercase tracking-wide text-accent-strong">
-        Emergency card · Preview
-      </p>
-      <div className="mt-3 flex items-center gap-4">
-        {card.photo_url && fields.photo_visible && (
-          // A short-lived signed URL: next/image would cache it.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={card.photo_url}
-            alt="Your photo"
-            className="size-20 rounded-xl object-cover"
-          />
-        )}
-        <div>
-          <p className="font-heading text-2xl font-semibold text-ink">
-            {card.identity.full_name}
-          </p>
-          <p className="text-lg text-ink-body">
-            {card.identity.age} years · {SEX[card.identity.sex]}
-          </p>
-        </div>
-      </div>
-      <dl className="mt-5 flex flex-col gap-4">
-        {shown.map((name) => (
-          <div key={name}>
-            <dt className="text-sm font-semibold text-ink-muted">
-              {name === "blood_group"
-                ? "Blood group (self-reported)"
-                : LABELS[name]}
-            </dt>
-            <dd className="mt-1 text-lg text-ink">
-              <PreviewValue name={name} fields={fields} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {card.updated_at && (
-        <p className="mt-5 text-sm text-ink-muted">
-          Last updated{" "}
-          {new Date(card.updated_at).toLocaleDateString("en-IN", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })}
-        </p>
-      )}
+      <EmergencyCardBody
+        eyebrow="Emergency card · Preview"
+        photoAlt="Your photo"
+        content={{
+          identity: card.identity,
+          fields,
+          photoUrl: fields.photo_visible ? card.photo_url : null,
+          updatedAt: card.updated_at,
+          language,
+        }}
+      />
     </section>
   );
 }
 
-function PreviewValue({
-  name,
-  fields,
+/*
+ * The QR (story 24). The API stores only a hash of its token and returns the
+ * token once, when it is made, so this browser keeps it to show the QR again.
+ * Elsewhere the Patient can make a new QR, which stops the old one working.
+ */
+
+const qrKey = (userId: string) => `medisynth.emergency-qr.${userId}`;
+const QR_EVENT = "medisynth:emergency-qr";
+
+function keepQrToken(userId: string, token: string) {
+  localStorage.setItem(qrKey(userId), token);
+  window.dispatchEvent(new Event(QR_EVENT));
+}
+
+function onQrChange(callback: () => void) {
+  window.addEventListener(QR_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(QR_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function useKeptQrToken(userId: string) {
+  return useSyncExternalStore(
+    onQrChange,
+    () => localStorage.getItem(qrKey(userId)),
+    () => null,
+  );
+}
+
+export function publicCardUrl(token: string) {
+  return `${window.location.origin}/emergency#${token}`;
+}
+
+function EmergencyQr({
+  api,
+  userId,
+  hasQr,
+  onIssued,
 }: {
-  name: FieldName;
-  fields: EmergencyCardFields;
+  api: ApiClient;
+  userId: string;
+  hasQr: boolean;
+  onIssued: (card: EmergencyCard) => void;
 }) {
-  const field = fields[name];
-  if (field.state == null)
-    return <span className="text-ink-muted">Not answered yet</span>;
-  if (field.state === "none_known") return <>None known</>;
-  if (field.state === "prefer_not_to_say") return <>Prefer not to say</>;
-  switch (name) {
-    case "allergies":
-      return (
-        <ul>
-          {fields.allergies.value?.map((a, i) => (
-            <li key={i}>
-              {a.substance}: {a.reaction}
-            </li>
-          ))}
-        </ul>
-      );
-    case "critical_conditions": {
-      const value = fields.critical_conditions.value;
-      const names = [
-        ...(value?.conditions ?? []).map((c) => CONDITIONS[c]),
-        ...(value?.other ? [value.other] : []),
-      ];
-      return <>{names.join(", ")}</>;
-    }
-    case "emergency_contacts":
-      return (
-        <ul className="flex flex-col gap-2">
-          {fields.emergency_contacts.value?.map((c, i) => (
-            <li key={i}>
-              <a
-                href={telHref(c.phone)}
-                aria-label={`Call ${c.name}`}
-                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-              >
-                {c.name}
-                {c.relationship ? ` (${c.relationship})` : ""}: {c.phone}
-              </a>
-            </li>
-          ))}
-        </ul>
-      );
-    case "blood_group":
-      return <>{fields.blood_group.value}</>;
-    default:
-      return <>{fields[name].value as string}</>;
-  }
+  const kept = useKeptQrToken(userId);
+  const token = hasQr ? kept : null;
+  const [confirming, setConfirming] = useState(false);
+  const regenerate = useMutation({
+    mutationFn: () => regenerateEmergencyQr(api),
+    onSuccess: (next) => {
+      setConfirming(false);
+      onIssued(next);
+    },
+  });
+
+  const makeNew = confirming ? (
+    <div className="flex flex-col gap-3">
+      <p className="text-ink-body">
+        {hasQr
+          ? "Your old QR code will stop working, including any printed copy."
+          : "Your card gets a QR code that opens it."}
+      </p>
+      <Button
+        type="button"
+        disabled={regenerate.isPending}
+        onClick={() => regenerate.mutate()}
+      >
+        Yes, make a new QR code
+      </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => setConfirming(false)}
+      >
+        Cancel
+      </Button>
+    </div>
+  ) : (
+    <Button
+      type="button"
+      variant="secondary"
+      onClick={() => setConfirming(true)}
+    >
+      Make a new QR code
+    </Button>
+  );
+
+  return (
+    <section
+      aria-label="Your Emergency card QR code"
+      className="rounded-2xl border border-line bg-surface p-6"
+    >
+      <h2 className="font-heading text-xl font-semibold text-ink">
+        Your QR code
+      </h2>
+      {token ? (
+        <>
+          <p className="mt-2 text-ink-body">
+            Anyone who scans it sees your public card. Print it, or save it as
+            your phone&apos;s lock screen.
+          </p>
+          <div className="mt-4 flex justify-center rounded-xl bg-surface p-4">
+            <QRCodeSVG
+              value={publicCardUrl(token)}
+              size={208}
+              level="M"
+              marginSize={2}
+              role="img"
+              aria-label="QR code of your Emergency card"
+            />
+          </div>
+          <a
+            href={publicCardUrl(token)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
+          >
+            Open your public card
+          </a>
+        </>
+      ) : (
+        <p className="mt-2 text-ink-body">
+          {hasQr
+            ? "Your QR code was made on another device or browser, and it can only be shown where it was made. Keep using it, or make a new one here."
+            : "Your card doesn't have a QR code yet."}
+        </p>
+      )}
+      <div className="mt-4">{makeNew}</div>
+      <ErrorText
+        error={
+          regenerate.isError
+            ? "We couldn't make a new QR code. Try again in a moment."
+            : null
+        }
+      />
+    </section>
+  );
 }

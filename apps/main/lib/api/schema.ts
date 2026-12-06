@@ -188,6 +188,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/emergency-card/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Regenerate Emergency Qr
+         * @description A new QR token (in ``qr_token``); the old QR stops working at once. Logged as
+         *     ``emergency_card.regenerate``.
+         */
+        post: operations["regenerate_emergency_qr_emergency_card_regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/grants": {
         parameters: {
             query?: never;
@@ -275,6 +296,23 @@ export interface paths {
         put?: never;
         /** Onboard */
         post: operations["onboard_onboarding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/emergency/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Public Emergency Card */
+        get: operations["read_public_emergency_card_public_emergency__token__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -623,11 +661,15 @@ export interface components {
             fields: components["schemas"]["EmergencyCardFields"];
             /** Has Photo */
             has_photo: boolean;
+            /** Has Qr */
+            has_qr: boolean;
             identity: components["schemas"]["CardIdentity"];
             /** Missing */
             missing: ("allergies" | "blood_thinners" | "critical_conditions" | "medications" | "implanted_devices" | "blood_group" | "emergency_contacts" | "languages")[];
             /** Photo Url */
             photo_url: string | null;
+            /** Qr Token */
+            qr_token: string | null;
             /** Updated At */
             updated_at: string | null;
         };
@@ -790,6 +832,23 @@ export interface components {
             /** Previously Accepted Version */
             previously_accepted_version: string | null;
             terms: components["schemas"]["Terms"];
+        };
+        /** PublicEmergencyCard */
+        PublicEmergencyCard: {
+            fields: components["schemas"]["EmergencyCardFields"];
+            identity: components["schemas"]["CardIdentity"];
+            /** Photo Url */
+            photo_url: string | null;
+            /**
+             * Preferred Language
+             * @enum {string}
+             */
+            preferred_language: "en" | "hi" | "mr";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** SignedUploadOut */
         SignedUploadOut: {
@@ -1287,6 +1346,33 @@ export interface operations {
             };
         };
     };
+    regenerate_emergency_qr_emergency_card_regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCardView"];
+                };
+            };
+            /** @description The card is not active, so it has no QR */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_grants_grants_get: {
         parameters: {
             query?: never;
@@ -1409,6 +1495,44 @@ export interface operations {
             };
             /** @description Already onboarded: the role is chosen only once */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_public_emergency_card_public_emergency__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEmergencyCard"];
+                };
+            };
+            /** @description No active card has this QR token */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

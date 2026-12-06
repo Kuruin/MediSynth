@@ -234,6 +234,34 @@ export async function activateEmergencyCard(
   return cardOrThrow(await api.POST("/emergency-card/activate"));
 }
 
+/**
+ * A new QR token for the active card (in `qr_token`); the old QR stops
+ * working. Throws `ApiError` 409 if the card isn't active.
+ */
+export async function regenerateEmergencyQr(
+  api: ApiClient,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.POST("/emergency-card/regenerate"));
+}
+
+export type PublicEmergencyCard = components["schemas"]["PublicEmergencyCard"];
+
+/**
+ * The card a QR token opens, without signing in; null if the token is wrong,
+ * replaced, or its card inactive (404).
+ */
+export async function fetchPublicEmergencyCard(
+  api: ApiClient,
+  token: string,
+): Promise<PublicEmergencyCard | null> {
+  const { data, response } = await api.GET("/public/emergency/{token}", {
+    params: { path: { token } },
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(response.status);
+}
+
 /** A signed URL to PUT the card photo to (replacing any earlier one). */
 export async function startPhotoUpload(api: ApiClient): Promise<string> {
   const { data, response } = await api.POST("/emergency-card/photo");
