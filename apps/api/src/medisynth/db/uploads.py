@@ -52,9 +52,13 @@ def _upload(row: Row[Any]) -> Upload:
 
 
 async def get_upload(session: AsyncSession, upload_id: UUID) -> Upload | None:
+    """The user's Upload, unless it is being deleted."""
     row = (
         await session.execute(
-            text(f"select {_COLUMNS} from public.uploads where id = :id"),  # noqa: S608
+            text(
+                f"select {_COLUMNS} from public.uploads"  # noqa: S608
+                " where id = :id and status <> 'deleting'"
+            ),
             {"id": upload_id},
         )
     ).one_or_none()
@@ -62,9 +66,13 @@ async def get_upload(session: AsyncSession, upload_id: UUID) -> Upload | None:
 
 
 async def list_uploads(session: AsyncSession) -> list[Upload]:
-    """The user's Uploads, newest first (RLS limits them to the user's own)."""
+    """The user's Uploads, newest first (RLS limits them to the user's own), except those
+    being deleted."""
     rows = await session.execute(
-        text(f"select {_COLUMNS} from public.uploads order by created_at desc, id")  # noqa: S608
+        text(
+            f"select {_COLUMNS} from public.uploads"  # noqa: S608
+            " where status <> 'deleting' order by created_at desc, id"
+        )
     )
     return [_upload(row) for row in rows]
 
@@ -165,3 +173,13 @@ async def complete_upload(session: AsyncSession, upload_id: UUID) -> Upload | No
     if status is None:
         return None
     return await get_upload(session, upload_id)
+
+
+async def request_deletion(session: AsyncSession, upload_id: UUID) -> bool:
+    """Mark the user's Upload ``deleting`` and queue its ``delete_upload`` job (same
+    transaction). Returns False if the user has no such Upload. Asking twice is harmless."""
+    requested = cast(
+        bool | None,
+        await session.scalar(text("select public.request_upload_deletion(:id)"), {"id": upload_id}),
+    )
+    return requested is not None
