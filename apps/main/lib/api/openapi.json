@@ -1,6 +1,19 @@
 {
   "components": {
     "schemas": {
+      "ConsentAcceptance": {
+        "properties": {
+          "terms_version": {
+            "title": "Terms Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "terms_version"
+        ],
+        "title": "ConsentAcceptance",
+        "type": "object"
+      },
       "DoctorOnboarding": {
         "additionalProperties": false,
         "properties": {
@@ -250,6 +263,67 @@
         "title": "PatientProfile",
         "type": "object"
       },
+      "ProcessingConsent": {
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "previously_accepted_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previously Accepted Version"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/Terms"
+          }
+        },
+        "required": [
+          "terms",
+          "accepted_at",
+          "previously_accepted_version"
+        ],
+        "title": "ProcessingConsent",
+        "type": "object"
+      },
+      "Terms": {
+        "properties": {
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "text_url": {
+            "title": "Text Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published_at",
+          "text_url"
+        ],
+        "title": "Terms",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -304,6 +378,84 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/consents": {
+      "post": {
+        "operationId": "accept_current_terms_consents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentAcceptance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already accepted: nothing new recorded"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingConsent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The terms version changed: show the current one and ask again"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Current Terms",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/consents/current": {
+      "get": {
+        "operationId": "get_current_consent_consents_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingConsent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Current Consent",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",

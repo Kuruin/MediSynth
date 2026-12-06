@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from medisynth.api import me
+from medisynth.api import consent, me
 from medisynth.api.jwt import JwksVerifier
 from medisynth.api.problems import install_problem_handlers
 from medisynth.db.session import Database, create_engine
@@ -34,6 +34,7 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
     )
     app.include_router(me.router)
+    app.include_router(consent.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]

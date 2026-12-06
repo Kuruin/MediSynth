@@ -60,3 +60,24 @@ export async function onboard(
   if (!data) throw new ApiError(response.status);
   return data;
 }
+
+export type ProcessingConsent = components["schemas"]["ProcessingConsent"];
+
+/** The current terms version and whether the user has accepted it. */
+export async function fetchConsent(api: ApiClient): Promise<ProcessingConsent> {
+  const { data, response } = await api.GET("/consents/current");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Accept a terms version (`POST /consents`). 409 if it is no longer current. */
+export async function acceptTerms(
+  api: ApiClient,
+  termsVersion: string,
+): Promise<ProcessingConsent> {
+  const { data, response } = await api.POST("/consents", {
+    body: { terms_version: termsVersion },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}

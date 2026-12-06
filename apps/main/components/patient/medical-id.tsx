@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Card } from "@/components/form";
+import { useConsentGate } from "@/components/patient/consent";
 import type { ApiClient } from "@/lib/api/client";
 
 /**
@@ -22,6 +23,7 @@ export function MedicalIdScreen({
   const router = useRouter();
   const session = useAuthSession(auth);
   const me = useMe(api, session?.user.id);
+  const consented = useConsentGate(api, session?.user.id, me.data?.role);
 
   useEffect(() => {
     if (session === null) router.replace("/sign-in");
@@ -30,7 +32,7 @@ export function MedicalIdScreen({
     }
   }, [session, me.data, router]);
 
-  const medicalId = me.data?.patient?.medical_id;
+  const medicalId = consented ? me.data?.patient?.medical_id : undefined;
   if (session && me.isError) {
     return (
       <Card title="Your Medical ID">

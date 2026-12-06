@@ -33,6 +33,20 @@ npx supabase db reset                       # prove it applies cleanly from empt
 Every new `public` table needs `enable row level security`, explicit policies, and RLS tests
 (spec §6.6). Never edit a migration that has reached `stage`; add a new one.
 
+### Publishing a new terms version
+
+Add a migration that inserts a `terms_versions` row (`version` like `2027-01-15`, a
+`published_at`, and `text_url`, a path in the web app such as `/terms`). Once `published_at`
+has passed it is the current version (`public.current_terms_version()`), and every Patient must
+accept it again before the API lets them touch records.
+
+### The Access log
+
+`access_log` is append-only for every role: a trigger refuses `update`, `delete` and `truncate`,
+even for `postgres`. Rows hold IDs and action names only (check constraints list the allowed
+`action` and `target_type` values, so a new action needs a migration). Test runs leave their
+rows behind; they belong to deleted test users.
+
 ## Several worktrees on one machine
 
 Test data is isolated per run (each run creates its own users), so worktrees can share the

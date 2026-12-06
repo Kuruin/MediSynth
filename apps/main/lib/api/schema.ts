@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Current Terms */
+        post: operations["accept_current_terms_consents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/consents/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Current Consent */
+        get: operations["get_current_consent_consents_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -59,6 +93,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ConsentAcceptance */
+        ConsentAcceptance: {
+            /** Terms Version */
+            terms_version: string;
+        };
         /** DoctorOnboarding */
         DoctorOnboarding: {
             /** Full Name */
@@ -156,6 +195,26 @@ export interface components {
              */
             sex: "female" | "male" | "other";
         };
+        /** ProcessingConsent */
+        ProcessingConsent: {
+            /** Accepted At */
+            accepted_at: string | null;
+            /** Previously Accepted Version */
+            previously_accepted_version: string | null;
+            terms: components["schemas"]["Terms"];
+        };
+        /** Terms */
+        Terms: {
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Text Url */
+            text_url: string;
+            /** Version */
+            version: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -178,6 +237,73 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    accept_current_terms_consents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentAcceptance"];
+            };
+        };
+        responses: {
+            /** @description Already accepted: nothing new recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessingConsent"];
+                };
+            };
+            /** @description The terms version changed: show the current one and ask again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_current_consent_consents_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessingConsent"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
