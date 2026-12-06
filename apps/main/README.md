@@ -9,6 +9,9 @@ npm run check-types -w main
 npm test -w main
 ```
 
+On Windows PowerShell, `npm` and `npx` are blocked by the default script policy: run
+`npm.cmd` and `npx.cmd` instead (same arguments).
+
 Sign-in (`/sign-in`) needs the local Supabase stack (`npx supabase start`) and the API
 (`cd apps/api && uv run uvicorn medisynth.api:app`). The sign-in emails land in the stack's
 Mailpit (http://127.0.0.1:54324). Config is in `lib/config.ts`; override it with
