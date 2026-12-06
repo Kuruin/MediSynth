@@ -42,6 +42,7 @@ from medisynth.db.session import Database
 from medisynth.domain.access_log import RequestOrigin
 from medisynth.domain.auth import UserClaims
 from medisynth.domain.people import Role
+from medisynth.email import EmailSender
 from medisynth.storage import Storage
 
 _bearer = HTTPBearer(auto_error=False)
@@ -87,6 +88,14 @@ def _storage(request: Request) -> Storage:
 
 
 StorageClient = Annotated[Storage, Depends(_storage)]
+
+
+def _mailer(request: Request) -> EmailSender:
+    return request.app.state.mailer
+
+
+Mailer = Annotated[EmailSender, Depends(_mailer)]
+"""Sends transactional email (``medisynth.email``); never put record content in one."""
 
 
 async def _user_session(request: Request, user: CurrentUser) -> AsyncIterator[AsyncSession]:
