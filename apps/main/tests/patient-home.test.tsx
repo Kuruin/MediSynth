@@ -29,7 +29,11 @@ function pdf(content = REPORT, name = "blood-test.pdf") {
 function renderHome(api: ReturnType<typeof fakeApi>["api"]) {
   const sendFile = vi.fn(async () => {});
   renderWithQuery(
-    <PatientHome auth={storedSessionAuth(true)} api={api} sendFile={sendFile} />,
+    <PatientHome
+      auth={storedSessionAuth(true)}
+      api={api}
+      sendFile={sendFile}
+    />,
   );
   return { sendFile, user: userEvent.setup({ applyAccept: false }) };
 }
@@ -68,14 +72,14 @@ describe("Patient home", () => {
     const { user } = renderHome(api);
 
     const retry = await screen.findByRole("button", { name: /try again/i });
-    expect(screen.getAllByRole("button", { name: /try again/i })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /try again/i })).toHaveLength(
+      1,
+    );
     await user.click(retry);
 
     await waitFor(() => expect(retried).toEqual([failed.id]));
     const list = screen.getByRole("list", { name: /your uploads/i });
-    await waitFor(() =>
-      expect(within(list).queryByText("Failed")).toBeNull(),
-    );
+    await waitFor(() => expect(within(list).queryByText("Failed")).toBeNull());
     expect(within(list).getByText("Uploaded")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
   });
@@ -89,6 +93,51 @@ describe("Patient home", () => {
 
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /couldn.t retry/i,
+    );
+  });
+
+  it("deletes an Upload only after the Patient confirms", async () => {
+    const kept = upload({ status: "processed", mime_type: "image/png" });
+    const doomed = upload({ status: "processed" });
+    const { api, deleted } = fakeApi(PATIENT, { uploads: [kept, doomed] });
+    const { user } = renderHome(api);
+
+    const list = await screen.findByRole("list", { name: /your uploads/i });
+    const item = () =>
+      within(list)
+        .getAllByRole("listitem")
+        .find((li) => li.textContent?.includes("PDF"))!;
+    await user.click(within(item()).getByRole("button", { name: /^delete/i }));
+
+    expect(within(item()).getByText(/permanently deletes/i)).toBeTruthy();
+    await user.click(within(item()).getByRole("button", { name: /keep it/i }));
+    expect(deleted).toEqual([]);
+    expect(within(item()).queryByText(/permanently deletes/i)).toBeNull();
+
+    await user.click(within(item()).getByRole("button", { name: /^delete/i }));
+    await user.click(
+      within(item()).getByRole("button", { name: /yes, delete/i }),
+    );
+
+    await waitFor(() => expect(deleted).toEqual([doomed.id]));
+    await waitFor(() =>
+      expect(within(list).getAllByRole("listitem")).toHaveLength(1),
+    );
+    expect(within(list).getByText("Image (PNG)")).toBeTruthy();
+  });
+
+  it("says when a delete didn't go through", async () => {
+    const { api } = fakeApi(PATIENT, {
+      uploads: [upload({ status: "processed" })],
+      deleteFails: true,
+    });
+    const { user } = renderHome(api);
+
+    await user.click(await screen.findByRole("button", { name: /^delete/i }));
+    await user.click(screen.getByRole("button", { name: /yes, delete/i }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /couldn.t delete/i,
     );
   });
 

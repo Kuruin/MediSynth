@@ -1771,7 +1771,8 @@
               "queued",
               "processing",
               "processed",
-              "failed"
+              "failed",
+              "deleting"
             ],
             "title": "Status",
             "type": "string"
@@ -3073,7 +3074,7 @@
             "description": "Successful Response"
           },
           "409": {
-            "description": "Already uploaded: the same file is an earlier Upload"
+            "description": "Already uploaded (the same file is an earlier Upload), or that earlier Upload is still being deleted"
           },
           "422": {
             "content": {
@@ -3098,6 +3099,54 @@
       }
     },
     "/uploads/{upload_id}": {
+      "delete": {
+        "description": "Permanently delete the Upload's file and everything derived from it (Reports, Findings,\nCorrections). The Upload disappears at once; a background job does the deleting.\n\nNot consent-gated: a Patient can always delete their data.",
+        "operationId": "delete_upload_uploads__upload_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Upload",
+        "tags": [
+          "uploads"
+        ]
+      },
       "get": {
         "operationId": "get_one_upload_uploads__upload_id__get",
         "parameters": [
