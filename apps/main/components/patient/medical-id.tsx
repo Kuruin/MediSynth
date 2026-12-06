@@ -71,14 +71,20 @@ export function MedicalIdCard({ medicalId }: { medicalId: string }) {
           />
         </div>
       </div>
-      <p className="mt-6 text-center">
+      <nav className="mt-6 flex flex-col items-center">
+        <Link
+          href="/access"
+          className="inline-flex min-h-12 items-center font-semibold text-ink underline underline-offset-4"
+        >
+          Doctors asking for access
+        </Link>
         <Link
           href="/access-log"
           className="inline-flex min-h-12 items-center font-semibold text-ink underline underline-offset-4"
         >
           See who has seen your records
         </Link>
-      </p>
+      </nav>
     </Card>
   );
 }
