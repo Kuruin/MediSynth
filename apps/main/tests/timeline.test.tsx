@@ -102,7 +102,7 @@ describe("Timeline", () => {
     const cards = await reportCards();
     expect(
       cards.map((c) => within(c).getByRole("heading").textContent),
-    ).toEqual(["Prescription", "Lab report", "Other document"]);
+    ).toEqual(["Prescription", "Lab report", "Other report"]);
     expect(text(cards[0])).toContain("14 Feb 2026");
     expect(text(cards[1])).toContain("10 Feb 2026");
     expect(text(cards[2])).toContain("No date on the report");

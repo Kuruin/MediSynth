@@ -27,7 +27,7 @@ export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
   prescription: "Prescription",
   discharge_summary: "Discharge summary",
   imaging_report: "Imaging report",
-  other: "Other document",
+  other: "Other report",
 };
 
 const reportDate = new Intl.DateTimeFormat("en-IN", {
