@@ -148,6 +148,11 @@ async def test_a_user_cannot_queue_jobs_or_read_the_queue(
             await s.execute(
                 text("select public.queue_process_upload(:id)"), {"id": patients.a.upload_id}
             )
+    with pytest.raises(DBAPIError, match="permission denied"):
+        async with harness.session_as(patients.a.actor) as s:
+            await s.execute(
+                text("select public.queue_delete_upload(:id)"), {"id": patients.a.upload_id}
+            )
     for actor in (patients.a.actor, ANON):
         with pytest.raises(DBAPIError, match="permission denied"):
             async with harness.session_as(actor) as s:
@@ -159,11 +164,10 @@ async def test_a_user_cannot_queue_jobs_or_read_the_queue(
     [
         "select count(*) from public.patients",
         "select count(*) from public.access_log",
-        "delete from public.uploads",
         "update public.uploads set sha256 = repeat('0', 64)",
     ],
 )
-async def test_the_worker_touches_nothing_beyond_processing(
+async def test_the_worker_touches_nothing_beyond_its_jobs(
     harness: Harness, patients: TwoPatients, statement: str
 ) -> None:
     async with harness.processor(FixtureExtractor(FIXTURES)) as processor:

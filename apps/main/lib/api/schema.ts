@@ -351,7 +351,14 @@ export interface paths {
         get: operations["get_one_upload_uploads__upload_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Upload
+         * @description Permanently delete the Upload's file and everything derived from it (Reports, Findings,
+         *     Corrections). The Upload disappears at once; a background job does the deleting.
+         *
+         *     Not consent-gated: a Patient can always delete their data.
+         */
+        delete: operations["delete_upload_uploads__upload_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -932,7 +939,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "awaiting_file" | "queued" | "processing" | "processed" | "failed";
+            status: "awaiting_file" | "queued" | "processing" | "processed" | "failed" | "deleting";
         };
         /** UploadRequest */
         UploadRequest: {
@@ -1618,7 +1625,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreatedUpload"];
                 };
             };
-            /** @description Already uploaded: the same file is an earlier Upload */
+            /** @description Already uploaded (the same file is an earlier Upload), or that earlier Upload is still being deleted */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1654,6 +1661,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description No such Upload */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_upload_uploads__upload_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description No such Upload */

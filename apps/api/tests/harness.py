@@ -35,6 +35,7 @@ from medisynth.domain.auth import UserClaims
 from medisynth.extraction import Extractor
 from medisynth.settings import Settings, WorkerSettings
 from medisynth.storage import Storage
+from medisynth.worker.deletion import Deleter
 from medisynth.worker.processing import Processor
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -177,6 +178,21 @@ class Harness:
                 storage_key=settings.supabase_secret_key,
                 extractor=extractor,
             )
+        finally:
+            await storage.close()
+            await db.dispose()
+
+    @asynccontextmanager
+    async def deleter(
+        self, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> AsyncGenerator[Deleter]:
+        """The worker's deletion jobs against this stack, as the worker role. A ``transport``
+        replaces the real Storage (e.g. to make it fail)."""
+        settings = self.worker_settings()
+        db = Database(create_engine(settings.worker_database_url))
+        storage = Storage(settings.supabase_url, settings.supabase_secret_key, transport=transport)
+        try:
+            yield Deleter(db=db, storage=storage, storage_key=settings.supabase_secret_key)
         finally:
             await storage.close()
             await db.dispose()

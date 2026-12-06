@@ -3,7 +3,8 @@ script ``medisynth-worker``).
 
 Jobs live in procrastinate's tables in the same Postgres (schema ``procrastinate``). They are
 queued by SQL in the same transaction as the change that needs them (``complete_upload`` and
-``retry_upload`` call ``public.queue_process_upload``), so the API never talks to procrastinate.
+``retry_upload`` call ``public.queue_process_upload``; ``request_upload_deletion`` calls
+``public.queue_delete_upload``), so the API never talks to procrastinate.
 
 Run it locally (from ``apps/api``, against the stack in ``MEDISYNTH_WORKER_DATABASE_URL``)::
 
@@ -25,16 +26,18 @@ from medisynth.db.session import Database, create_engine
 from medisynth.extraction import Extractor, FixtureExtractor
 from medisynth.settings import WorkerSettings
 from medisynth.storage import Storage
+from medisynth.worker.deletion import Deleter
 from medisynth.worker.processing import Processor
 
 PROCESS_UPLOAD = "process_upload"
+DELETE_UPLOAD = "delete_upload"
 
 RETRY = procrastinate.RetryStrategy(max_attempts=3, exponential_wait=4)
 """3 retries after the first attempt, waiting 4 s, 16 s, then 64 s."""
 
 
-def build_app(processor: Processor, conninfo: str) -> procrastinate.App:
-    """The procrastinate app with its jobs, each bound to this processor."""
+def build_app(processor: Processor, deleter: Deleter, conninfo: str) -> procrastinate.App:
+    """The procrastinate app with its jobs, each bound to these workers' dependencies."""
     app = procrastinate.App(connector=procrastinate.PsycopgConnector(conninfo=conninfo))
 
     @app.task(name=PROCESS_UPLOAD, retry=RETRY, pass_context=True)
@@ -43,6 +46,10 @@ def build_app(processor: Processor, conninfo: str) -> procrastinate.App:
     ) -> None:
         last = RETRY.max_attempts is not None and context.job.attempts >= RETRY.max_attempts
         await processor.process(UUID(upload_id), final_attempt=last)
+
+    @app.task(name=DELETE_UPLOAD, retry=RETRY)
+    async def delete_upload(upload_id: str) -> None:  # pyright: ignore[reportUnusedFunction]
+        await deleter.delete_upload(UUID(upload_id))
 
     return app
 
@@ -59,7 +66,8 @@ async def run_worker(
         storage_key=settings.supabase_secret_key,
         extractor=extractor or FixtureExtractor(settings.extractor_fixtures),
     )
-    app = build_app(processor, settings.queue_conninfo)
+    deleter = Deleter(db=db, storage=storage, storage_key=settings.supabase_secret_key)
+    app = build_app(processor, deleter, settings.queue_conninfo)
     try:
         async with app.open_async():
             await app.run_worker_async(wait=wait, install_signal_handlers=wait)
