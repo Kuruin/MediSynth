@@ -95,6 +95,9 @@ export function AccessRequestsScreen({
         <Link href="/medical-id" className="font-medium text-ink underline">
           Your Medical ID
         </Link>
+        <Link href="/access/invite" className="font-medium text-ink underline">
+          Invite a doctor by email
+        </Link>
       </p>
     </Card>
   );

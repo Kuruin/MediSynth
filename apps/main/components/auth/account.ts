@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { returnTo } from "@/components/auth/return-to";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { fetchMe, type ApiClient, type Me } from "@/lib/api/client";
 
@@ -19,6 +20,14 @@ export function homeFor(me: Pick<Me, "role">): string {
     default:
       return "/onboarding";
   }
+}
+
+/**
+ * Where to go right after signing in or onboarding: a remembered page (an
+ * invite link) once the user has a role, else `homeFor`.
+ */
+export function nextStop(me: Pick<Me, "role">): string {
+  return (me.role !== null && returnTo()) || homeFor(me);
 }
 
 /** The browser's Supabase session: undefined until supabase-js reports it. */

@@ -8,6 +8,7 @@ import {
   type AccessLogItem,
   type AccessLogPage,
   createApiClient,
+  type DoctorInvite,
   type EmergencyCard,
   type EmergencyCardFieldName,
   type EmergencyCardFields,
@@ -130,6 +131,29 @@ export type AccessOptions = {
   requestProblem?: { status: number; type: string };
 };
 
+export const OPEN_INVITE: DoctorInvite = {
+  id: "3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7",
+  email: "meera.joshi@clinic.example",
+  duration: "30d",
+  created_at: "2026-12-06T09:00:00+05:30",
+  expires_at: "2026-12-13T09:00:00+05:30",
+};
+
+/** What the fake API answers on the invite endpoints. */
+export type InviteOptions = {
+  /** The Patient's open invites (`GET /invites`). */
+  open?: DoctorInvite[];
+  /** problem+json `type` (and status) to answer `POST /invites/{token}/accept` with. */
+  acceptProblem?: { status: number; type: string };
+};
+
+function problem({ status, type }: { status: number; type: string }) {
+  return Response.json(
+    { type, status },
+    { status, headers: { "content-type": "application/problem+json" } },
+  );
+}
+
 export function upload(overrides: Partial<Upload> = {}): Upload {
   return {
     id: crypto.randomUUID(),
@@ -166,6 +190,7 @@ export function fakeApi(
     uploads: initialUploads = [],
     duplicates = [],
     access = {},
+    invites = {},
   }: {
     consent?: ConsentState;
     card?: EmergencyCard;
@@ -173,11 +198,13 @@ export function fakeApi(
     uploads?: Upload[];
     duplicates?: string[];
     access?: AccessOptions;
+    invites?: InviteOptions;
   } = {},
 ) {
   let me = initial;
   let consent = consentBody(initialConsent);
   let requests = access.requests ?? [];
+  let openInvites = invites.open ?? [];
   const onboardings: unknown[] = [];
   const consents: unknown[] = [];
   const calls: { method: string; path: string; body: unknown }[] = [];
@@ -248,6 +275,40 @@ export function fakeApi(
         next_cursor: n + 1 < accessLog.length ? `page-${n + 1}` : null,
       };
       return Response.json(page);
+    }
+    if (pathname.startsWith("/invites")) {
+      const text = await request.text();
+      const body: unknown = text ? JSON.parse(text) : undefined;
+      calls.push({ method: request.method, path: pathname, body });
+      if (request.method === "GET" && pathname === "/invites")
+        return Response.json(openInvites);
+      if (request.method === "POST" && pathname === "/invites") {
+        const { email, duration } = body as Partial<DoctorInvite>;
+        const created: DoctorInvite = {
+          ...OPEN_INVITE,
+          id: crypto.randomUUID(),
+          email: email ?? "",
+          duration: duration ?? "30d",
+        };
+        openInvites = [created, ...openInvites];
+        return Response.json(created, { status: 201 });
+      }
+      const revoke = /^\/invites\/([^/]+)$/.exec(pathname);
+      if (request.method === "DELETE" && revoke) {
+        if (!openInvites.some((i) => i.id === revoke[1]))
+          return new Response(null, { status: 404 });
+        openInvites = openInvites.filter((i) => i.id !== revoke[1]);
+        return new Response(null, { status: 204 });
+      }
+      if (
+        request.method === "POST" &&
+        /^\/invites\/[^/]+\/accept$/.test(pathname)
+      ) {
+        if (me.role !== "doctor") return new Response(null, { status: 403 });
+        if (invites.acceptProblem) return problem(invites.acceptProblem);
+        return Response.json(GRANTED_PATIENT);
+      }
+      return new Response(null, { status: 404 });
     }
     if (
       pathname.startsWith("/access-requests") ||

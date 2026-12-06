@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { nextStop, useAuthSession, useMe } from "@/components/auth/account";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
 import type { ApiClient } from "@/lib/api/client";
 
@@ -150,7 +150,7 @@ function SignedIn({
 
   // Where a signed-in user belongs: onboarding until they have a role.
   useEffect(() => {
-    if (me.data) router.replace(homeFor(me.data));
+    if (me.data) router.replace(nextStop(me.data));
   }, [me.data, router]);
 
   async function signOut() {
