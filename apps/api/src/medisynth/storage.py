@@ -1,0 +1,62 @@
+"""Supabase Storage over HTTP, always with the signed-in user's own access token, so the
+Storage policies on ``storage.objects`` decide what the user may write (spec #23 §6.6)."""
+
+from dataclasses import dataclass
+from urllib.parse import quote
+
+import httpx
+
+
+class StorageRefused(Exception):
+    """Storage refused the request (e.g. a path outside the user's own prefix)."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"storage refused the request ({status})")
+        self.status = status
+
+
+@dataclass(frozen=True)
+class SignedUpload:
+    path: str
+    """The object path inside the bucket, ``{patient_id}/{upload_id}``."""
+    token: str
+    """For supabase-js ``uploadToSignedUrl(path, token, file)``."""
+    signed_url: str
+    """The same, as one URL: ``PUT`` the file to it with its ``Content-Type``."""
+
+
+class Storage:
+    def __init__(
+        self,
+        supabase_url: str,
+        api_key: str,
+        *,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._base = f"{supabase_url.rstrip('/')}/storage/v1"
+        self._api_key = api_key
+        self._http = httpx.AsyncClient(timeout=10.0, transport=transport)
+
+    async def sign_upload(
+        self, bucket: str, path: str, access_token: str, *, upsert: bool = False
+    ) -> SignedUpload:
+        """A signed URL to upload one object, valid for 2 hours (Storage's fixed expiry).
+
+        Storage checks the user's insert (and, with ``upsert``, update) policies when signing.
+        """
+        headers = {"Authorization": f"Bearer {access_token}", "apikey": self._api_key}
+        if upsert:
+            headers["x-upsert"] = "true"
+        response = await self._http.post(
+            f"{self._base}/object/upload/sign/{bucket}/{quote(path)}", headers=headers
+        )
+        if response.is_error:
+            raise StorageRefused(response.status_code)
+        relative: str = response.json()["url"]
+        token = httpx.URL(relative).params.get("token")
+        if token is None:  # pragma: no cover - Storage always returns one
+            raise StorageRefused(response.status_code)
+        return SignedUpload(path=path, token=token, signed_url=f"{self._base}{relative}")
+
+    async def close(self) -> None:
+        await self._http.aclose()

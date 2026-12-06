@@ -73,6 +73,7 @@ class LocalSupabase:
         return Settings(
             database_url=self.asyncpg_url(API_ROLE, API_ROLE_LOCAL_PASSWORD),
             supabase_url=self.api_url,
+            supabase_publishable_key=self.publishable_key,
         )
 
 
