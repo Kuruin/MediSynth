@@ -558,6 +558,37 @@
         "title": "CorrectionOut",
         "type": "object"
       },
+      "CreatedShareLinkOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "expires_at",
+          "token"
+        ],
+        "title": "CreatedShareLinkOut",
+        "type": "object"
+      },
       "CreatedUpload": {
         "properties": {
           "signed_upload": {
@@ -1637,6 +1668,99 @@
           "findings"
         ],
         "title": "ReportOut",
+        "type": "object"
+      },
+      "ShareLinkCreate": {
+        "properties": {
+          "duration": {
+            "default": "24h",
+            "enum": [
+              "1h",
+              "24h",
+              "7d"
+            ],
+            "title": "Duration",
+            "type": "string"
+          }
+        },
+        "title": "ShareLinkCreate",
+        "type": "object"
+      },
+      "ShareLinkOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ShareLinkOut",
+        "type": "object"
+      },
+      "SharedPatient": {
+        "description": "Whose record it is: no date of birth, Medical ID or user ID.",
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "title": "Sex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "age",
+          "sex"
+        ],
+        "title": "SharedPatient",
+        "type": "object"
+      },
+      "SharedRecordOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/SharedPatient"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/TimelineOut"
+          }
+        },
+        "required": [
+          "patient",
+          "expires_at",
+          "timeline"
+        ],
+        "title": "SharedRecordOut",
         "type": "object"
       },
       "SignedUploadOut": {
@@ -3075,6 +3199,173 @@
         "summary": "Read Public Emergency Card",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/public/share/{token}": {
+      "get": {
+        "description": "The Patient's record, read-only, for anyone holding the link.",
+        "operationId": "read_shared_public_share__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No working Share link has this token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Shared",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/share-links": {
+      "get": {
+        "description": "The Patient's links that still work, newest first. Not consent-gated, like\n``GET /grants``: a Patient can always see and withdraw access they gave.",
+        "operationId": "list_links_share_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShareLinkOut"
+                  },
+                  "title": "Response List Links Share Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Links",
+        "tags": [
+          "share links"
+        ]
+      },
+      "post": {
+        "description": "A new Share link to the Patient's whole record. Logged as ``share_link.create``.",
+        "operationId": "create_link_share_links_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedShareLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Link",
+        "tags": [
+          "share links"
+        ]
+      }
+    },
+    "/share-links/{link_id}": {
+      "delete": {
+        "description": "Stop the link working at once. Logged as ``share_link.revoke``.",
+        "operationId": "revoke_link_share_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No working link with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Link",
+        "tags": [
+          "share links"
         ]
       }
     },

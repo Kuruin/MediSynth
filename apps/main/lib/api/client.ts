@@ -462,3 +462,56 @@ export async function fetchFileUrl(
   if (!data) throw new ApiError(response.status);
   return data;
 }
+
+export type ShareLink = components["schemas"]["ShareLinkOut"];
+export type CreatedShareLink = components["schemas"]["CreatedShareLinkOut"];
+export type ShareDuration = NonNullable<
+  components["schemas"]["ShareLinkCreate"]["duration"]
+>;
+export type SharedRecord = components["schemas"]["SharedRecordOut"];
+
+/** Make a Share link (logged). Its token is in this response only. */
+export async function createShareLink(
+  api: ApiClient,
+  duration: ShareDuration,
+): Promise<CreatedShareLink> {
+  const { data, response } = await api.POST("/share-links", {
+    body: { duration },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** The Patient's Share links that still work, newest first. */
+export async function fetchShareLinks(api: ApiClient): Promise<ShareLink[]> {
+  const { data, response } = await api.GET("/share-links");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Turn a Share link off at once (logged). */
+export async function revokeShareLink(
+  api: ApiClient,
+  linkId: string,
+): Promise<void> {
+  const { response } = await api.DELETE("/share-links/{link_id}", {
+    params: { path: { link_id: linkId } },
+  });
+  if (!response.ok) throw new ApiError(response.status);
+}
+
+/**
+ * The record a Share link token opens, without signing in (each fetch is a
+ * logged open); null if the link is wrong, expired or turned off (404).
+ */
+export async function fetchSharedRecord(
+  api: ApiClient,
+  token: string,
+): Promise<SharedRecord | null> {
+  const { data, response } = await api.GET("/public/share/{token}", {
+    params: { path: { token } },
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(response.status);
+}

@@ -13,6 +13,7 @@ from medisynth.api import (
     findings,
     invites,
     me,
+    share_links,
     timeline,
     uploads,
 )
@@ -70,6 +71,8 @@ def create_app(
     app.include_router(access_log.router)
     app.include_router(invites.patient_router)
     app.include_router(invites.doctor_router)
+    app.include_router(share_links.patient_router)
+    app.include_router(share_links.public_router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]

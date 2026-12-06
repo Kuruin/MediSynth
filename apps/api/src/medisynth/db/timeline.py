@@ -6,7 +6,7 @@ Patient's own record, or (once their read policies exist) a Doctor's granted Pat
 """
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, cast
 from uuid import UUID
 
@@ -34,8 +34,13 @@ _FINDING_COLUMNS = (
 )
 
 
+def in_field_order(corrections: Iterable[Correction]) -> tuple[Correction, ...]:
+    """Corrections in the order the fields appear on a Finding."""
+    return tuple(sorted(corrections, key=lambda c: _FIELD_ORDER[c.field]))
+
+
 def _finding(row: Row[Any], corrections: Sequence[Correction]) -> TimelineFinding:
-    latest = tuple(sorted(corrections, key=lambda c: _FIELD_ORDER[c.field]))
+    latest = in_field_order(corrections)
     if row.kind == "test":
         return TimelineTest(
             id=row.id,
