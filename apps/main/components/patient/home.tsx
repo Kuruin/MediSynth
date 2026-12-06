@@ -220,6 +220,9 @@ export function PatientHome({
         <Link href="/access" className="font-medium text-ink underline">
           Doctors asking for access
         </Link>
+        <Link href="/share-links" className="font-medium text-ink underline">
+          Share your record
+        </Link>
         <Link href="/settings" className="font-medium text-ink underline">
           Settings
         </Link>

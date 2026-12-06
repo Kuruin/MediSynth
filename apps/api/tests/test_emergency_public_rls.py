@@ -216,8 +216,8 @@ async def test_anon_can_call_nothing_else(harness: Harness, actors: Actors) -> N
                 "   or (c.relkind = 'S' and has_sequence_privilege('anon', c.oid, 'usage')))"
             )
         )
-        # Add `get_shared_record` here when the Share link lands (#46): nothing else.
-        assert set(functions.scalars().all()) == {"get_emergency_card"}
+        # The public Emergency card and Share link views (#46): nothing else.
+        assert set(functions.scalars().all()) == {"get_emergency_card", "get_shared_record"}
         assert relations.scalars().all() == []
 
 

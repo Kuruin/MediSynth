@@ -18,6 +18,8 @@ import {
   type PendingAccessRequest,
   type ProcessingConsent,
   type PublicEmergencyCard,
+  type SharedRecord,
+  type ShareLink,
   type TimelineData,
   type TimelineMedication,
   type TimelineReport,
@@ -164,6 +166,22 @@ export type InviteOptions = {
   acceptProblem?: { status: number; type: string };
 };
 
+export const SHARE_LINK: ShareLink = {
+  id: "8b9c0d1e-2f3a-4b5c-8d6e-7f8a9b0c1d2e",
+  created_at: "2026-12-06T09:00:00+05:30",
+  expires_at: "2026-12-07T09:00:00+05:30",
+};
+
+/** What the fake API answers on the Share link endpoints. */
+export type ShareLinkOptions = {
+  /** The Patient's working links (`GET /share-links`). */
+  links?: ShareLink[];
+  /** Public records by token (`GET /public/share/{token}`); others 404. */
+  records?: Record<string, SharedRecord>;
+};
+
+const SHARE_HOURS: Record<string, number> = { "1h": 1, "24h": 24, "7d": 168 };
+
 function problem({ status, type }: { status: number; type: string }) {
   return Response.json(
     { type, status },
@@ -267,6 +285,7 @@ export function fakeApi(
     timeline = { reports: [] },
     access = {},
     invites = {},
+    shareLinks = {},
   }: {
     consent?: ConsentState;
     card?: EmergencyCard;
@@ -282,8 +301,12 @@ export function fakeApi(
     timeline?: TimelineData;
     access?: AccessOptions;
     invites?: InviteOptions;
+    shareLinks?: ShareLinkOptions;
   } = {},
 ) {
+  let links = shareLinks.links ?? [];
+  let issuedShareTokens = 0;
+  const sharedRecordRequests: string[] = [];
   let me = initial;
   let consent = consentBody(initialConsent);
   let requests = access.requests ?? [];
@@ -395,6 +418,50 @@ export function fakeApi(
         next_cursor: n + 1 < accessLog.length ? `page-${n + 1}` : null,
       };
       return Response.json(page);
+    }
+    if (pathname.startsWith("/share-links")) {
+      const text = await request.text();
+      const body: unknown = text ? JSON.parse(text) : undefined;
+      calls.push({ method: request.method, path: pathname, body });
+      if (me.role !== "patient") return new Response(null, { status: 403 });
+      if (request.method === "GET" && pathname === "/share-links")
+        return Response.json(links);
+      if (request.method === "POST" && pathname === "/share-links") {
+        const duration = (body as { duration?: string }).duration ?? "24h";
+        const now = Date.now();
+        const created = {
+          id: crypto.randomUUID(),
+          created_at: new Date(now).toISOString(),
+          expires_at: new Date(
+            now + SHARE_HOURS[duration]! * 3_600_000,
+          ).toISOString(),
+        };
+        links = [created, ...links];
+        issuedShareTokens += 1;
+        return Response.json(
+          { ...created, token: `share-token-${issuedShareTokens}` },
+          { status: 201 },
+        );
+      }
+      const revoke = /^\/share-links\/([^/]+)$/.exec(pathname);
+      if (request.method === "DELETE" && revoke) {
+        if (!links.some((l) => l.id === revoke[1]))
+          return new Response(null, { status: 404 });
+        links = links.filter((l) => l.id !== revoke[1]);
+        return new Response(null, { status: 204 });
+      }
+      return new Response(null, { status: 404 });
+    }
+    if (request.method === "GET" && pathname.startsWith("/public/share/")) {
+      const token = decodeURIComponent(pathname.split("/").pop()!);
+      sharedRecordRequests.push(token);
+      const found = shareLinks.records?.[token];
+      return found
+        ? Response.json(found)
+        : problem({
+            status: 404,
+            type: "https://medisynth.app/problems/share-link-not-found",
+          });
     }
     if (pathname.startsWith("/invites")) {
       const text = await request.text();
@@ -569,6 +636,7 @@ export function fakeApi(
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
     publicCardRequests,
+    sharedRecordRequests,
     calls,
     /** Bodies sent to `PATCH /me`. */
     meChanges,

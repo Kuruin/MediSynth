@@ -1,7 +1,7 @@
 """Deleting an account (spec #23 story 27, §8): ``DELETE /me`` logs ``account.delete``, ends
-every Access grant, invite and Emergency card token at once, and queues ``delete_account``.
-The job removes every Storage object, then the rows, then the auth user: only Access log rows
-are left."""
+every Access grant, Share link, invite and Emergency card token at once, and queues
+``delete_account``. The job removes every Storage object, then the rows, then the auth user:
+only Access log rows are left."""
 
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -34,6 +34,7 @@ class Account:
     invited: Actor
     """A Doctor with an open invite from the Patient."""
     card_token: str
+    share_token: str
     invite_token: str
 
 
@@ -73,10 +74,16 @@ async def _invite_token(
     return await invite_token(harness, doctor.email)
 
 
+async def _share_token(client: AsyncClient, patient: Actor) -> str:
+    created = await client.post("/share-links", json={}, headers=patient.headers)
+    assert created.status_code == 201
+    return created.json()["token"]
+
+
 @pytest.fixture
 async def account(harness: Harness, client: AsyncClient) -> AsyncGenerator[Account]:
     """A Patient with a processed Upload, an active Emergency card with a photo, an Access
-    grant to one Doctor and an open invite to another."""
+    grant to one Doctor, an open invite to another and a Share link."""
     patient = await harness.create_user("delete_account_patient")
     doctor = await harness.create_user("delete_account_doctor")
     invited = await harness.create_user("delete_account_invited")
@@ -93,6 +100,7 @@ async def account(harness: Harness, client: AsyncClient) -> AsyncGenerator[Accou
             doctor=doctor,
             invited=invited,
             card_token=await _active_card_with_photo(client, patient),
+            share_token=await _share_token(client, patient),
             invite_token=await _invite_token(client, harness, patient, invited),
         )
     finally:
@@ -172,6 +180,7 @@ async def test_deleting_leaves_only_access_log_rows_and_no_storage_objects(
     assert before["storage.objects"] == 2  # the Upload's file and the Emergency card photo
     assert before["access_grants.patient_id"] == 1
     assert before["doctor_invites.patient_id"] == 1
+    assert before["share_links.patient_id"] == 1
 
     deleted = await client.delete("/me", headers=account.patient.headers)
     assert deleted.status_code == 202
@@ -202,6 +211,8 @@ async def test_access_ends_immediately_before_the_job_runs(
     assert [p["patient_id"] for p in patients.json()] == [account.patient.user_id]
     card = await client.get(f"/public/emergency/{account.card_token}")
     assert card.status_code == 200
+    shared = await client.get(f"/public/share/{account.share_token}")
+    assert shared.status_code == 200
 
     await client.delete("/me", headers=account.patient.headers)
 
@@ -214,6 +225,8 @@ async def test_access_ends_immediately_before_the_job_runs(
     assert granted is False
     card = await client.get(f"/public/emergency/{account.card_token}")
     assert card.status_code == 404
+    shared = await client.get(f"/public/share/{account.share_token}")
+    assert shared.status_code == 404
     accepted = await client.post(
         f"/invites/{account.invite_token}/accept", headers=account.invited.headers
     )
