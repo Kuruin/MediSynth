@@ -123,6 +123,25 @@ async def test_the_access_log_row_is_written_first_and_survives_a_failed_step(
     assert await _gone(harness, upload["id"])
 
 
+async def test_an_upload_being_deleted_leaves_the_timeline_and_its_file_cannot_be_opened(
+    client: AsyncClient, harness: Harness, patient: Actor
+) -> None:
+    kept = await upload_file(client, patient, (FIXTURES / "S015.pdf").read_bytes())
+    doomed = await upload_file(client, patient, (FIXTURES / "S018.pdf").read_bytes())
+    await run_worker(harness.worker_settings(), extractor=FixtureExtractor(FIXTURES))
+    before = (await client.get("/timeline", headers=patient.headers)).json()["reports"]
+    assert {r["upload_id"] for r in before} == {kept["id"], doomed["id"]}
+    opened = await client.get(f"/uploads/{doomed['id']}/file-url", headers=patient.headers)
+    assert opened.status_code == 200
+
+    await client.delete(f"/uploads/{doomed['id']}", headers=patient.headers)
+
+    after = (await client.get("/timeline", headers=patient.headers)).json()["reports"]
+    assert {r["upload_id"] for r in after} == {kept["id"]}
+    refused = await client.get(f"/uploads/{doomed['id']}/file-url", headers=patient.headers)
+    assert refused.status_code == 404
+
+
 async def test_an_upload_still_awaiting_its_file_can_be_deleted(
     client: AsyncClient, harness: Harness, patient: Actor
 ) -> None:

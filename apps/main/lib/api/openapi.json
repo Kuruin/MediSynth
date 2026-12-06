@@ -812,6 +812,34 @@
         "title": "EmergencyContact",
         "type": "object"
       },
+      "FileUrlOut": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "mime_type": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "mime_type",
+          "expires_in"
+        ],
+        "title": "FileUrlOut",
+        "type": "object"
+      },
       "GrantedPatientOut": {
         "properties": {
           "expires_at": {
@@ -989,6 +1017,79 @@
           "doctor"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "MedicationFindingOut": {
+        "properties": {
+          "dose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "kind": {
+            "const": "medication",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name_as_printed": {
+            "title": "Name As Printed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name_as_printed",
+          "dose",
+          "frequency",
+          "duration",
+          "instructions"
+        ],
+        "title": "MedicationFindingOut",
         "type": "object"
       },
       "PatientGrantOut": {
@@ -1263,6 +1364,91 @@
         "title": "PublicEmergencyCard",
         "type": "object"
       },
+      "ReportOut": {
+        "properties": {
+          "findings": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "medication": "#/components/schemas/MedicationFindingOut",
+                  "test": "#/components/schemas/TestFindingOut"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TestFindingOut"
+                },
+                {
+                  "$ref": "#/components/schemas/MedicationFindingOut"
+                }
+              ]
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          },
+          "report_type": {
+            "enum": [
+              "lab_report",
+              "prescription",
+              "discharge_summary",
+              "imaging_report",
+              "other"
+            ],
+            "title": "Report Type",
+            "type": "string"
+          },
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          },
+          "upload_mime_type": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Upload Mime Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "upload_id",
+          "upload_mime_type",
+          "report_type",
+          "report_date",
+          "pages",
+          "findings"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
       "SignedUploadOut": {
         "properties": {
           "bucket": {
@@ -1315,6 +1501,89 @@
         "title": "Terms",
         "type": "object"
       },
+      "TestFindingOut": {
+        "properties": {
+          "abnormal": {
+            "title": "Abnormal",
+            "type": "boolean"
+          },
+          "abnormal_vs_range": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abnormal Vs Range"
+          },
+          "flagged_on_report": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flagged On Report"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "test",
+            "title": "Kind",
+            "type": "string"
+          },
+          "range_as_printed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range As Printed"
+          },
+          "test_as_printed": {
+            "title": "Test As Printed",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value_as_printed": {
+            "title": "Value As Printed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "test_as_printed",
+          "value_as_printed",
+          "unit",
+          "range_as_printed",
+          "flagged_on_report",
+          "abnormal_vs_range",
+          "abnormal"
+        ],
+        "title": "TestFindingOut",
+        "type": "object"
+      },
       "TextAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -1354,6 +1623,22 @@
           }
         },
         "title": "TextAnswer",
+        "type": "object"
+      },
+      "TimelineOut": {
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "title": "TimelineOut",
         "type": "object"
       },
       "UploadOut": {
@@ -2481,6 +2766,33 @@
         ]
       }
     },
+    "/timeline": {
+      "get": {
+        "description": "The Patient's Reports, newest Report date first, each with its Findings as printed.\n\nLogged as ``record.view`` (target: the Patient's record).",
+        "operationId": "get_timeline_timeline_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Timeline",
+        "tags": [
+          "record"
+        ]
+      }
+    },
     "/uploads": {
       "get": {
         "description": "The Patient's own Uploads, newest first.",
@@ -2710,6 +3022,58 @@
           }
         ],
         "summary": "Finish Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/uploads/{upload_id}/file-url": {
+      "get": {
+        "description": "A signed URL for the Upload's original file, valid for 5 minutes. Logged as\n``file.view``.",
+        "operationId": "get_file_url_uploads__upload_id__file_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload, or its file never arrived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get File Url",
         "tags": [
           "uploads"
         ]

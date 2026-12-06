@@ -211,6 +211,9 @@ export function PatientHome({
         />
       </div>
       <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <Link href="/timeline" className="font-medium text-ink underline">
+          Your Timeline
+        </Link>
         <Link href="/medical-id" className="font-medium text-ink underline">
           Your Medical ID
         </Link>
