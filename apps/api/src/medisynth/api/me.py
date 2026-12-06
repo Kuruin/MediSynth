@@ -8,9 +8,16 @@ from uuid import UUID
 from fastapi import APIRouter, status
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
-from medisynth.api.deps import CurrentUser, UserSession
+from medisynth.api.deps import CurrentUser, Origin, UserSession, wrong_role
 from medisynth.api.problems import Problem
-from medisynth.db.people import AlreadyOnboarded, get_account, onboard_doctor, onboard_patient
+from medisynth.db.people import (
+    AlreadyOnboarded,
+    get_account,
+    onboard_doctor,
+    onboard_patient,
+    request_account_deletion,
+    set_preferred_language,
+)
 from medisynth.domain.auth import UserClaims
 from medisynth.domain.people import (
     EARLIEST_DATE_OF_BIRTH,
@@ -122,6 +129,35 @@ def _me(user: UserClaims, account: Account) -> Me:
 @router.get("/me")
 async def get_me(user: CurrentUser, session: UserSession) -> Me:
     return _me(user, await get_account(session, user.user_id))
+
+
+class Settings(BaseModel):
+    preferred_language: Language
+
+
+@router.patch("/me", responses={403: {"description": "Not a Patient"}})
+async def change_settings(body: Settings, user: CurrentUser, session: UserSession) -> Me:
+    """Change the Patient's settings (their preferred language). Not consent-gated."""
+    if not await set_preferred_language(session, user.user_id, body.preferred_language):
+        raise wrong_role("patient")
+    return _me(user, await get_account(session, user.user_id))
+
+
+@router.delete(
+    "/me",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={403: {"description": "Not a Patient account"}},
+)
+async def delete_account(user: CurrentUser, session: UserSession, origin: Origin) -> None:
+    """Permanently delete the Patient's account. Every Access grant, invite, Share link and
+    Emergency card token ends at once; a background job then removes the files and the
+    sign-in. Everything is hard-deleted except the Access log. The web app asks first.
+
+    Not consent-gated: withdrawing Processing consent means deleting the account. Asking again
+    while the deletion runs is accepted and changes nothing.
+    """
+    if not await request_account_deletion(session, origin):
+        raise wrong_role("patient")
 
 
 @router.post(

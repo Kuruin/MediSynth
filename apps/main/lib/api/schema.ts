@@ -399,10 +399,23 @@ export interface paths {
         get: operations["get_me_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Account
+         * @description Permanently delete the Patient's account. Every Access grant, invite, Share link and
+         *     Emergency card token ends at once; a background job then removes the files and the
+         *     sign-in. Everything is hard-deleted except the Access log. The web app asks first.
+         *
+         *     Not consent-gated: withdrawing Processing consent means deleting the account. Asking again
+         *     while the deletion runs is accepted and changes nothing.
+         */
+        delete: operations["delete_account_me_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change Settings
+         * @description Change the Patient's settings (their preferred language). Not consent-gated.
+         */
+        patch: operations["change_settings_me_patch"];
         trace?: never;
     };
     "/onboarding": {
@@ -1257,6 +1270,14 @@ export interface components {
              * @enum {string}
              */
             upload_mime_type: "application/pdf" | "image/jpeg" | "image/png";
+        };
+        /** Settings */
+        Settings: {
+            /**
+             * Preferred Language
+             * @enum {string}
+             */
+            preferred_language: "en" | "hi" | "mr";
         };
         /** ShareLinkCreate */
         ShareLinkCreate: {
@@ -2211,6 +2232,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    delete_account_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Not a Patient account */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    change_settings_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Settings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Not a Patient */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
