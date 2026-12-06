@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { vi } from "vitest";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import {
+  type AccessLogItem,
+  type AccessLogPage,
   createApiClient,
   type EmergencyCard,
   type EmergencyCardFieldName,
@@ -104,15 +106,23 @@ function consentBody(state: ConsentState): ProcessingConsent {
 
 /**
  * The MediSynth API as the browser sees it: `GET /me`, `POST /onboarding`,
- * `GET /consents/current` and `POST /consents`, answering only requests that
- * carry the visitor's token.
+ * `GET /consents/current`, `POST /consents` and `GET /access-log`, answering
+ * only requests that carry the visitor's token.
+ *
+ * `accessLog` holds the pages `GET /access-log` serves: the first without a
+ * cursor, then page `n` for the cursor `"page-n"`.
  */
 export function fakeApi(
   initial: Me,
   {
     consent: initialConsent = "accepted",
     card,
-  }: { consent?: ConsentState; card?: EmergencyCard } = {},
+    accessLog = [],
+  }: {
+    consent?: ConsentState;
+    card?: EmergencyCard;
+    accessLog?: AccessLogItem[][];
+  } = {},
 ) {
   let me = initial;
   let consent = consentBody(initialConsent);
@@ -123,7 +133,17 @@ export function fakeApi(
     if (request.headers.get("authorization") !== `Bearer ${TOKEN}`) {
       return new Response(null, { status: 401 });
     }
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/access-log") {
+      if (me.role !== "patient") return new Response(null, { status: 403 });
+      const cursor = searchParams.get("cursor");
+      const n = cursor ? Number(cursor.replace("page-", "")) : 0;
+      const page: AccessLogPage = {
+        entries: accessLog[n] ?? [],
+        next_cursor: n + 1 < accessLog.length ? `page-${n + 1}` : null,
+      };
+      return Response.json(page);
+    }
     if (request.method === "GET" && pathname === "/me")
       return Response.json(me);
     if (request.method === "POST" && pathname === "/onboarding") {

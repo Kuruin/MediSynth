@@ -139,3 +139,20 @@ export async function removeEmergencyPhoto(api: ApiClient): Promise<void> {
   const { response } = await api.DELETE("/emergency-card/photo");
   if (!response.ok) throw new ApiError(response.status);
 }
+
+export type AccessLogPage = components["schemas"]["AccessLogPage"];
+export type AccessLogItem = components["schemas"]["AccessLogItem"];
+export type AccessLogAction = AccessLogItem["action"];
+export type AccessLogActorType = AccessLogItem["actor"]["type"];
+
+/** One page of the Patient's own Access log, newest first (`GET /access-log`). */
+export async function fetchAccessLog(
+  api: ApiClient,
+  cursor?: string,
+): Promise<AccessLogPage> {
+  const { data, response } = await api.GET("/access-log", {
+    params: { query: cursor ? { cursor } : {} },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}

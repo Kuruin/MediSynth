@@ -1,6 +1,168 @@
 {
   "components": {
     "schemas": {
+      "AccessLogActor": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "enum": [
+              "patient",
+              "doctor",
+              "share_link",
+              "emergency_public",
+              "system"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ],
+        "title": "AccessLogActor",
+        "type": "object"
+      },
+      "AccessLogItem": {
+        "properties": {
+          "action": {
+            "enum": [
+              "upload.create",
+              "upload.delete",
+              "file.view",
+              "record.view",
+              "finding.correct",
+              "finding.delete",
+              "request.create",
+              "request.approve",
+              "request.decline",
+              "invite.create",
+              "invite.accept",
+              "grant.revoke",
+              "share_link.create",
+              "share_link.open",
+              "share_link.revoke",
+              "emergency_card.update",
+              "emergency_card.view",
+              "emergency_card.regenerate",
+              "consent.accept",
+              "account.delete"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/AccessLogActor"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "processing_consent",
+                  "upload",
+                  "report",
+                  "finding",
+                  "record",
+                  "access_request",
+                  "doctor_invite",
+                  "access_grant",
+                  "share_link",
+                  "emergency_card",
+                  "account"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Type"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "target_type",
+          "target_id"
+        ],
+        "title": "AccessLogItem",
+        "type": "object"
+      },
+      "AccessLogPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AccessLogItem"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "entries",
+          "next_cursor"
+        ],
+        "title": "AccessLogPage",
+        "type": "object"
+      },
       "AllergiesAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -859,6 +1021,77 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/access-log": {
+      "get": {
+        "description": "The Patient's own Access log, newest first. Follow ``next_cursor`` for older entries.",
+        "operationId": "get_access_log_access_log_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessLogPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The cursor is not valid"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Access Log",
+        "tags": [
+          "access log"
+        ]
+      }
+    },
     "/consents": {
       "post": {
         "operationId": "accept_current_terms_consents_post",
