@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -18,7 +18,14 @@ import {
   browserCamera,
   type Camera,
 } from "@/components/doctor/qr-camera";
-import { ApiProblem, requestAccess, type ApiClient } from "@/lib/api/client";
+import { formatDate } from "@/components/doctor/my-patients";
+import {
+  ApiProblem,
+  type ApiClient,
+  type DoctorRequest,
+  fetchMyRequests,
+  requestAccess,
+} from "@/lib/api/client";
 
 const PROBLEMS = "https://medisynth.app/problems";
 
@@ -67,8 +74,11 @@ export function RequestAccessScreen({
     () => false,
   );
   const [invalid, setInvalid] = useState(false);
+  const queryClient = useQueryClient();
   const send = useMutation({
     mutationFn: (id: string) => requestAccess(api, id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["doctor-requests"] }),
   });
 
   useEffect(() => {
@@ -165,10 +175,48 @@ export function RequestAccessScreen({
           </Button>
         )}
       </form>
+      <MyRequests api={api} userId={session.user.id} />
       <div className="mt-6">
         <DoctorLinks />
       </div>
     </Card>
+  );
+}
+
+const REQUEST_STATUS: Record<DoctorRequest["status"], string> = {
+  pending: "Waiting for the Patient",
+  approved: "Approved",
+  declined: "Declined",
+  expired: "Expired (no answer in 7 days)",
+  cancelled: "Cancelled",
+};
+
+/** The Doctor's earlier requests and what became of each. */
+function MyRequests({ api, userId }: { api: ApiClient; userId: string }) {
+  const requests = useQuery({
+    queryKey: ["doctor-requests", userId],
+    queryFn: () => fetchMyRequests(api),
+  });
+  if (!requests.data || requests.data.length === 0) return null;
+  return (
+    <section className="mt-8 flex flex-col gap-2">
+      <h2 className="font-heading text-lg font-semibold text-ink">
+        Your requests
+      </h2>
+      <ul
+        aria-label="Your requests"
+        className="flex flex-col divide-y divide-line"
+      >
+        {requests.data.map((r) => (
+          <li key={r.id} className="flex flex-col gap-1 py-3 text-sm">
+            <span className="font-mono text-ink">{r.medical_id}</span>
+            <span className="text-ink-body">
+              {REQUEST_STATUS[r.status]} · asked {formatDate(r.created_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

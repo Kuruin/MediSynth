@@ -33,6 +33,7 @@ from medisynth.db.access import (
     decline_request,
     list_active_grants,
     list_granted_patients,
+    list_outgoing_requests,
     list_pending_requests,
     request_access,
     revoke_grant,
@@ -95,6 +96,13 @@ class PatientGrantOut(AccessGrantOut):
     doctor: DoctorProfile
     """Who holds the grant, as they declared it; `registration_verified` is false until checked."""
     source: GrantSource
+
+
+class DoctorRequestOut(AccessRequestOut):
+    medical_id: str
+    """The Patient's Medical ID, as the Doctor asked it."""
+    decided_at: datetime | None
+    """When the Patient approved or declined; null while pending, expired or cancelled."""
 
 
 class GrantedPatientOut(BaseModel):
@@ -163,6 +171,19 @@ async def create_access_request(
             detail="This Patient declined your request. You can ask again after 24 hours",
         ) from e
     return _out(request)
+
+
+@doctor_router.get("/doctor/requests")
+async def list_my_requests(user: CurrentUser, session: UserSession) -> list[DoctorRequestOut]:
+    """The Doctor's own Access requests, newest first, with the Medical ID each was made to.
+
+    Not Access-logged: it shows nothing of the Patient beyond the Medical ID the Doctor typed."""
+    return [
+        DoctorRequestOut(
+            **_out(r.request).model_dump(), medical_id=r.medical_id, decided_at=r.decided_at
+        )
+        for r in await list_outgoing_requests(session)
+    ]
 
 
 @doctor_router.get("/doctor/patients")
