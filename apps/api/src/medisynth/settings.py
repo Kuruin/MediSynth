@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     )
     # Supabase project URL; JWTs are verified against its public signing keys (JWKS).
     supabase_url: str = "http://127.0.0.1:54321"
+    # The project's publishable key, sent as `apikey` with Storage requests (which carry the
+    # user's own token). The default is the local stack's fixed development key.
+    supabase_publishable_key: str = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
     # Browser origins of the web app, which calls the API directly (ADR 0003). JSON list in env:
     # MEDISYNTH_CORS_ORIGINS='["https://app.example"]'.
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]

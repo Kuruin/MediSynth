@@ -4,11 +4,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from medisynth.api import consent, me
+from medisynth.api import consent, me, uploads
 from medisynth.api.jwt import JwksVerifier
 from medisynth.api.problems import install_problem_handlers
 from medisynth.db.session import Database, create_engine
 from medisynth.settings import Settings
+from medisynth.storage import Storage
 
 
 def create_app(
@@ -20,10 +21,12 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
         await app.state.db.dispose()
+        await app.state.storage.close()
 
     app = FastAPI(title="MediSynth API", lifespan=lifespan)
     # Engines connect lazily, so building the app never touches the network.
     app.state.db = Database(create_engine(settings.database_url))
+    app.state.storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
     app.state.verifier = verifier or JwksVerifier(settings.supabase_url)
     install_problem_handlers(app)
     # Bearer tokens, not cookies: no credentials mode needed.
@@ -35,6 +38,7 @@ def create_app(
     )
     app.include_router(me.router)
     app.include_router(consent.router)
+    app.include_router(uploads.router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
