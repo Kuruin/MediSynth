@@ -26,11 +26,18 @@ class JwksVerifier:
     at most once every 30 seconds.
     """
 
-    def __init__(self, supabase_url: str, *, audience: str = "authenticated") -> None:
+    def __init__(
+        self,
+        supabase_url: str,
+        *,
+        audience: str = "authenticated",
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         base = supabase_url.rstrip("/")
         self._jwks_url = f"{base}/auth/v1/.well-known/jwks.json"
         self._issuer = f"{base}/auth/v1"
         self._audience = audience
+        self._transport = transport  # None: real network. Tests pass a mock transport.
         self._keys: dict[str, PyJWK] = {}
         self._fetched_at = 0.0
         self._lock = asyncio.Lock()
@@ -75,7 +82,7 @@ class JwksVerifier:
             raise InvalidToken from e
 
     async def _fetch(self) -> None:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=5.0, transport=self._transport) as client:
             response = await client.get(self._jwks_url)
             response.raise_for_status()
         jwks = PyJWKSet.from_dict(response.json())

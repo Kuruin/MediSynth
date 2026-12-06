@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope, Noto_Sans_Devanagari } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { Providers } from "./providers";
 import "./globals.css";
 
 const inter = Inter({
@@ -44,7 +45,7 @@ export default function RootLayout({
           "bg-surface font-body text-ink antialiased",
         )}
       >
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

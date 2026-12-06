@@ -1,0 +1,47 @@
+import createClient, { type Middleware } from "openapi-fetch";
+import type { components, paths } from "./schema";
+
+/*
+ * The browser's typed client for the MediSynth API. Patient data is fetched
+ * from the browser straight to the API (ADR 0003): use this only from client
+ * components (with TanStack Query), never from Next.js server code.
+ *
+ * Types come from ./schema.ts, generated from the API by scripts/api-types.sh.
+ */
+
+export type ApiClient = ReturnType<typeof createClient<paths>>;
+export type Me = components["schemas"]["Me"];
+
+export function createApiClient(options: {
+  baseUrl: string;
+  /** The signed-in user's Supabase access token, if any. */
+  getAccessToken: () => Promise<string | undefined>;
+  fetch?: (request: Request) => Promise<Response>;
+}): ApiClient {
+  const client = createClient<paths>({
+    baseUrl: options.baseUrl,
+    fetch: options.fetch,
+  });
+  const bearer: Middleware = {
+    async onRequest({ request }) {
+      const token = await options.getAccessToken();
+      if (token) request.headers.set("Authorization", `Bearer ${token}`);
+      return request;
+    },
+  };
+  client.use(bearer);
+  return client;
+}
+
+/** Thrown for a non-2xx API response; `status` is the HTTP status. */
+export class ApiError extends Error {
+  constructor(readonly status: number) {
+    super(`API request failed with ${status}`);
+  }
+}
+
+export async function fetchMe(api: ApiClient): Promise<Me> {
+  const { data, response } = await api.GET("/me");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}

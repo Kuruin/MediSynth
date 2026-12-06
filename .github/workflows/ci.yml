@@ -50,6 +50,8 @@ jobs:
       - name: Pyright
         working-directory: apps/api
         run: uv run pyright
+      - name: Web app API types match the API schema (openapi-typescript)
+        run: bash scripts/api-types.sh --check
       - name: Start local Supabase (applies supabase/migrations from empty)
         run: npx supabase start
       - name: Pytest
