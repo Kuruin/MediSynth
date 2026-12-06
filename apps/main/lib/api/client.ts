@@ -188,6 +188,55 @@ export async function fetchMyPatients(
   return data;
 }
 
+export type DoctorInvite = components["schemas"]["InviteOut"];
+
+/** Invite a Doctor by email (`POST /invites`); the API emails them a link. */
+export async function inviteDoctor(
+  api: ApiClient,
+  email: string,
+  duration: GrantDuration,
+): Promise<DoctorInvite> {
+  const { data, error, response } = await api.POST("/invites", {
+    body: { email, duration },
+  });
+  if (!data) throw new ApiProblem(response.status, problemType(error));
+  return data;
+}
+
+/** The Patient's invites that can still be accepted, newest first. */
+export async function fetchInvites(api: ApiClient): Promise<DoctorInvite[]> {
+  const { data, response } = await api.GET("/invites");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Withdraw an open invite; its link stops working. */
+export async function revokeInvite(
+  api: ApiClient,
+  inviteId: string,
+): Promise<void> {
+  const { response } = await api.DELETE("/invites/{invite_id}", {
+    params: { path: { invite_id: inviteId } },
+  });
+  if (!response.ok) throw new ApiError(response.status);
+}
+
+/**
+ * A Doctor accepts the invite with this token: returns the Patient they can
+ * now see. `ApiProblem` types: invite-expired, -revoked, -accepted,
+ * -wrong-email, -not-found.
+ */
+export async function acceptInvite(
+  api: ApiClient,
+  token: string,
+): Promise<GrantedPatient> {
+  const { data, error, response } = await api.POST("/invites/{token}/accept", {
+    params: { path: { token } },
+  });
+  if (!data) throw new ApiProblem(response.status, problemType(error));
+  return data;
+}
+
 export type EmergencyCard = components["schemas"]["EmergencyCardView"];
 export type EmergencyCardFields = components["schemas"]["EmergencyCardFields"];
 export type EmergencyCardFieldName = EmergencyCard["missing"][number];

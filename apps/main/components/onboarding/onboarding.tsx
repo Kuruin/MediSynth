@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
-  homeFor,
+  nextStop,
   meQueryKey,
   useAuthSession,
   useMe,
@@ -53,7 +53,7 @@ export function Onboarding({
 
   useEffect(() => {
     if (session === null) router.replace("/sign-in");
-    else if (me.data?.onboarded) router.replace(homeFor(me.data));
+    else if (me.data?.onboarded) router.replace(nextStop(me.data));
   }, [session, me.data, router]);
 
   if (session === undefined || me.isPending) {
@@ -84,7 +84,7 @@ function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
       onboard(api, body),
     onSuccess: (me) => {
       queryClient.setQueryData(meQueryKey(userId), me);
-      router.replace(homeFor(me));
+      router.replace(nextStop(me));
     },
     onError: (error) => {
       // Already set up (e.g. in another tab): reload /me, which sends them on.
