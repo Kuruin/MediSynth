@@ -18,6 +18,7 @@ from medisynth.domain.access import (
     GrantedPatient,
     GrantSource,
     IncomingRequest,
+    OutgoingRequest,
     PatientGrant,
     RequestStatus,
 )
@@ -237,18 +238,36 @@ async def decline_request(
     return request
 
 
-async def list_granted_patients(session: AsyncSession, doctor_id: UUID) -> list[GrantedPatient]:
-    """The Patients who granted the Doctor access that is still active, soonest expiry first."""
+async def list_outgoing_requests(session: AsyncSession) -> list[OutgoingRequest]:
+    """The signed-in Doctor's Access requests, newest first (stale pending ones expired)."""
+    await expire_stale_requests(session)
+    rows = await session.execute(
+        text(
+            "select id, status, created_at, decided_at, medical_id from public.my_access_requests()"
+        )
+    )
+    return [
+        OutgoingRequest(request=_request(row), medical_id=row.medical_id, decided_at=row.decided_at)
+        for row in rows
+    ]
+
+
+async def list_granted_patients(
+    session: AsyncSession, doctor_id: UUID, *, patient_id: UUID | None = None
+) -> list[GrantedPatient]:
+    """The Patients who granted the Doctor access that is still active, soonest expiry first
+    (only ``patient_id``, if given)."""
     rows = await session.execute(
         text(
             "select p.user_id, p.medical_id, p.full_name, max(g.expires_at) as expires_at"
             " from public.access_grants g"
             " join public.patients p on p.user_id = g.patient_id"
             " where g.doctor_id = :doctor_id and g.revoked_at is null and g.expires_at > now()"
+            " and (cast(:patient_id as uuid) is null or g.patient_id = :patient_id)"
             " group by p.user_id, p.medical_id, p.full_name"
             " order by expires_at, p.full_name"
         ),
-        {"doctor_id": doctor_id},
+        {"doctor_id": doctor_id, "patient_id": patient_id},
     )
     return [
         GrantedPatient(
@@ -259,6 +278,14 @@ async def list_granted_patients(session: AsyncSession, doctor_id: UUID) -> list[
         )
         for row in rows
     ]
+
+
+async def get_granted_patient(
+    session: AsyncSession, doctor_id: UUID, patient_id: UUID
+) -> GrantedPatient | None:
+    """The Patient, if they granted the Doctor access that is still active, else ``None``."""
+    found = await list_granted_patients(session, doctor_id, patient_id=patient_id)
+    return found[0] if found else None
 
 
 async def list_active_grants(session: AsyncSession, patient_id: UUID) -> list[PatientGrant]:

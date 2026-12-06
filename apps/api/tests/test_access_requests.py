@@ -357,3 +357,59 @@ async def test_asking_approving_and_declining_are_written_to_the_access_log(
         ("request.decline", "patient", people.patient.user_id, second["id"]),
     ]
     assert await _log(harness, people.other_patient) == []
+
+
+# The Doctor's own requests (GET /doctor/requests)
+
+
+async def _my_requests(client: AsyncClient, doctor: Actor) -> list[dict[str, Any]]:
+    listed = await client.get("/doctor/requests", headers=doctor.headers)
+    assert listed.status_code == 200, listed.text
+    return listed.json()
+
+
+async def test_a_doctor_sees_their_requests_with_each_patients_medical_id_and_status(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    first = (await _request(client, people.doctor, people.medical_id)).json()
+    await client.post(f"/access-requests/{first['id']}/decline", headers=people.patient.headers)
+    await harness.admin_execute(
+        "update public.access_requests set created_at = now() - interval '3 days',"
+        " decided_at = now() - interval '2 days' where id = :id",
+        {"id": first["id"]},
+    )
+    second = (await _request(client, people.doctor, people.medical_id)).json()
+
+    mine = await _my_requests(client, people.doctor)
+
+    assert [(r["id"], r["medical_id"], r["status"]) for r in mine] == [
+        (second["id"], people.medical_id, "pending"),
+        (first["id"], people.medical_id, "declined"),
+    ]
+    assert mine[0]["decided_at"] is None
+    assert mine[1]["decided_at"] is not None
+    assert mine[0]["expires_at"] == second["expires_at"]
+
+
+async def test_a_stale_request_is_listed_as_expired(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    request = (await _request(client, people.doctor, people.medical_id)).json()
+    await _age_request(harness, request["id"], days=8)
+
+    [listed] = await _my_requests(client, people.doctor)
+
+    assert listed["status"] == "expired"
+
+
+async def test_a_doctor_sees_no_other_doctors_requests(client: AsyncClient, people: People) -> None:
+    await _request(client, people.doctor, people.medical_id)
+
+    assert await _my_requests(client, people.other_doctor) == []
+
+
+async def test_patients_cannot_list_doctor_requests(client: AsyncClient, people: People) -> None:
+    got = await client.get("/doctor/requests", headers=people.patient.headers)
+
+    assert got.status_code == 403
+    assert got.json()["type"] == f"{PROBLEMS}/wrong-role"

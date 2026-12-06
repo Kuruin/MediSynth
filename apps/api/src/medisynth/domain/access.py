@@ -55,6 +55,15 @@ class IncomingRequest:
 
 
 @dataclass(frozen=True)
+class OutgoingRequest:
+    """An Access request as the Doctor sees it: the Medical ID they asked and the outcome."""
+
+    request: AccessRequest
+    medical_id: str
+    decided_at: datetime | None
+
+
+@dataclass(frozen=True)
 class AccessGrant:
     id: UUID
     patient_id: UUID
