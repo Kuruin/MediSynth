@@ -220,6 +220,9 @@ export function PatientHome({
         <Link href="/access" className="font-medium text-ink underline">
           Doctors asking for access
         </Link>
+        <Link href="/settings" className="font-medium text-ink underline">
+          Settings
+        </Link>
       </p>
     </Card>
   );

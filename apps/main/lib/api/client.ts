@@ -61,6 +61,29 @@ export async function onboard(
   return data;
 }
 
+export type Language = components["schemas"]["Settings"]["preferred_language"];
+
+/** Change the Patient's preferred language (`PATCH /me`); returns the updated user. */
+export async function changeLanguage(
+  api: ApiClient,
+  language: Language,
+): Promise<Me> {
+  const { data, response } = await api.PATCH("/me", {
+    body: { preferred_language: language },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/**
+ * Permanently delete the Patient's account (`DELETE /me`). Access ends at
+ * once; the API deletes everything but the Access log in the background.
+ */
+export async function deleteAccount(api: ApiClient): Promise<void> {
+  const { response } = await api.DELETE("/me");
+  if (!response.ok) throw new ApiError(response.status);
+}
+
 export type ProcessingConsent = components["schemas"]["ProcessingConsent"];
 
 /** The current terms version and whether the user has accepted it. */
