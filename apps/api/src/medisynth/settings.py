@@ -12,3 +12,6 @@ class Settings(BaseSettings):
     )
     # Supabase project URL; JWTs are verified against its public signing keys (JWKS).
     supabase_url: str = "http://127.0.0.1:54321"
+    # Browser origins of the web app, which calls the API directly (ADR 0003). JSON list in env:
+    # MEDISYNTH_CORS_ORIGINS='["https://app.example"]'.
+    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]

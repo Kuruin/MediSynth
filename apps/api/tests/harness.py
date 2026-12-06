@@ -6,11 +6,15 @@ a test creates to these users (or to uniquely named objects) and the isolation h
 
 Which stack: the one ``supabase status`` reports for this checkout (it reads
 ``supabase/config.jsonc``), unless ``SUPABASE_API_URL``, ``SUPABASE_DB_URL``,
-``SUPABASE_SECRET_KEY`` and ``SUPABASE_PUBLISHABLE_KEY`` are all set.
+``SUPABASE_SECRET_KEY``, ``SUPABASE_PUBLISHABLE_KEY`` and ``SUPABASE_MAILPIT_URL`` are all set.
 """
 
+import asyncio
+import base64
+import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -41,10 +45,11 @@ class LocalSupabase:
     db_url: str  # as `postgres`: setup and teardown only, never for the code under test
     secret_key: str
     publishable_key: str
+    mailpit_url: str  # the stack's mail catcher: every email local Auth sends lands here
 
     @classmethod
     def discover(cls) -> "LocalSupabase":
-        names = ("API_URL", "DB_URL", "SECRET_KEY", "PUBLISHABLE_KEY")
+        names = ("API_URL", "DB_URL", "SECRET_KEY", "PUBLISHABLE_KEY", "MAILPIT_URL")
         env = {n: os.environ.get(f"SUPABASE_{n}") for n in names}
         if all(env.values()):
             status = {n: v for n, v in env.items() if v}
@@ -55,6 +60,7 @@ class LocalSupabase:
             db_url=status["DB_URL"],
             secret_key=status["SECRET_KEY"],
             publishable_key=status["PUBLISHABLE_KEY"],
+            mailpit_url=status["MAILPIT_URL"],
         )
 
     def asyncpg_url(self, user: str, password: str) -> str:
@@ -130,6 +136,8 @@ class Harness:
         )
         self._verifier = JwksVerifier(supabase.api_url)
         self._http = httpx.AsyncClient(base_url=f"{supabase.api_url}/auth/v1", timeout=10.0)
+        self.auth = EmailAuth(self._http, supabase.publishable_key)
+        self.mailbox = Mailbox(supabase.mailpit_url)
 
     @asynccontextmanager
     async def session_as(self, actor: Actor) -> AsyncGenerator[AsyncSession]:
@@ -179,6 +187,16 @@ class Harness:
         if response.status_code != 404:
             response.raise_for_status()
 
+    async def delete_user_by_email(self, email: str) -> None:
+        """Delete the auth user a test signed up with this email, if any."""
+        async with self.admin_engine.connect() as conn:
+            found = await conn.execute(
+                text("select id::text from auth.users where email = :email"), {"email": email}
+            )
+            user_id = found.scalar_one_or_none()
+        if user_id is not None:
+            await self.delete_user(Actor(name=email, user_id=user_id))
+
     async def admin_execute(self, sql: str, params: dict[str, object] | None = None) -> None:
         """Run setup SQL as `postgres` (committed). For fixtures only."""
         async with self.admin_engine.begin() as conn:
@@ -186,8 +204,121 @@ class Harness:
 
     async def close(self) -> None:
         await self._http.aclose()
+        await self.mailbox.close()
         await self.api_db.dispose()
         await self.admin_engine.dispose()
+
+
+class AuthError(Exception):
+    """Supabase Auth refused the request (e.g. a wrong or expired code)."""
+
+
+@dataclass(frozen=True)
+class AuthSession:
+    access_token: str
+
+
+@dataclass(frozen=True)
+class Pkce:
+    """The PKCE verifier supabase-js keeps in the browser while a magic link is in flight."""
+
+    verifier: str
+
+    @property
+    def challenge(self) -> str:
+        digest = hashlib.sha256(self.verifier.encode()).digest()
+        return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
+
+
+class EmailAuth:
+    """Email sign-in against Supabase Auth over HTTP, the way the web app's supabase-js does."""
+
+    def __init__(self, http: httpx.AsyncClient, publishable_key: str) -> None:
+        self._http = http
+        self._headers = {"apikey": publishable_key}
+
+    async def request_email_sign_in(self, email: str, *, redirect_to: str) -> Pkce:
+        """Ask Auth to email a one-time code and a magic link (signing a new visitor up)."""
+        pkce = Pkce(secrets.token_urlsafe(48))
+        response = await self._http.post(
+            "/otp",
+            params={"redirect_to": redirect_to},
+            headers=self._headers,
+            json={
+                "email": email,
+                "create_user": True,
+                "code_challenge": pkce.challenge,
+                "code_challenge_method": "s256",
+            },
+        )
+        _raise_for_auth(response)
+        return pkce
+
+    async def verify_code(self, email: str, code: str) -> AuthSession:
+        response = await self._http.post(
+            "/verify", headers=self._headers, json={"type": "email", "email": email, "token": code}
+        )
+        _raise_for_auth(response)
+        return AuthSession(access_token=response.json()["access_token"])
+
+    async def open_link(self, link: str) -> str:
+        """Open a magic link as a browser would; return where Auth redirects it."""
+        response = await self._http.get(link, follow_redirects=False)
+        if response.status_code not in (302, 303):
+            raise AuthError(f"{response.status_code}: {response.text}")
+        return response.headers["location"]
+
+    async def exchange_code(self, code: str, pkce: Pkce) -> AuthSession:
+        response = await self._http.post(
+            "/token",
+            params={"grant_type": "pkce"},
+            headers=self._headers,
+            json={"auth_code": code, "code_verifier": pkce.verifier},
+        )
+        _raise_for_auth(response)
+        return AuthSession(access_token=response.json()["access_token"])
+
+
+def _raise_for_auth(response: httpx.Response) -> None:
+    if response.is_error:
+        raise AuthError(f"{response.status_code}: {response.text}")
+
+
+@dataclass(frozen=True)
+class SignInEmail:
+    code: str
+    link: str
+
+
+class Mailbox:
+    """The emails local Supabase Auth sent, read from the stack's Mailpit."""
+
+    def __init__(self, mailpit_url: str) -> None:
+        self._http = httpx.AsyncClient(base_url=mailpit_url, timeout=10.0)
+
+    async def latest(self, to: str) -> SignInEmail:
+        """The newest sign-in email to this address, waiting up to 10 s for it to arrive."""
+        async with asyncio.timeout(10):
+            while True:
+                found = await self._http.get("/api/v1/search", params={"query": f'to:"{to}"'})
+                found.raise_for_status()
+                messages = found.json()["messages"]
+                if messages:
+                    message = await self._http.get(f"/api/v1/message/{messages[0]['ID']}")
+                    message.raise_for_status()
+                    return _parse_sign_in_email(message.json()["Text"])
+                await asyncio.sleep(0.2)
+
+    async def close(self) -> None:
+        await self._http.aclose()
+
+
+def _parse_sign_in_email(body: str) -> SignInEmail:
+    code = re.search(r"\b(\d{6})\b", body)
+    link = re.search(r"(https?://[^\s\"'<>()\]]+/auth/v1/verify[^\s\"'<>()\]]+)", body)
+    if code is None or link is None:
+        raise AssertionError(f"sign-in email lacks a code or a link:\n{body}")
+    return SignInEmail(code=code.group(1), link=link.group(1))
 
 
 @dataclass(frozen=True)
