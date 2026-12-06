@@ -18,3 +18,9 @@ class Settings(BaseSettings):
     # Browser origins of the web app, which calls the API directly (ADR 0003). JSON list in env:
     # MEDISYNTH_CORS_ORIGINS='["https://app.example"]'.
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    # Where links in emails point (the web app), without a trailing slash.
+    web_url: str = "http://localhost:3000"
+    # Transactional email (ADR 0007). Locally every email goes to the stack's Mailpit; SES or
+    # Resend replace `MailpitSender` in `create_app` when they arrive.
+    mailpit_url: str = "http://127.0.0.1:54324"
+    email_from: str = "no-reply@medisynth.local"

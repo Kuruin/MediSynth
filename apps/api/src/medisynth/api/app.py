@@ -4,16 +4,20 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from medisynth.api import access, access_log, consent, emergency_card, me, uploads
+from medisynth.api import access, access_log, consent, emergency_card, invites, me, uploads
 from medisynth.api.jwt import JwksVerifier
 from medisynth.api.problems import install_problem_handlers
 from medisynth.db.session import Database, create_engine
+from medisynth.email import EmailSender, MailpitSender
 from medisynth.settings import Settings
 from medisynth.storage import Storage
 
 
 def create_app(
-    settings: Settings | None = None, *, verifier: JwksVerifier | None = None
+    settings: Settings | None = None,
+    *,
+    verifier: JwksVerifier | None = None,
+    mailer: EmailSender | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
 
@@ -22,12 +26,15 @@ def create_app(
         yield
         await app.state.db.dispose()
         await app.state.storage.close()
+        await app.state.mailer.close()
 
     app = FastAPI(title="MediSynth API", lifespan=lifespan)
     # Engines connect lazily, so building the app never touches the network.
     app.state.db = Database(create_engine(settings.database_url))
     app.state.storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
     app.state.verifier = verifier or JwksVerifier(settings.supabase_url)
+    app.state.mailer = mailer or MailpitSender(settings.mailpit_url, settings.email_from)
+    app.state.web_url = settings.web_url.rstrip("/")
     install_problem_handlers(app)
     # Bearer tokens, not cookies: no credentials mode needed.
     app.add_middleware(
@@ -43,6 +50,8 @@ def create_app(
     app.include_router(access.doctor_router)
     app.include_router(access.patient_router)
     app.include_router(access_log.router)
+    app.include_router(invites.patient_router)
+    app.include_router(invites.doctor_router)
 
     @app.get("/health")
     async def health() -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
