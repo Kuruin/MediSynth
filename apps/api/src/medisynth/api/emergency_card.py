@@ -31,7 +31,7 @@ from medisynth.db.emergency_card import (
 )
 from medisynth.domain.emergency_card import EmergencyCardFields, FieldName
 from medisynth.domain.people import Sex
-from medisynth.storage import Storage, StorageError
+from medisynth.storage import Storage, StorageRefused
 
 router = APIRouter(tags=["emergency-card"], dependencies=PATIENTS_ONLY)
 
@@ -68,7 +68,7 @@ class PhotoUpload(BaseModel):
 async def _view(card: EmergencyCard, storage: Storage, token: str) -> EmergencyCardView:
     photo_url = None
     if card.has_photo:
-        photo_url = await storage.signed_read_url(token, PHOTO_BUCKET, photo_path(card.patient_id))
+        photo_url = await storage.sign_download(PHOTO_BUCKET, photo_path(card.patient_id), token)
     return EmergencyCardView(
         active=card.active,
         updated_at=card.updated_at,
@@ -148,8 +148,8 @@ async def start_photo_upload(
     """
     path = photo_path(patient.user_id)
     try:
-        url = await storage.signed_upload_url(token, PHOTO_BUCKET, path)
-    except StorageError as e:
+        url = (await storage.sign_upload(PHOTO_BUCKET, path, token, upsert=True)).signed_url
+    except StorageRefused as e:
         raise Problem(502, detail="File storage is unavailable, try again") from e
     await log_card_update(session, patient.user_id, origin)
     return PhotoUpload(upload_url=url)
@@ -164,7 +164,7 @@ async def remove_photo(
     token: AccessToken,
 ) -> None:
     try:
-        await storage.remove(token, PHOTO_BUCKET, photo_path(patient.user_id))
-    except StorageError as e:
+        await storage.remove(PHOTO_BUCKET, photo_path(patient.user_id), token)
+    except StorageRefused as e:
         raise Problem(502, detail="File storage is unavailable, try again") from e
     await log_card_update(session, patient.user_id, origin)

@@ -13,7 +13,7 @@ import { fetchMe, type ApiClient, type Me } from "@/lib/api/client";
 export function homeFor(me: Pick<Me, "role">): string {
   switch (me.role) {
     case "patient":
-      return "/medical-id";
+      return "/home";
     case "doctor":
       return "/doctor";
     default:

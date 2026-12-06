@@ -33,7 +33,7 @@ describe("onboarding", () => {
     );
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
     expect(onboardings).toEqual([
       {
@@ -107,7 +107,7 @@ describe("onboarding", () => {
     renderWithQuery(<Onboarding auth={storedSessionAuth(true)} api={api} />);
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
     expect(screen.queryByRole("radio", { name: /patient/i })).toBeNull();
     expect(onboardings).toEqual([]);

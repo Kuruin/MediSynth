@@ -1,79 +1,89 @@
-"""Supabase Storage, called with the signed-in user's own access token (spec #23 §5, §6.6).
+"""Supabase Storage over HTTP, always with the signed-in user's own access token, so the
+Storage policies on ``storage.objects`` decide what the user may write (spec #23 §6.6)."""
 
-The API never uses a service key for Storage: Storage checks its RLS policies on
-``storage.objects`` as the user, so a Patient can only sign URLs inside their own prefix. The
-browser then uploads to, or reads from, the signed URL the API returns.
-"""
-
+from dataclasses import dataclass
 from urllib.parse import quote
 
 import httpx
 
-READ_URL_SECONDS = 300
-"""Signed read URLs last 5 minutes (spec #23 §6.6)."""
+DOWNLOAD_SECONDS = 300
 
 
-class StorageError(Exception):
-    """Storage refused or failed; ``status`` is its HTTP status."""
+class StorageRefused(Exception):
+    """Storage refused the request (e.g. a path outside the user's own prefix)."""
 
     def __init__(self, status: int) -> None:
-        super().__init__(f"storage request failed with HTTP {status}")
+        super().__init__(f"storage refused the request ({status})")
         self.status = status
+
+
+@dataclass(frozen=True)
+class SignedUpload:
+    path: str
+    """The object path inside the bucket, ``{patient_id}/{upload_id}``."""
+    token: str
+    """For supabase-js ``uploadToSignedUrl(path, token, file)``."""
+    signed_url: str
+    """The same, as one URL: ``PUT`` the file to it with its ``Content-Type``."""
 
 
 class Storage:
     def __init__(
         self,
         supabase_url: str,
-        api_key: str | None = None,
+        api_key: str,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base = f"{supabase_url.rstrip('/')}/storage/v1"
         self._api_key = api_key
-        self._http = httpx.AsyncClient(base_url=self._base, transport=transport, timeout=10.0)
+        self._http = httpx.AsyncClient(timeout=10.0, transport=transport)
 
-    def _headers(self, access_token: str, **extra: str) -> dict[str, str]:
-        headers = {"Authorization": f"Bearer {access_token}", **extra}
-        if self._api_key:
-            headers["apikey"] = self._api_key
-        return headers
+    async def sign_upload(
+        self, bucket: str, path: str, access_token: str, *, upsert: bool = False
+    ) -> SignedUpload:
+        """A signed URL to upload one object, valid for 2 hours (Storage's fixed expiry).
 
-    @staticmethod
-    def _object(bucket: str, path: str) -> str:
-        return f"{quote(bucket)}/{quote(path)}"
-
-    async def signed_upload_url(self, access_token: str, bucket: str, path: str) -> str:
-        """A URL the browser can PUT one file to, replacing any existing object at ``path``."""
+        Storage checks the user's insert (and, with ``upsert``, update) policies when signing.
+        """
+        headers = {"Authorization": f"Bearer {access_token}", "apikey": self._api_key}
+        if upsert:
+            headers["x-upsert"] = "true"
         response = await self._http.post(
-            f"/object/upload/sign/{self._object(bucket, path)}",
-            headers=self._headers(access_token, **{"x-upsert": "true"}),
+            f"{self._base}/object/upload/sign/{bucket}/{quote(path)}", headers=headers
         )
         if response.is_error:
-            raise StorageError(response.status_code)
-        return self._base + str(response.json()["url"])
+            raise StorageRefused(response.status_code)
+        relative: str = response.json()["url"]
+        token = httpx.URL(relative).params.get("token")
+        if token is None:  # pragma: no cover - Storage always returns one
+            raise StorageRefused(response.status_code)
+        return SignedUpload(path=path, token=token, signed_url=f"{self._base}{relative}")
 
-    async def signed_read_url(self, access_token: str, bucket: str, path: str) -> str:
-        """A URL that serves the object for ``READ_URL_SECONDS``."""
+    async def sign_download(self, bucket: str, path: str, access_token: str) -> str:
+        """A URL serving the object for ``DOWNLOAD_SECONDS`` (spec #23 §6.6: 5 minutes).
+
+        Storage checks the user's select policy when signing.
+        """
         response = await self._http.post(
-            f"/object/sign/{self._object(bucket, path)}",
-            json={"expiresIn": READ_URL_SECONDS},
-            headers=self._headers(access_token),
+            f"{self._base}/object/sign/{bucket}/{quote(path)}",
+            json={"expiresIn": DOWNLOAD_SECONDS},
+            headers={"Authorization": f"Bearer {access_token}", "apikey": self._api_key},
         )
         if response.is_error:
-            raise StorageError(response.status_code)
-        return self._base + str(response.json()["signedURL"])
+            raise StorageRefused(response.status_code)
+        return f"{self._base}{response.json()['signedURL']}"
 
-    async def remove(self, access_token: str, bucket: str, path: str) -> None:
-        """Delete the object if it exists."""
+    async def remove(self, bucket: str, path: str, access_token: str) -> None:
+        """Delete the object if it exists (the user's delete policy decides)."""
         response = await self._http.request(
             "DELETE",
-            f"/object/{quote(bucket)}",
+            f"{self._base}/object/{bucket}",
             json={"prefixes": [path]},
-            headers=self._headers(access_token),
+            headers={"Authorization": f"Bearer {access_token}", "apikey": self._api_key},
         )
         if response.is_error:
-            raise StorageError(response.status_code)
+            raise StorageRefused(response.status_code)
 
     async def close(self) -> None:
         await self._http.aclose()

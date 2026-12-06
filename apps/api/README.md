@@ -32,7 +32,8 @@ After changing an endpoint, regenerate the web app's types with `scripts/api-typ
 root) and commit them; CI runs `scripts/api-types.sh --check`.
 
 The defaults in `settings.py` point at the default local stack. For another stack, set
-`MEDISYNTH_DATABASE_URL` (as the `medisynth_api` role) and `MEDISYNTH_SUPABASE_URL`.
+`MEDISYNTH_DATABASE_URL` (as the `medisynth_api` role), `MEDISYNTH_SUPABASE_URL` and
+`MEDISYNTH_SUPABASE_PUBLISHABLE_KEY` (sent as `apikey` to Storage; defaults to the local key).
 
 ## How a request reaches the database
 
@@ -50,3 +51,14 @@ serves only one role opts in to its guard, which answers 403 (`wrong-role`) to e
 including users who have not onboarded: `APIRouter(dependencies=PATIENTS_ONLY)` or
 `DOCTORS_ONLY` (`api/deps.py`). RLS still decides which rows each user sees; the guard only
 keeps each role off the other's endpoints.
+
+## Uploads and Storage
+
+`POST /uploads` commits the new `awaiting_file` Upload first (its own `db.as_user` transaction,
+`AppDatabase`), then asks Storage for a signed upload URL **with the Patient's own token**
+(`AccessToken`, `storage.py`). Storage checks its policies on `storage.objects` in its own
+connection, which is why the Upload must be committed first: a Patient may only write the file
+of their own Upload that is still awaiting it, at `{patient_id}/{upload_id}` in the private
+`uploads` bucket (PDF, JPEG or PNG, at most 20 MiB, enforced by the bucket too).
+`POST /uploads/{id}/complete` calls the SQL function `complete_upload`, the only way a user
+moves an Upload (`awaiting_file` -> `queued`); users have no update grant on `uploads`.

@@ -70,16 +70,16 @@ CurrentUser = Annotated[UserClaims, Depends(current_user)]
 
 
 async def _access_token(
-    _user: CurrentUser,
+    _: CurrentUser,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> str:
-    if credentials is None:  # current_user already refused this; kept for the type checker
+    if credentials is None:  # CurrentUser already refuses this; kept for the type checker
         raise _unauthorized()
     return credentials.credentials
 
 
 AccessToken = Annotated[str, Depends(_access_token)]
-"""The caller's verified access token, for calls to Supabase made as the user (Storage)."""
+"""The verified bearer token itself, for calling Supabase (Storage) as the user."""
 
 
 def _storage(request: Request) -> Storage:
@@ -87,7 +87,6 @@ def _storage(request: Request) -> Storage:
 
 
 StorageClient = Annotated[Storage, Depends(_storage)]
-"""Supabase Storage; pass it ``AccessToken`` so Storage applies the user's own policies."""
 
 
 async def _user_session(request: Request, user: CurrentUser) -> AsyncIterator[AsyncSession]:
@@ -103,6 +102,15 @@ async def _anon_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 
 UserSession = Annotated[AsyncSession, Depends(_user_session)]
+
+
+def _database(request: Request) -> Database:
+    return request.app.state.db
+
+
+AppDatabase = Annotated[Database, Depends(_database)]
+"""For an endpoint that must commit before it returns (e.g. before asking Storage, which
+checks its policies in its own connection): ``async with db.as_user(user) as session``."""
 AnonSession = Annotated[AsyncSession, Depends(_anon_session)]
 
 
