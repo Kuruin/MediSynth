@@ -7,6 +7,7 @@ On error the Upload gets a safe error code (never patient content, never the exc
 and goes back to ``queued`` while the job will retry, or to ``failed`` after the last attempt.
 """
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from uuid import UUID
@@ -26,9 +27,11 @@ ErrorCode = str
 class ProcessingFailed(Exception):
     """Processing failed with a safe error code. Raised so the queue retries the job."""
 
-    def __init__(self, code: ErrorCode) -> None:
+    def __init__(self, code: ErrorCode, *, permanent: bool = False) -> None:
         super().__init__(code)
         self.code = code
+        self.permanent = permanent
+        """Retrying can't help (e.g. the stored file isn't the declared one): fail now."""
 
 
 @dataclass
@@ -49,6 +52,9 @@ class Processor:
             return
         try:
             content = await self._download(upload.storage_path)
+            if hashlib.sha256(content).hexdigest() != upload.sha256:
+                # Not the file the Patient declared (the browser computed ``sha256``).
+                raise ProcessingFailed("hash_mismatch", permanent=True)
             try:
                 stripped = strip_metadata(content, upload.mime_type)
             except UnreadableFile as e:
@@ -65,6 +71,7 @@ class Processor:
                 await save_extraction(session, upload, result)
         except Exception as e:
             code = e.code if isinstance(e, ProcessingFailed) else "internal_error"
+            final = final_attempt or (isinstance(e, ProcessingFailed) and e.permanent)
             cause = e.__cause__ if isinstance(e, ProcessingFailed) and e.__cause__ else e
             # IDs, the code and the exception's type only: its message may quote the file.
             logger.warning(
@@ -73,13 +80,13 @@ class Processor:
                     "upload_id": str(upload_id),
                     "error": code,
                     "exception": type(cause).__name__,
-                    "final": final_attempt,
+                    "final": final,
                 },
             )
             async with self.db.as_worker() as session:
-                await record_failure(session, upload_id, code, will_retry=not final_attempt)
+                await record_failure(session, upload_id, code, will_retry=not final)
             # A fresh exception without the cause: the queue logs what the job raises.
-            raise ProcessingFailed(code) from None
+            raise ProcessingFailed(code, permanent=final) from None
 
     async def _download(self, path: str) -> bytes:
         try:

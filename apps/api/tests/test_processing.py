@@ -427,6 +427,48 @@ async def test_a_file_missing_from_storage_fails_as_missing(
     assert (got["status"], got["error"]) == ("failed", "file_missing")
 
 
+async def swapped_upload(client: AsyncClient, actor: Actor) -> dict[str, Any]:
+    """A completed Upload whose stored file is not the one its ``sha256`` was declared for."""
+    declared, sent = blank_pdf(Title="declared"), blank_pdf(Title="sent instead")
+    created = await client.post("/uploads", json=declare(declared), headers=actor.headers)
+    assert created.status_code == 201, created.text
+    stored = await put_file(created.json()["signed_upload"], sent, "application/pdf")
+    assert stored.status_code == 200, stored.text
+    upload_id = created.json()["upload"]["id"]
+    completed = await client.post(f"/uploads/{upload_id}/complete", headers=actor.headers)
+    assert completed.status_code == 200, completed.text
+    return completed.json()
+
+
+async def test_a_file_that_does_not_match_its_hash_fails_without_extraction(
+    client: AsyncClient, harness: Harness, patient: Actor
+) -> None:
+    upload = await swapped_upload(client, patient)
+    extractor = Recording()
+
+    async with harness.processor(extractor) as p:
+        with pytest.raises(ProcessingFailed):
+            # Retries can't change the stored file: it fails at once, even with attempts left.
+            await p.process(UUID(upload["id"]), final_attempt=False)
+
+    assert extractor.seen == []
+    got = await status_of(client, patient, upload["id"])
+    assert (got["status"], got["error"]) == ("failed", "hash_mismatch")
+    assert await record_of(harness, patient, upload["id"]) == []
+
+
+async def test_a_hash_mismatch_is_not_retried_by_the_queue(
+    client: AsyncClient, harness: Harness, patient: Actor
+) -> None:
+    upload = await swapped_upload(client, patient)
+
+    await run_worker(harness.worker_settings(), extractor=Recording())
+
+    assert (await job_state(harness, upload["id"]))[:2] == ("failed", 1)
+    got = await status_of(client, patient, upload["id"])
+    assert (got["status"], got["error"]) == ("failed", "hash_mismatch")
+
+
 async def test_a_job_for_a_deleted_upload_does_nothing(processor: Processor) -> None:
     await processor.process(uuid4())
 
