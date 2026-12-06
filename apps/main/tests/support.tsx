@@ -17,6 +17,10 @@ import {
   type PendingAccessRequest,
   type ProcessingConsent,
   type PublicEmergencyCard,
+  type TimelineData,
+  type TimelineMedication,
+  type TimelineReport,
+  type TimelineTest,
   type Upload,
 } from "@/lib/api/client";
 
@@ -156,6 +160,53 @@ export function upload(overrides: Partial<Upload> = {}): Upload {
   };
 }
 
+export function testFinding(
+  overrides: Partial<TimelineTest> = {},
+): TimelineTest {
+  return {
+    kind: "test",
+    id: crypto.randomUUID(),
+    test_as_printed: "Haemoglobin",
+    value_as_printed: "13.5",
+    unit: "g/dL",
+    range_as_printed: "12.0-15.5",
+    flagged_on_report: false,
+    abnormal_vs_range: false,
+    abnormal: false,
+    ...overrides,
+  };
+}
+
+export function medicationFinding(
+  overrides: Partial<TimelineMedication> = {},
+): TimelineMedication {
+  return {
+    kind: "medication",
+    id: crypto.randomUUID(),
+    name_as_printed: "Tab. Metformin 500 mg",
+    dose: "500 mg",
+    frequency: "1-0-1",
+    duration: "30 days",
+    instructions: null,
+    ...overrides,
+  };
+}
+
+export function report(
+  overrides: Partial<TimelineReport> = {},
+): TimelineReport {
+  return {
+    id: crypto.randomUUID(),
+    upload_id: crypto.randomUUID(),
+    upload_mime_type: "application/pdf",
+    report_type: "lab_report",
+    report_date: "2026-02-10",
+    pages: [1],
+    findings: [],
+    ...overrides,
+  };
+}
+
 type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
 
 /**
@@ -168,7 +219,8 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
  * cursor, then page `n` for the cursor `"page-n"`. `uploads` are the
  * Patient's existing Uploads, newest first; `duplicates` are SHA-256s
  * already uploaded. `retried` records the Uploads retried; `retryFails`
- * makes every retry fail. `access` sets the Access request answers; `calls`
+ * makes every retry fail. `timeline` is what `GET /timeline` answers;
+ * `fileUrlRequests` records the Uploads whose file URL was asked for. `access` sets the Access request answers; `calls`
  * records each Access request call (method, path, body).
  */
 export function fakeApi(
@@ -181,6 +233,7 @@ export function fakeApi(
     uploads: initialUploads = [],
     duplicates = [],
     retryFails = false,
+    timeline = { reports: [] },
     access = {},
   }: {
     consent?: ConsentState;
@@ -191,6 +244,7 @@ export function fakeApi(
     uploads?: Upload[];
     duplicates?: string[];
     retryFails?: boolean;
+    timeline?: TimelineData;
     access?: AccessOptions;
   } = {},
 ) {
@@ -207,6 +261,7 @@ export function fakeApi(
   const uploadRequests: UploadRequest[] = [];
   const completed: string[] = [];
   const retried: string[] = [];
+  const fileUrlRequests: string[] = [];
   const uploadRoutes = async (request: Request, pathname: string) => {
     if (request.method === "GET" && pathname === "/uploads")
       return Response.json(uploads);
@@ -254,13 +309,23 @@ export function fakeApi(
       found.status = "queued";
       return Response.json(found);
     }
+    const fileUrl = pathname.match(/^\/uploads\/([^/]+)\/file-url$/);
+    if (request.method === "GET" && fileUrl) {
+      fileUrlRequests.push(fileUrl[1]!);
+      const found = timeline.reports.find((r) => r.upload_id === fileUrl[1]);
+      if (!found) return new Response(null, { status: 404 });
+      return Response.json({
+        url: `http://storage.test/signed/${found.upload_id}`,
+        mime_type: found.upload_mime_type,
+        expires_in: 300,
+      });
+    }
     const retry = pathname.match(/^\/uploads\/([^/]+)\/retry$/);
     if (request.method === "POST" && retry) {
       if (retryFails) return new Response(null, { status: 503 });
       const found = uploads.find((u) => u.id === retry[1]);
       if (!found) return new Response(null, { status: 404 });
-      if (found.status !== "failed")
-        return new Response(null, { status: 409 });
+      if (found.status !== "failed") return new Response(null, { status: 409 });
       retried.push(found.id);
       found.status = "queued";
       found.error = null;
@@ -345,6 +410,10 @@ export function fakeApi(
     }
     if (request.method === "GET" && pathname === "/me")
       return Response.json(me);
+    if (request.method === "GET" && pathname === "/timeline") {
+      if (me.role !== "patient") return new Response(null, { status: 403 });
+      return Response.json(timeline);
+    }
     if (request.method === "POST" && pathname === "/onboarding") {
       const body = (await request.json()) as { role: string };
       onboardings.push(body);
@@ -398,6 +467,7 @@ export function fakeApi(
     uploadRequests,
     completed,
     retried,
+    fileUrlRequests,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
     publicCardRequests,

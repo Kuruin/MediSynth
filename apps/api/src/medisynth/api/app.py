@@ -11,6 +11,7 @@ from medisynth.api import (
     emergency_card,
     emergency_public,
     me,
+    timeline,
     uploads,
 )
 from medisynth.api.jwt import JwksVerifier
@@ -51,6 +52,7 @@ def create_app(
     app.include_router(me.router)
     app.include_router(consent.router)
     app.include_router(uploads.router)
+    app.include_router(timeline.router)
     app.include_router(emergency_card.router)
     app.include_router(emergency_public.router)
     app.include_router(access.doctor_router)

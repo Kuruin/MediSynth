@@ -7,6 +7,8 @@
    ``process_upload`` job in the same transaction (the worker then sets ``processing`` and
    ``processed`` or ``failed``).
 4. ``POST /uploads/{id}/retry`` queues a ``failed`` Upload again.
+
+``GET /uploads/{id}/file-url`` opens the original file (story 11) with a 5-minute signed URL.
 """
 
 from datetime import datetime
@@ -26,6 +28,7 @@ from medisynth.api.deps import (
     UserSession,
 )
 from medisynth.api.problems import Problem
+from medisynth.db.access_log import write_access_log
 from medisynth.db.uploads import (
     DuplicateUpload,
     FileMissing,
@@ -36,6 +39,7 @@ from medisynth.db.uploads import (
     list_uploads,
     retry_upload,
 )
+from medisynth.domain.access_log import AccessLogEntry
 from medisynth.domain.uploads import (
     MAX_UPLOAD_BYTES,
     UPLOADS_BUCKET,
@@ -44,7 +48,7 @@ from medisynth.domain.uploads import (
     Upload,
     UploadStatus,
 )
-from medisynth.storage import StorageRefused
+from medisynth.storage import DOWNLOAD_SECONDS, StorageRefused
 
 router = APIRouter(tags=["uploads"], dependencies=PATIENTS_ONLY)
 
@@ -204,3 +208,48 @@ async def get_one_upload(
     if upload is None:
         raise _not_found()
     return _out(upload)
+
+
+class FileUrlOut(BaseModel):
+    url: str
+    """Serves the original file inline (PDF or image), for ``expires_in`` seconds."""
+    mime_type: MimeType
+    expires_in: int
+
+
+@router.get(
+    "/uploads/{upload_id}/file-url",
+    responses={404: {"description": "No such Upload, or its file never arrived"}},
+)
+async def get_file_url(
+    upload_id: UUID,
+    patient: ConsentedPatient,
+    session: UserSession,
+    token: AccessToken,
+    storage: StorageClient,
+    origin: Origin,
+) -> FileUrlOut:
+    """A signed URL for the Upload's original file, valid for 5 minutes. Logged as
+    ``file.view``."""
+    upload = await get_upload(session, upload_id)
+    if upload is None or upload.status == "awaiting_file":
+        raise _not_found()
+    try:
+        url = await storage.sign_download(UPLOADS_BUCKET, upload.storage_path, token)
+    except StorageRefused as e:
+        if e.status in (400, 404):
+            raise _not_found() from e
+        raise Problem(502, detail="Storage did not issue a file URL") from e
+    await write_access_log(
+        session,
+        AccessLogEntry(
+            patient_id=patient.user_id,
+            actor_type="patient",
+            actor_id=patient.user_id,
+            action="file.view",
+            target_type="upload",
+            target_id=upload.id,
+            origin=origin,
+        ),
+    )
+    return FileUrlOut(url=url, mime_type=upload.mime_type, expires_in=DOWNLOAD_SECONDS)

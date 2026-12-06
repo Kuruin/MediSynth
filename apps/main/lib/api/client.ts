@@ -339,3 +339,30 @@ export async function fetchAccessLog(
   if (!data) throw new ApiError(response.status);
   return data;
 }
+
+export type TimelineData = components["schemas"]["TimelineOut"];
+export type TimelineReport = components["schemas"]["ReportOut"];
+export type TimelineFinding = TimelineReport["findings"][number];
+export type TimelineTest = components["schemas"]["TestFindingOut"];
+export type TimelineMedication = components["schemas"]["MedicationFindingOut"];
+export type ReportType = TimelineReport["report_type"];
+export type FileUrl = components["schemas"]["FileUrlOut"];
+
+/** The Patient's own Timeline (`GET /timeline`, logged as a record view). */
+export async function fetchTimeline(api: ApiClient): Promise<TimelineData> {
+  const { data, response } = await api.GET("/timeline");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** A 5-minute signed URL for an Upload's original file (logged as a file view). */
+export async function fetchFileUrl(
+  api: ApiClient,
+  uploadId: string,
+): Promise<FileUrl> {
+  const { data, response } = await api.GET("/uploads/{upload_id}/file-url", {
+    params: { path: { upload_id: uploadId } },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}

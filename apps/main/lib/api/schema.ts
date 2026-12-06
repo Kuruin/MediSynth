@@ -319,6 +319,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timeline
+         * @description The Patient's Reports, newest Report date first, each with its Findings as printed.
+         *
+         *     Logged as ``record.view`` (target: the Patient's record).
+         */
+        get: operations["get_timeline_timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/uploads": {
         parameters: {
             query?: never;
@@ -368,6 +390,27 @@ export interface paths {
         put?: never;
         /** Finish Upload */
         post: operations["finish_upload_uploads__upload_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/uploads/{upload_id}/file-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get File Url
+         * @description A signed URL for the Upload's original file, valid for 5 minutes. Logged as
+         *     ``file.view``.
+         */
+        get: operations["get_file_url_uploads__upload_id__file_url_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -702,6 +745,18 @@ export interface components {
             /** Relationship */
             relationship?: string | null;
         };
+        /** FileUrlOut */
+        FileUrlOut: {
+            /** Expires In */
+            expires_in: number;
+            /**
+             * Mime Type
+             * @enum {string}
+             */
+            mime_type: "application/pdf" | "image/jpeg" | "image/png";
+            /** Url */
+            url: string;
+        };
         /** GrantedPatientOut */
         GrantedPatientOut: {
             /**
@@ -739,6 +794,29 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** MedicationFindingOut */
+        MedicationFindingOut: {
+            /** Dose */
+            dose: string | null;
+            /** Duration */
+            duration: string | null;
+            /** Frequency */
+            frequency: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Instructions */
+            instructions: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "medication";
+            /** Name As Printed */
+            name_as_printed: string;
         };
         /** PatientGrantOut */
         PatientGrantOut: {
@@ -870,6 +948,35 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ReportOut */
+        ReportOut: {
+            /** Findings */
+            findings: (components["schemas"]["TestFindingOut"] | components["schemas"]["MedicationFindingOut"])[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pages */
+            pages: number[];
+            /** Report Date */
+            report_date: string | null;
+            /**
+             * Report Type
+             * @enum {string}
+             */
+            report_type: "lab_report" | "prescription" | "discharge_summary" | "imaging_report" | "other";
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+            /**
+             * Upload Mime Type
+             * @enum {string}
+             */
+            upload_mime_type: "application/pdf" | "image/jpeg" | "image/png";
+        };
         /** SignedUploadOut */
         SignedUploadOut: {
             /** Bucket */
@@ -893,6 +1000,33 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** TestFindingOut */
+        TestFindingOut: {
+            /** Abnormal */
+            abnormal: boolean;
+            /** Abnormal Vs Range */
+            abnormal_vs_range: boolean | null;
+            /** Flagged On Report */
+            flagged_on_report: boolean | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "test";
+            /** Range As Printed */
+            range_as_printed: string | null;
+            /** Test As Printed */
+            test_as_printed: string;
+            /** Unit */
+            unit: string | null;
+            /** Value As Printed */
+            value_as_printed: string;
+        };
         /** TextAnswer */
         TextAnswer: {
             /** State */
@@ -904,6 +1038,11 @@ export interface components {
              * @default true
              */
             visible: boolean;
+        };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Reports */
+            reports: components["schemas"]["ReportOut"][];
         };
         /** UploadOut */
         UploadOut: {
@@ -1569,6 +1708,26 @@ export interface operations {
             };
         };
     };
+    get_timeline_timeline_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineOut"];
+                };
+            };
+        };
+    };
     get_uploads_uploads_get: {
         parameters: {
             query?: never;
@@ -1703,6 +1862,44 @@ export interface operations {
             };
             /** @description The file is not in Storage yet */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_file_url_uploads__upload_id__file_url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileUrlOut"];
+                };
+            };
+            /** @description No such Upload, or its file never arrived */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
