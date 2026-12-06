@@ -375,6 +375,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/share/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Shared
+         * @description The Patient's record, read-only, for anyone holding the link.
+         */
+        get: operations["read_shared_public_share__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Links
+         * @description The Patient's links that still work, newest first. Not consent-gated, like
+         *     ``GET /grants``: a Patient can always see and withdraw access they gave.
+         */
+        get: operations["list_links_share_links_get"];
+        put?: never;
+        /**
+         * Create Link
+         * @description A new Share link to the Patient's whole record. Logged as ``share_link.create``.
+         */
+        post: operations["create_link_share_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share-links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Link
+         * @description Stop the link working at once. Logged as ``share_link.revoke``.
+         */
+        delete: operations["revoke_link_share_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/timeline": {
         parameters: {
             query?: never;
@@ -672,6 +737,26 @@ export interface components {
              * @default true
              */
             visible: boolean;
+        };
+        /** CreatedShareLinkOut */
+        CreatedShareLinkOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Token */
+            token: string;
         };
         /** CreatedUpload */
         CreatedUpload: {
@@ -1068,6 +1153,58 @@ export interface components {
              * @enum {string}
              */
             upload_mime_type: "application/pdf" | "image/jpeg" | "image/png";
+        };
+        /** ShareLinkCreate */
+        ShareLinkCreate: {
+            /**
+             * Duration
+             * @default 24h
+             * @enum {string}
+             */
+            duration: "1h" | "24h" | "7d";
+        };
+        /** ShareLinkOut */
+        ShareLinkOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * SharedPatient
+         * @description Whose record it is: no date of birth, Medical ID or user ID.
+         */
+        SharedPatient: {
+            /** Age */
+            age: number;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Sex
+             * @enum {string}
+             */
+            sex: "female" | "male" | "other";
+        };
+        /** SharedRecordOut */
+        SharedRecordOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            patient: components["schemas"]["SharedPatient"];
+            timeline: components["schemas"]["TimelineOut"];
         };
         /** SignedUploadOut */
         SignedUploadOut: {
@@ -1931,6 +2068,133 @@ export interface operations {
                 };
             };
             /** @description No active card has this QR token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_shared_public_share__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedRecordOut"];
+                };
+            };
+            /** @description No working Share link has this token */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_share_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLinkOut"][];
+                };
+            };
+        };
+    };
+    create_link_share_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedShareLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_link_share_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No working link with this id */
             404: {
                 headers: {
                     [name: string]: unknown;
