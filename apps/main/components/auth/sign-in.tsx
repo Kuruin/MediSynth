@@ -1,9 +1,12 @@
 "use client";
 
-import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { fetchMe, type ApiClient } from "@/lib/api/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { useAuthSession, useMe } from "@/components/auth/account";
+import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
+import type { ApiClient } from "@/lib/api/client";
 
 /** The parts of Supabase Auth the sign-in screen uses (login only, ADR 0003). */
 export type EmailAuth = Pick<
@@ -13,16 +16,11 @@ export type EmailAuth = Pick<
 
 /**
  * Sign in by email (ADR 0007): one-time code or magic link, no password.
- * Once signed in, shows who the API says the user is (`GET /me`).
+ * Once signed in, sends the user on by `GET /me`: to onboarding until they
+ * have a role, then a Patient to their Medical ID.
  */
 export function SignIn({ auth, api }: { auth: EmailAuth; api: ApiClient }) {
-  // undefined until supabase-js reports the stored session (if any).
-  const [session, setSession] = useState<Session | null | undefined>();
-
-  useEffect(() => {
-    const { data } = auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => data.subscription.unsubscribe();
-  }, [auth]);
+  const session = useAuthSession(auth);
 
   if (session === undefined) {
     return <Card title="Sign in">Loading…</Card>;
@@ -147,10 +145,15 @@ function SignedIn({
   userId: string;
 }) {
   const queryClient = useQueryClient();
-  const me = useQuery({
-    queryKey: ["me", userId],
-    queryFn: () => fetchMe(api),
-  });
+  const router = useRouter();
+  const me = useMe(api, userId);
+
+  // Where a signed-in user belongs: onboarding until they have a role.
+  useEffect(() => {
+    if (!me.data) return;
+    if (!me.data.onboarded) router.replace("/onboarding");
+    else if (me.data.role === "patient") router.replace("/medical-id");
+  }, [me.data, router]);
 
   async function signOut() {
     await auth.signOut();
@@ -172,66 +175,5 @@ function SignedIn({
         </Button>
       </div>
     </Card>
-  );
-}
-
-const inputClass =
-  "min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 text-base text-ink outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/20";
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 sm:p-8">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight text-ink">
-        {title}
-      </h1>
-      {children}
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-      {label}
-      {children}
-    </label>
-  );
-}
-
-function ErrorText({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-sm text-accent-strong">
-      {error}
-    </p>
-  );
-}
-
-function Button({
-  children,
-  variant = "primary",
-  type = "submit",
-  disabled,
-  onClick,
-}: {
-  children: ReactNode;
-  variant?: "primary" | "secondary";
-  type?: "submit" | "button";
-  disabled?: boolean;
-  onClick?: () => void;
-}) {
-  const look =
-    variant === "primary"
-      ? "bg-ink text-white hover:bg-ink/90"
-      : "border border-line-strong bg-surface text-ink hover:bg-surface-soft";
-  return (
-    <button
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      className={`min-h-12 w-full rounded-full px-6 text-base font-semibold transition-colors disabled:opacity-60 ${look}`}
-    >
-      {children}
-    </button>
   );
 }
