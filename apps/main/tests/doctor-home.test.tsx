@@ -34,7 +34,7 @@ describe("Doctor home", () => {
     renderWithQuery(<DoctorHome auth={storedSessionAuth(true)} api={api} />);
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
     expect(screen.queryByText(/registration not verified/i)).toBeNull();
   });

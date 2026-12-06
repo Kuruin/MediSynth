@@ -42,6 +42,7 @@ from medisynth.db.session import Database
 from medisynth.domain.access_log import RequestOrigin
 from medisynth.domain.auth import UserClaims
 from medisynth.domain.people import Role
+from medisynth.storage import Storage
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -68,6 +69,26 @@ async def current_user(
 CurrentUser = Annotated[UserClaims, Depends(current_user)]
 
 
+async def _access_token(
+    _: CurrentUser,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> str:
+    if credentials is None:  # CurrentUser already refuses this; kept for the type checker
+        raise _unauthorized()
+    return credentials.credentials
+
+
+AccessToken = Annotated[str, Depends(_access_token)]
+"""The verified bearer token itself, for calling Supabase (Storage) as the user."""
+
+
+def _storage(request: Request) -> Storage:
+    return request.app.state.storage
+
+
+StorageClient = Annotated[Storage, Depends(_storage)]
+
+
 async def _user_session(request: Request, user: CurrentUser) -> AsyncIterator[AsyncSession]:
     db: Database = request.app.state.db
     async with db.as_user(user) as session:
@@ -81,6 +102,15 @@ async def _anon_session(request: Request) -> AsyncIterator[AsyncSession]:
 
 
 UserSession = Annotated[AsyncSession, Depends(_user_session)]
+
+
+def _database(request: Request) -> Database:
+    return request.app.state.db
+
+
+AppDatabase = Annotated[Database, Depends(_database)]
+"""For an endpoint that must commit before it returns (e.g. before asking Storage, which
+checks its policies in its own connection): ``async with db.as_user(user) as session``."""
 AnonSession = Annotated[AsyncSession, Depends(_anon_session)]
 
 

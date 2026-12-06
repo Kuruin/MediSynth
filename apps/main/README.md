@@ -17,7 +17,8 @@ Mailpit (http://127.0.0.1:54324). Config is in `lib/config.ts`; override it with
 ## Account screens
 
 `GET /me` decides where a signed-in user goes: `/sign-in` → `/onboarding` until they have a
-role (chosen once), then a Patient → `/medical-id` (their Medical ID and a QR code that holds
+role (chosen once), then a Patient → `/home` (Upload a report, their Uploads and statuses; links
+to `/medical-id`, their Medical ID and a QR code that holds
 just the ID) and a Doctor → `/doctor` (their registration, shown as not verified). `homeFor(me)`
 in `components/auth/account.ts` picks the destination; every Patient screen sends anyone who is
 not a Patient there, and Doctor screens do the same for non-Doctors. Each screen reads the

@@ -88,7 +88,10 @@ export function AccessRequestsScreen({
           ))}
         </ul>
       )}
-      <p className="mt-6 text-sm">
+      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <Link href="/home" className="font-medium text-ink underline">
+          Home
+        </Link>
         <Link href="/medical-id" className="font-medium text-ink underline">
           Your Medical ID
         </Link>

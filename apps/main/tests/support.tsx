@@ -12,6 +12,7 @@ import {
   type Me,
   type PendingAccessRequest,
   type ProcessingConsent,
+  type Upload,
 } from "@/lib/api/client";
 
 export const USER_ID = "6f1c2a7e-4d1b-4c55-9a8e-0b3a2f9d1e77";
@@ -126,24 +127,46 @@ export type AccessOptions = {
   requestProblem?: { status: number; type: string };
 };
 
+export function upload(overrides: Partial<Upload> = {}): Upload {
+  return {
+    id: crypto.randomUUID(),
+    status: "queued",
+    mime_type: "application/pdf",
+    size_bytes: 1024,
+    error: null,
+    created_at: "2026-12-06T10:00:00+05:30",
+    processed_at: null,
+    ...overrides,
+  };
+}
+
+type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
+
 /**
  * The MediSynth API as the browser sees it: `GET /me`, `POST /onboarding`,
- * `GET /consents/current`, `POST /consents`, `GET /access-log` and the Access
- * request endpoints, answering only requests that carry the visitor's token.
+ * `GET /consents/current`, `POST /consents`, `GET /access-log`, `/uploads`
+ * and the Access request endpoints, answering only requests that carry the
+ * visitor's token.
  *
  * `accessLog` holds the pages `GET /access-log` serves: the first without a
- * cursor, then page `n` for the cursor `"page-n"`. `calls` records each
- * Access request call (method, path, body).
+ * cursor, then page `n` for the cursor `"page-n"`. `uploads` are the
+ * Patient's existing Uploads, newest first; `duplicates` are SHA-256s
+ * already uploaded. `access` sets the Access request answers; `calls`
+ * records each Access request call (method, path, body).
  */
 export function fakeApi(
   initial: Me,
   {
     consent: initialConsent = "accepted",
     accessLog = [],
+    uploads: initialUploads = [],
+    duplicates = [],
     access = {},
   }: {
     consent?: ConsentState;
     accessLog?: AccessLogItem[][];
+    uploads?: Upload[];
+    duplicates?: string[];
     access?: AccessOptions;
   } = {},
 ) {
@@ -153,6 +176,58 @@ export function fakeApi(
   const onboardings: unknown[] = [];
   const consents: unknown[] = [];
   const calls: { method: string; path: string; body: unknown }[] = [];
+  const uploads = [...initialUploads];
+  const uploadRequests: UploadRequest[] = [];
+  const completed: string[] = [];
+  const uploadRoutes = async (request: Request, pathname: string) => {
+    if (request.method === "GET" && pathname === "/uploads")
+      return Response.json(uploads);
+    if (request.method === "POST" && pathname === "/uploads") {
+      const body = (await request.json()) as UploadRequest;
+      uploadRequests.push(body);
+      if (duplicates.includes(body.sha256))
+        return Response.json(
+          {
+            type: "https://medisynth.app/problems/duplicate-upload",
+            title: "Conflict",
+            status: 409,
+            detail: "Already uploaded",
+          },
+          {
+            status: 409,
+            headers: { "content-type": "application/problem+json" },
+          },
+        );
+      const created = upload({
+        status: "awaiting_file",
+        mime_type: body.mime_type as Upload["mime_type"],
+        size_bytes: body.size_bytes,
+      });
+      uploads.unshift(created);
+      const path = `${USER_ID}/${created.id}`;
+      return Response.json(
+        {
+          upload: created,
+          signed_upload: {
+            bucket: "uploads",
+            path,
+            token: `signed-${created.id}`,
+            signed_url: `http://storage.test/${path}?token=signed`,
+          },
+        },
+        { status: 201 },
+      );
+    }
+    const complete = pathname.match(/^\/uploads\/([^/]+)\/complete$/);
+    if (request.method === "POST" && complete) {
+      const found = uploads.find((u) => u.id === complete[1]);
+      if (!found) return new Response(null, { status: 404 });
+      completed.push(found.id);
+      found.status = "queued";
+      return Response.json(found);
+    }
+    return null;
+  };
   const fetch = async (request: Request) => {
     if (request.headers.get("authorization") !== `Bearer ${TOKEN}`) {
       return new Response(null, { status: 401 });
@@ -241,6 +316,10 @@ export function fakeApi(
       };
       return Response.json(consent, { status: 201 });
     }
+    if (pathname.startsWith("/uploads")) {
+      const answered = await uploadRoutes(request, pathname);
+      if (answered) return answered;
+    }
     return new Response(null, { status: 404 });
   };
   const api = createApiClient({
@@ -248,7 +327,15 @@ export function fakeApi(
     fetch,
     getAccessToken: async () => TOKEN,
   });
-  return { api, onboardings, consents, calls };
+  return {
+    api,
+    onboardings,
+    consents,
+    uploads,
+    uploadRequests,
+    completed,
+    calls,
+  };
 }
 
 export function renderWithQuery(ui: ReactNode) {

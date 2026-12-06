@@ -131,7 +131,7 @@ describe("Request access (Doctor)", () => {
     );
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
   });
 });
@@ -166,7 +166,7 @@ describe("My Patients (Doctor)", () => {
     );
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
   });
 });
