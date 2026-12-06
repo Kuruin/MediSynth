@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/create-next-app).
+# MediSynth web app (`main`)
 
-## Getting Started
-
-First, run the development server:
+Next.js app. Run from the repo root:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev -w main          # http://localhost:3000 (use localhost, not 127.0.0.1, in dev)
+npm run lint -w main
+npm run check-types -w main
+npm test -w main
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+On Windows PowerShell, `npm` and `npx` are blocked by the default script policy: run
+`npm.cmd` and `npx.cmd` instead (same arguments).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sign-in (`/sign-in`) needs the local Supabase stack (`npx supabase start`) and the API
+(`cd apps/api && uv run uvicorn medisynth.api:app`). The sign-in emails land in the stack's
+Mailpit (http://127.0.0.1:54324). Config is in `lib/config.ts`; override it with
+`.env.local` (see `.env.example`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load Inter, a custom Google Font.
+## Account screens
 
-## Learn More
+`GET /me` decides where a signed-in user goes: `/sign-in` → `/onboarding` until they have a
+role (chosen once), then a Patient → `/home` (Upload a report, their Uploads and statuses; links
+to `/medical-id`, their Medical ID and a QR code that holds
+just the ID) and a Doctor → `/doctor` (their registration, shown as not verified). `homeFor(me)`
+in `components/auth/account.ts` picks the destination; every Patient screen sends anyone who is
+not a Patient there, and Doctor screens do the same for non-Doctors. Each screen reads the
+session with `useAuthSession` and `/me` with `useMe` and redirects with `router.replace`. Shared form pieces are in
+`components/form.tsx`; component tests fake Auth and the API with `tests/support.tsx`.
 
-To learn more about Next.js, take a look at the following resources:
+## Calling the API
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Patient data goes from the browser straight to the API, never through Next.js server code,
+middleware or route handlers ([ADR 0003](../../docs/adr/0003-all-patient-data-through-the-api.md);
+`tests/api-boundary.test.ts` enforces it).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Screens that show API data are client components (`"use client"`) that use TanStack Query
+  with the typed client from `lib/api/client.ts` (`api` in `lib/supabase.ts` adds the signed-in
+  user's token). Example: `components/auth/sign-in.tsx`.
+- Supabase in the browser is for login (and, later, signed-URL uploads) only.
+- `lib/api/schema.ts` and `openapi.json` are generated from the API: after changing an
+  endpoint, run `scripts/api-types.sh` from the repo root and commit the result. CI fails when
+  they drift.

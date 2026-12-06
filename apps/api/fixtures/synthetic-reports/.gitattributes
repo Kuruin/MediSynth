@@ -1,0 +1,4 @@
+# FixtureExtractor matches samples by SHA-256: never let git convert their line endings.
+*.pdf binary
+*.jpg binary
+*.png binary

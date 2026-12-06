@@ -1,0 +1,4057 @@
+{
+  "components": {
+    "schemas": {
+      "AccessGrantOut": {
+        "properties": {
+          "doctor_id": {
+            "format": "uuid",
+            "title": "Doctor Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "granted_at": {
+            "format": "date-time",
+            "title": "Granted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doctor_id",
+          "granted_at",
+          "expires_at"
+        ],
+        "title": "AccessGrantOut",
+        "type": "object"
+      },
+      "AccessLogActor": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "enum": [
+              "patient",
+              "doctor",
+              "share_link",
+              "emergency_public",
+              "system"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "name"
+        ],
+        "title": "AccessLogActor",
+        "type": "object"
+      },
+      "AccessLogItem": {
+        "properties": {
+          "action": {
+            "enum": [
+              "upload.create",
+              "upload.delete",
+              "file.view",
+              "record.view",
+              "finding.correct",
+              "finding.delete",
+              "request.create",
+              "request.approve",
+              "request.decline",
+              "invite.create",
+              "invite.accept",
+              "grant.revoke",
+              "share_link.create",
+              "share_link.open",
+              "share_link.revoke",
+              "emergency_card.update",
+              "emergency_card.view",
+              "emergency_card.regenerate",
+              "consent.accept",
+              "account.delete"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "$ref": "#/components/schemas/AccessLogActor"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "processing_consent",
+                  "upload",
+                  "report",
+                  "finding",
+                  "record",
+                  "access_request",
+                  "doctor_invite",
+                  "access_grant",
+                  "share_link",
+                  "emergency_card",
+                  "account"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Type"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "target_type",
+          "target_id"
+        ],
+        "title": "AccessLogItem",
+        "type": "object"
+      },
+      "AccessLogPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AccessLogItem"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "entries",
+          "next_cursor"
+        ],
+        "title": "AccessLogPage",
+        "type": "object"
+      },
+      "AccessRequestCreate": {
+        "properties": {
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "medical_id"
+        ],
+        "title": "AccessRequestCreate",
+        "type": "object"
+      },
+      "AccessRequestOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "AccessRequestOut",
+        "type": "object"
+      },
+      "AllergiesAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Allergy"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "AllergiesAnswer",
+        "type": "object"
+      },
+      "Allergy": {
+        "additionalProperties": false,
+        "properties": {
+          "reaction": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reaction",
+            "type": "string"
+          },
+          "substance": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Substance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "substance",
+          "reaction"
+        ],
+        "title": "Allergy",
+        "type": "object"
+      },
+      "Approval": {
+        "properties": {
+          "duration": {
+            "default": "30d",
+            "enum": [
+              "7d",
+              "30d",
+              "6mo",
+              "1y"
+            ],
+            "title": "Duration",
+            "type": "string"
+          }
+        },
+        "title": "Approval",
+        "type": "object"
+      },
+      "BloodGroupAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "enum": [
+                  "A+",
+                  "A-",
+                  "B+",
+                  "B-",
+                  "AB+",
+                  "AB-",
+                  "O+",
+                  "O-"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "BloodGroupAnswer",
+        "type": "object"
+      },
+      "CardIdentity": {
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "title": "Sex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "age",
+          "sex"
+        ],
+        "title": "CardIdentity",
+        "type": "object"
+      },
+      "ConditionsAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriticalConditions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "ConditionsAnswer",
+        "type": "object"
+      },
+      "ConsentAcceptance": {
+        "properties": {
+          "terms_version": {
+            "title": "Terms Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "terms_version"
+        ],
+        "title": "ConsentAcceptance",
+        "type": "object"
+      },
+      "ContactsAnswer": {
+        "additionalProperties": false,
+        "description": "Answered only with contacts: at least one is required to activate.",
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EmergencyContact"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "ContactsAnswer",
+        "type": "object"
+      },
+      "CorrectionOut": {
+        "description": "The latest Correction of one field, by the Patient: show the corrected value, a\n\"corrected by patient\" mark and the original value.",
+        "properties": {
+          "corrected_at": {
+            "format": "date-time",
+            "title": "Corrected At",
+            "type": "string"
+          },
+          "corrected_value": {
+            "title": "Corrected Value",
+            "type": "string"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "enum": [
+                  "test_as_printed",
+                  "value_as_printed",
+                  "unit",
+                  "range_as_printed"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "name_as_printed",
+                  "dose",
+                  "frequency",
+                  "duration",
+                  "instructions"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Field"
+          },
+          "original_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Value"
+          }
+        },
+        "required": [
+          "field",
+          "original_value",
+          "corrected_value",
+          "corrected_at"
+        ],
+        "title": "CorrectionOut",
+        "type": "object"
+      },
+      "CreatedShareLinkOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "expires_at",
+          "token"
+        ],
+        "title": "CreatedShareLinkOut",
+        "type": "object"
+      },
+      "CreatedUpload": {
+        "properties": {
+          "signed_upload": {
+            "$ref": "#/components/schemas/SignedUploadOut"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadOut"
+          }
+        },
+        "required": [
+          "upload",
+          "signed_upload"
+        ],
+        "title": "CreatedUpload",
+        "type": "object"
+      },
+      "CriticalConditions": {
+        "additionalProperties": false,
+        "properties": {
+          "conditions": {
+            "items": {
+              "enum": [
+                "diabetes",
+                "epilepsy",
+                "heart_disease",
+                "asthma_copd",
+                "kidney_disease",
+                "bleeding_disorder",
+                "pregnancy"
+              ],
+              "type": "string"
+            },
+            "maxItems": 7,
+            "title": "Conditions",
+            "type": "array"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
+          }
+        },
+        "title": "CriticalConditions",
+        "type": "object"
+      },
+      "DoctorOnboarding": {
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "registration_council": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Registration Council",
+            "type": "string"
+          },
+          "registration_number": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Registration Number",
+            "type": "string"
+          },
+          "role": {
+            "const": "doctor",
+            "title": "Role",
+            "type": "string"
+          },
+          "specialization": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Specialization",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "full_name",
+          "specialization",
+          "registration_number",
+          "registration_council"
+        ],
+        "title": "DoctorOnboarding",
+        "type": "object"
+      },
+      "DoctorProfile": {
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "registration_council": {
+            "title": "Registration Council",
+            "type": "string"
+          },
+          "registration_number": {
+            "title": "Registration Number",
+            "type": "string"
+          },
+          "registration_verified": {
+            "title": "Registration Verified",
+            "type": "boolean"
+          },
+          "specialization": {
+            "title": "Specialization",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "specialization",
+          "registration_number",
+          "registration_council",
+          "registration_verified"
+        ],
+        "title": "DoctorProfile",
+        "type": "object"
+      },
+      "DoctorRequestOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at",
+          "medical_id",
+          "decided_at"
+        ],
+        "title": "DoctorRequestOut",
+        "type": "object"
+      },
+      "DoctorTimelineOut": {
+        "properties": {
+          "patient": {
+            "$ref": "#/components/schemas/GrantedPatientOut"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports",
+          "patient"
+        ],
+        "title": "DoctorTimelineOut",
+        "type": "object"
+      },
+      "EmergencyCardFields": {
+        "additionalProperties": false,
+        "description": "Everything the Patient types on their card, in display order.",
+        "properties": {
+          "allergies": {
+            "$ref": "#/components/schemas/AllergiesAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "blood_group": {
+            "$ref": "#/components/schemas/BloodGroupAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "blood_thinners": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "critical_conditions": {
+            "$ref": "#/components/schemas/ConditionsAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "emergency_contacts": {
+            "$ref": "#/components/schemas/ContactsAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "implanted_devices": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "languages": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "medications": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "default": {
+              "visible": true
+            }
+          },
+          "photo_visible": {
+            "default": false,
+            "title": "Photo Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "EmergencyCardFields",
+        "type": "object"
+      },
+      "EmergencyCardView": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "fields": {
+            "$ref": "#/components/schemas/EmergencyCardFields"
+          },
+          "has_photo": {
+            "title": "Has Photo",
+            "type": "boolean"
+          },
+          "has_qr": {
+            "title": "Has Qr",
+            "type": "boolean"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/CardIdentity"
+          },
+          "missing": {
+            "items": {
+              "enum": [
+                "allergies",
+                "blood_thinners",
+                "critical_conditions",
+                "medications",
+                "implanted_devices",
+                "blood_group",
+                "emergency_contacts",
+                "languages"
+              ],
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "qr_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Token"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "active",
+          "updated_at",
+          "identity",
+          "has_photo",
+          "photo_url",
+          "fields",
+          "missing",
+          "has_qr",
+          "qr_token"
+        ],
+        "title": "EmergencyCardView",
+        "type": "object"
+      },
+      "EmergencyContact": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "pattern": "^\\+?[0-9][0-9 ()-]{5,19}$",
+            "title": "Phone",
+            "type": "string"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relationship"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ],
+        "title": "EmergencyContact",
+        "type": "object"
+      },
+      "FileUrlOut": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "mime_type": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "mime_type",
+          "expires_in"
+        ],
+        "title": "FileUrlOut",
+        "type": "object"
+      },
+      "FindingCorrection": {
+        "additionalProperties": false,
+        "description": "The fields to correct and their right values. Give only the fields that are wrong; a\ntest result takes the test fields, a medication the medication fields.",
+        "properties": {
+          "dose": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "name_as_printed": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name As Printed"
+          },
+          "range_as_printed": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range As Printed"
+          },
+          "test_as_printed": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test As Printed"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value_as_printed": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value As Printed"
+          }
+        },
+        "title": "FindingCorrection",
+        "type": "object"
+      },
+      "GrantedPatientOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "medical_id",
+          "full_name",
+          "expires_at"
+        ],
+        "title": "GrantedPatientOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InviteCreate": {
+        "properties": {
+          "duration": {
+            "default": "30d",
+            "enum": [
+              "7d",
+              "30d",
+              "6mo",
+              "1y"
+            ],
+            "title": "Duration",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "InviteCreate",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration": {
+            "enum": [
+              "7d",
+              "30d",
+              "6mo",
+              "1y"
+            ],
+            "title": "Duration",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "duration",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "doctor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctorProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "onboarded": {
+            "title": "Onboarded",
+            "type": "boolean"
+          },
+          "patient": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PatientProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "patient",
+                  "doctor"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "role",
+          "onboarded",
+          "patient",
+          "doctor"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "MedicationFindingOut": {
+        "properties": {
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionOut"
+            },
+            "title": "Corrections",
+            "type": "array"
+          },
+          "dose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose"
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "kind": {
+            "const": "medication",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name_as_printed": {
+            "title": "Name As Printed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name_as_printed",
+          "dose",
+          "frequency",
+          "duration",
+          "instructions",
+          "corrections"
+        ],
+        "title": "MedicationFindingOut",
+        "type": "object"
+      },
+      "PatientGrantOut": {
+        "properties": {
+          "doctor": {
+            "$ref": "#/components/schemas/DoctorProfile"
+          },
+          "doctor_id": {
+            "format": "uuid",
+            "title": "Doctor Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "granted_at": {
+            "format": "date-time",
+            "title": "Granted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "request",
+              "invite"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "doctor_id",
+          "granted_at",
+          "expires_at",
+          "doctor",
+          "source"
+        ],
+        "title": "PatientGrantOut",
+        "type": "object"
+      },
+      "PatientOnboarding": {
+        "properties": {
+          "date_of_birth": {
+            "format": "date",
+            "title": "Date Of Birth",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "preferred_language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
+          "role": {
+            "const": "patient",
+            "title": "Role",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "title": "Sex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "full_name",
+          "date_of_birth",
+          "sex",
+          "preferred_language"
+        ],
+        "title": "PatientOnboarding",
+        "type": "object"
+      },
+      "PatientProfile": {
+        "properties": {
+          "date_of_birth": {
+            "format": "date",
+            "title": "Date Of Birth",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "medical_id": {
+            "title": "Medical Id",
+            "type": "string"
+          },
+          "preferred_language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "title": "Sex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "medical_id",
+          "full_name",
+          "date_of_birth",
+          "sex",
+          "preferred_language"
+        ],
+        "title": "PatientProfile",
+        "type": "object"
+      },
+      "PendingAccessRequest": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "doctor": {
+            "$ref": "#/components/schemas/DoctorProfile"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "declined",
+              "expired",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at",
+          "doctor"
+        ],
+        "title": "PendingAccessRequest",
+        "type": "object"
+      },
+      "PhotoUpload": {
+        "properties": {
+          "upload_url": {
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_url"
+        ],
+        "title": "PhotoUpload",
+        "type": "object"
+      },
+      "ProcessingConsent": {
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "previously_accepted_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previously Accepted Version"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/Terms"
+          }
+        },
+        "required": [
+          "terms",
+          "accepted_at",
+          "previously_accepted_version"
+        ],
+        "title": "ProcessingConsent",
+        "type": "object"
+      },
+      "PublicEmergencyCard": {
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/EmergencyCardFields"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/CardIdentity"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "preferred_language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identity",
+          "preferred_language",
+          "fields",
+          "updated_at",
+          "photo_url"
+        ],
+        "title": "PublicEmergencyCard",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "findings": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "medication": "#/components/schemas/MedicationFindingOut",
+                  "test": "#/components/schemas/TestFindingOut"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TestFindingOut"
+                },
+                {
+                  "$ref": "#/components/schemas/MedicationFindingOut"
+                }
+              ]
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "report_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Date"
+          },
+          "report_type": {
+            "enum": [
+              "lab_report",
+              "prescription",
+              "discharge_summary",
+              "imaging_report",
+              "other"
+            ],
+            "title": "Report Type",
+            "type": "string"
+          },
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          },
+          "upload_mime_type": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Upload Mime Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "upload_id",
+          "upload_mime_type",
+          "report_type",
+          "report_date",
+          "pages",
+          "findings"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "Settings": {
+        "properties": {
+          "preferred_language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preferred_language"
+        ],
+        "title": "Settings",
+        "type": "object"
+      },
+      "ShareLinkCreate": {
+        "properties": {
+          "duration": {
+            "default": "24h",
+            "enum": [
+              "1h",
+              "24h",
+              "7d"
+            ],
+            "title": "Duration",
+            "type": "string"
+          }
+        },
+        "title": "ShareLinkCreate",
+        "type": "object"
+      },
+      "ShareLinkOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ShareLinkOut",
+        "type": "object"
+      },
+      "SharedPatient": {
+        "description": "Whose record it is: no date of birth, Medical ID or user ID.",
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "sex": {
+            "enum": [
+              "female",
+              "male",
+              "other"
+            ],
+            "title": "Sex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "age",
+          "sex"
+        ],
+        "title": "SharedPatient",
+        "type": "object"
+      },
+      "SharedRecordOut": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "patient": {
+            "$ref": "#/components/schemas/SharedPatient"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/TimelineOut"
+          }
+        },
+        "required": [
+          "patient",
+          "expires_at",
+          "timeline"
+        ],
+        "title": "SharedRecordOut",
+        "type": "object"
+      },
+      "SignedUploadOut": {
+        "properties": {
+          "bucket": {
+            "title": "Bucket",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "signed_url": {
+            "title": "Signed Url",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bucket",
+          "path",
+          "token",
+          "signed_url"
+        ],
+        "title": "SignedUploadOut",
+        "type": "object"
+      },
+      "Terms": {
+        "properties": {
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "text_url": {
+            "title": "Text Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "published_at",
+          "text_url"
+        ],
+        "title": "Terms",
+        "type": "object"
+      },
+      "TestFindingOut": {
+        "properties": {
+          "abnormal": {
+            "title": "Abnormal",
+            "type": "boolean"
+          },
+          "abnormal_vs_range": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abnormal Vs Range"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionOut"
+            },
+            "title": "Corrections",
+            "type": "array"
+          },
+          "flagged_on_report": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flagged On Report"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "test",
+            "title": "Kind",
+            "type": "string"
+          },
+          "range_as_printed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range As Printed"
+          },
+          "test_as_printed": {
+            "title": "Test As Printed",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value_as_printed": {
+            "title": "Value As Printed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "test_as_printed",
+          "value_as_printed",
+          "unit",
+          "range_as_printed",
+          "flagged_on_report",
+          "abnormal_vs_range",
+          "abnormal",
+          "corrections"
+        ],
+        "title": "TestFindingOut",
+        "type": "object"
+      },
+      "TextAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "value",
+                  "none_known",
+                  "prefer_not_to_say"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          }
+        },
+        "title": "TextAnswer",
+        "type": "object"
+      },
+      "TimelineOut": {
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "title": "TimelineOut",
+        "type": "object"
+      },
+      "UploadOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mime_type": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Processed At"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "awaiting_file",
+              "queued",
+              "processing",
+              "processed",
+              "failed",
+              "deleting"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "mime_type",
+          "size_bytes",
+          "error",
+          "created_at",
+          "processed_at"
+        ],
+        "title": "UploadOut",
+        "type": "object"
+      },
+      "UploadRequest": {
+        "properties": {
+          "mime_type": {
+            "enum": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "title": "Mime Type",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-fA-F]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "maximum": 20971520.0,
+            "minimum": 1.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "size_bytes",
+          "mime_type"
+        ],
+        "title": "UploadRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "MediSynth API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/access-log": {
+      "get": {
+        "description": "The Patient's own Access log, newest first. Follow ``next_cursor`` for older entries.",
+        "operationId": "get_access_log_access_log_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessLogPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "The cursor is not valid"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Access Log",
+        "tags": [
+          "access log"
+        ]
+      }
+    },
+    "/access-requests": {
+      "get": {
+        "description": "The Patient's pending Access requests, newest first.",
+        "operationId": "list_access_requests_access_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PendingAccessRequest"
+                  },
+                  "title": "Response List Access Requests Access Requests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Access Requests",
+        "tags": [
+          "access"
+        ]
+      },
+      "post": {
+        "operationId": "create_access_request_access_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No Patient has this Medical ID"
+          },
+          "409": {
+            "description": "Already pending, already granted, or declined in the last 24 hours"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Access Request",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/access-requests/{request_id}/approve": {
+      "post": {
+        "operationId": "approve_access_request_access_requests__request_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Approval"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessGrantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No pending request with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve Access Request",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/access-requests/{request_id}/decline": {
+      "post": {
+        "operationId": "decline_access_request_access_requests__request_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No pending request with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decline Access Request",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/consents": {
+      "post": {
+        "operationId": "accept_current_terms_consents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentAcceptance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already accepted: nothing new recorded"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingConsent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The terms version changed: show the current one and ask again"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Current Terms",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/consents/current": {
+      "get": {
+        "operationId": "get_current_consent_consents_current_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingConsent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Current Consent",
+        "tags": [
+          "consent"
+        ]
+      }
+    },
+    "/doctor/patients": {
+      "get": {
+        "operationId": "list_my_patients_doctor_patients_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GrantedPatientOut"
+                  },
+                  "title": "Response List My Patients Doctor Patients Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List My Patients",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/doctor/patients/{patient_id}/timeline": {
+      "get": {
+        "description": "The granted Patient's Timeline, exactly as the Patient sees it. Logged as\n``record.view``.",
+        "operationId": "get_patient_timeline_doctor_patients__patient_id__timeline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorTimelineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "No active Access grant from this Patient"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Patient Timeline",
+        "tags": [
+          "record"
+        ]
+      }
+    },
+    "/doctor/patients/{patient_id}/uploads/{upload_id}/file-url": {
+      "get": {
+        "description": "A signed URL for one of the granted Patient's original files, valid for 5 minutes.\nLogged as ``file.view``.",
+        "operationId": "get_patient_file_url_doctor_patients__patient_id__uploads__upload_id__file_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "No active Access grant from this Patient"
+          },
+          "404": {
+            "description": "No such Upload of this Patient, or its file never arrived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Patient File Url",
+        "tags": [
+          "record"
+        ]
+      }
+    },
+    "/doctor/requests": {
+      "get": {
+        "description": "The Doctor's own Access requests, newest first, with the Medical ID each was made to.\n\nNot Access-logged: it shows nothing of the Patient beyond the Medical ID the Doctor typed.",
+        "operationId": "list_my_requests_doctor_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DoctorRequestOut"
+                  },
+                  "title": "Response List My Requests Doctor Requests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List My Requests",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/emergency-card": {
+      "get": {
+        "operationId": "read_emergency_card_emergency_card_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Emergency Card",
+        "tags": [
+          "emergency-card"
+        ]
+      },
+      "put": {
+        "operationId": "save_emergency_card_emergency_card_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyCardFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Required fields are unanswered (listed in `missing`)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Emergency Card",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
+    "/emergency-card/activate": {
+      "post": {
+        "operationId": "activate_emergency_card_emergency_card_activate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Required fields are unanswered (listed in `missing`)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activate Emergency Card",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
+    "/emergency-card/photo": {
+      "delete": {
+        "operationId": "remove_photo_emergency_card_photo_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Photo",
+        "tags": [
+          "emergency-card"
+        ]
+      },
+      "post": {
+        "description": "A signed URL to upload the card photo to the Patient's own prefix in a private bucket.\n\nLogged as ``emergency_card.update`` when issued.",
+        "operationId": "start_photo_upload_emergency_card_photo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Photo Upload",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
+    "/emergency-card/regenerate": {
+      "post": {
+        "description": "A new QR token (in ``qr_token``); the old QR stops working at once. Logged as\n``emergency_card.regenerate``.",
+        "operationId": "regenerate_emergency_qr_emergency_card_regenerate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The card is not active, so it has no QR"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Regenerate Emergency Qr",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
+    "/findings/{finding_id}": {
+      "delete": {
+        "description": "Delete a Finding: it disappears from the Timeline (and every view of the record). 404\n``finding-not-found`` if it isn't the Patient's or is already deleted. Not consent-gated,\nlike deleting an Upload: a Patient can always remove data.",
+        "operationId": "remove_finding_findings__finding_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Finding",
+        "tags": [
+          "record"
+        ]
+      },
+      "patch": {
+        "description": "Correct a Finding: one Correction per field given. Returns the Finding as the Timeline\nnow shows it. 404 ``finding-not-found`` if it isn't the Patient's or was deleted; 422\n``field-not-correctable`` (with ``fields``) for fields of the other kind of Finding.",
+        "operationId": "patch_finding_findings__finding_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Finding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingCorrection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "medication": "#/components/schemas/MedicationFindingOut",
+                      "test": "#/components/schemas/TestFindingOut"
+                    },
+                    "propertyName": "kind"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/TestFindingOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MedicationFindingOut"
+                    }
+                  ],
+                  "title": "Response Patch Finding Findings  Finding Id  Patch"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Finding",
+        "tags": [
+          "record"
+        ]
+      }
+    },
+    "/grants": {
+      "get": {
+        "description": "The Patient's active Access grants, soonest expiry first.\n\nNot behind the consent gate: a Patient can always see and withdraw access.",
+        "operationId": "list_grants_grants_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PatientGrantOut"
+                  },
+                  "title": "Response List Grants Grants Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Grants",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/grants/{grant_id}": {
+      "delete": {
+        "description": "Revoke an Access grant now: the Doctor loses access on their next request.",
+        "operationId": "revoke_access_grant_grants__grant_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Grant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No active grant with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Access Grant",
+        "tags": [
+          "access"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/invites": {
+      "get": {
+        "description": "The Patient's invites that can still be accepted, newest first. Not consent-gated, like\n``GET /grants``: a Patient can always see and withdraw access they gave.",
+        "operationId": "list_doctor_invites_invites_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InviteOut"
+                  },
+                  "title": "Response List Doctor Invites Invites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Doctor Invites",
+        "tags": [
+          "invites"
+        ]
+      },
+      "post": {
+        "operationId": "create_doctor_invite_invites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "The invite email could not be sent; nothing was saved"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Doctor Invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/invites/{invite_id}": {
+      "delete": {
+        "operationId": "revoke_doctor_invite_invites__invite_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No open invite with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Doctor Invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/invites/{token}/accept": {
+      "post": {
+        "operationId": "accept_doctor_invite_invites__token__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantedPatientOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Sent to another email address"
+          },
+          "404": {
+            "description": "No invite has this token"
+          },
+          "410": {
+            "description": "Revoked, already accepted or expired"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Doctor Invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/me": {
+      "delete": {
+        "description": "Permanently delete the Patient's account. Every Access grant, invite, Share link and\nEmergency card token ends at once; a background job then removes the files and the\nsign-in. Everything is hard-deleted except the Access log. The web app asks first.\n\nNot consent-gated: withdrawing Processing consent means deleting the account. Asking again\nwhile the deletion runs is accepted and changes nothing.",
+        "operationId": "delete_account_me_delete",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not a Patient account"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Account",
+        "tags": [
+          "me"
+        ]
+      },
+      "get": {
+        "operationId": "get_me_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Me",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Change the Patient's settings (their preferred language). Not consent-gated.",
+        "operationId": "change_settings_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not a Patient"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Settings",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/onboarding": {
+      "post": {
+        "operationId": "onboard_onboarding_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "doctor": "#/components/schemas/DoctorOnboarding",
+                    "patient": "#/components/schemas/PatientOnboarding"
+                  },
+                  "propertyName": "role"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/PatientOnboarding"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DoctorOnboarding"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Already onboarded: the role is chosen only once"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Onboard",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/public/emergency/{token}": {
+      "get": {
+        "operationId": "read_public_emergency_card_public_emergency__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEmergencyCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No active card has this QR token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Public Emergency Card",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/share/{token}": {
+      "get": {
+        "description": "The Patient's record, read-only, for anyone holding the link.",
+        "operationId": "read_shared_public_share__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No working Share link has this token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Shared",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/share-links": {
+      "get": {
+        "description": "The Patient's links that still work, newest first. Not consent-gated, like\n``GET /grants``: a Patient can always see and withdraw access they gave.",
+        "operationId": "list_links_share_links_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ShareLinkOut"
+                  },
+                  "title": "Response List Links Share Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Links",
+        "tags": [
+          "share links"
+        ]
+      },
+      "post": {
+        "description": "A new Share link to the Patient's whole record. Logged as ``share_link.create``.",
+        "operationId": "create_link_share_links_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareLinkCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedShareLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Link",
+        "tags": [
+          "share links"
+        ]
+      }
+    },
+    "/share-links/{link_id}": {
+      "delete": {
+        "description": "Stop the link working at once. Logged as ``share_link.revoke``.",
+        "operationId": "revoke_link_share_links__link_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Link Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No working link with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Link",
+        "tags": [
+          "share links"
+        ]
+      }
+    },
+    "/timeline": {
+      "get": {
+        "description": "The Patient's Reports, newest Report date first, each with its Findings as printed.\n\nLogged as ``record.view`` (target: the Patient's record).",
+        "operationId": "get_timeline_timeline_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Timeline",
+        "tags": [
+          "record"
+        ]
+      }
+    },
+    "/uploads": {
+      "get": {
+        "description": "The Patient's own Uploads, newest first.",
+        "operationId": "get_uploads_uploads_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UploadOut"
+                  },
+                  "title": "Response Get Uploads Uploads Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Uploads",
+        "tags": [
+          "uploads"
+        ]
+      },
+      "post": {
+        "operationId": "start_upload_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "This file's earlier Upload never received it: send it again"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedUpload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Already uploaded (the same file is an earlier Upload), or that earlier Upload is still being deleted"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/uploads/{upload_id}": {
+      "delete": {
+        "description": "Permanently delete the Upload's file and everything derived from it (Reports, Findings,\nCorrections). The Upload disappears at once; a background job does the deleting.\n\nNot consent-gated: a Patient can always delete their data.",
+        "operationId": "delete_upload_uploads__upload_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Upload",
+        "tags": [
+          "uploads"
+        ]
+      },
+      "get": {
+        "operationId": "get_one_upload_uploads__upload_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get One Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/uploads/{upload_id}/complete": {
+      "post": {
+        "operationId": "finish_upload_uploads__upload_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload"
+          },
+          "409": {
+            "description": "The file is not in Storage yet"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Finish Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/uploads/{upload_id}/file-url": {
+      "get": {
+        "description": "A signed URL for the Upload's original file, valid for 5 minutes. Logged as\n``file.view``.",
+        "operationId": "get_file_url_uploads__upload_id__file_url_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileUrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload, or its file never arrived"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get File Url",
+        "tags": [
+          "uploads"
+        ]
+      }
+    },
+    "/uploads/{upload_id}/retry": {
+      "post": {
+        "description": "Process a ``failed`` Upload again: it goes back to ``queued``.",
+        "operationId": "retry_failed_upload_uploads__upload_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such Upload"
+          },
+          "409": {
+            "description": "The Upload has not failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retry Failed Upload",
+        "tags": [
+          "uploads"
+        ]
+      }
+    }
+  }
+}

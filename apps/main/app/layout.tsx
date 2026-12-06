@@ -1,18 +1,12 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import { Inter, Manrope } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter, Manrope, Noto_Sans_Devanagari } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { Providers } from "./providers";
 import "./globals.css";
-import { NavBar } from "../components/navbar";
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-});
-
-const arial = localFont({
-  src: "./fonts/Arial.ttf",
-  variable: "--font-arial",
 });
 
 const manrope = Manrope({
@@ -20,10 +14,20 @@ const manrope = Manrope({
   variable: "--font-manrope",
 });
 
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-noto-devanagari",
+});
+
 export const metadata: Metadata = {
-  title: "MediSynth — Your unified medical history",
+  title: "MediSynth: your medical reports, organised and explained",
   description:
-    "MediSynth turns scattered reports, prescriptions, and test results into one secure, AI-organized medical history for patients and doctors.",
+    "MediSynth turns scattered lab reports and prescriptions into one Timeline you and your doctor can understand, in English, Hindi or Marathi.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -35,14 +39,13 @@ export default function RootLayout({
     <html lang="en">
       <body
         className={cn(
-          arial.className,
           inter.variable,
           manrope.variable,
-          "antialiased",
+          notoDevanagari.variable,
+          "bg-surface font-body text-ink antialiased",
         )}
       >
-        <NavBar />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

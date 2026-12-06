@@ -16,6 +16,10 @@ Uses the five default labels: needs-triage, needs-info, ready-for-agent, ready-f
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Backend work
+
+Before touching the API, a migration, the worker or the web app's data layer, read `docs/agents/backend-conventions.md`.
+
 ## References
 
 Before choosing an agent skill, component library, font, icon set or other outside resource, check these sources:
