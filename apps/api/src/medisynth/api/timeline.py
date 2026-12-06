@@ -4,7 +4,7 @@
 Doctor's (``GET /doctor/patients/{id}/timeline``) and the Share link's reuse them.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -16,10 +16,27 @@ from medisynth.db.access_log import write_access_log
 from medisynth.db.timeline import read_timeline
 from medisynth.domain.access_log import AccessLogEntry
 from medisynth.domain.extraction import ReportType
-from medisynth.domain.timeline import Timeline, TimelineFinding, TimelineTest
+from medisynth.domain.timeline import (
+    Correction,
+    FindingField,
+    Timeline,
+    TimelineFinding,
+    TimelineTest,
+)
 from medisynth.domain.uploads import MimeType
 
 router = APIRouter(tags=["record"], dependencies=PATIENTS_ONLY)
+
+
+class CorrectionOut(BaseModel):
+    """The latest Correction of one field, by the Patient: show the corrected value, a
+    "corrected by patient" mark and the original value."""
+
+    field: FindingField
+    original_value: str | None
+    """As printed on the Report (the Finding's own field keeps it too)."""
+    corrected_value: str
+    corrected_at: datetime
 
 
 class TestFindingOut(BaseModel):
@@ -37,6 +54,9 @@ class TestFindingOut(BaseModel):
     """The value is outside its printed range."""
     abnormal: bool
     """Either of the two: show it as text or an icon, never by colour alone."""
+    corrections: list[CorrectionOut]
+    """The latest Correction per corrected field; empty if never corrected. The fields above
+    stay as printed."""
 
 
 class MedicationFindingOut(BaseModel):
@@ -47,6 +67,9 @@ class MedicationFindingOut(BaseModel):
     frequency: str | None
     duration: str | None
     instructions: str | None
+    corrections: list[CorrectionOut]
+    """The latest Correction per corrected field; empty if never corrected. The fields above
+    stay as printed."""
 
 
 FindingOut = Annotated[TestFindingOut | MedicationFindingOut, Field(discriminator="kind")]
@@ -69,7 +92,19 @@ class TimelineOut(BaseModel):
     """Newest Report date first; Reports without a date last."""
 
 
-def _finding_out(f: TimelineFinding) -> TestFindingOut | MedicationFindingOut:
+def _corrections_out(corrections: tuple[Correction, ...]) -> list[CorrectionOut]:
+    return [
+        CorrectionOut(
+            field=c.field,
+            original_value=c.original_value,
+            corrected_value=c.corrected_value,
+            corrected_at=c.corrected_at,
+        )
+        for c in corrections
+    ]
+
+
+def finding_out(f: TimelineFinding) -> TestFindingOut | MedicationFindingOut:
     if isinstance(f, TimelineTest):
         return TestFindingOut(
             kind="test",
@@ -81,6 +116,7 @@ def _finding_out(f: TimelineFinding) -> TestFindingOut | MedicationFindingOut:
             flagged_on_report=f.flagged_on_report,
             abnormal_vs_range=f.abnormal_vs_range,
             abnormal=f.abnormal,
+            corrections=_corrections_out(f.corrections),
         )
     return MedicationFindingOut(
         kind="medication",
@@ -90,6 +126,7 @@ def _finding_out(f: TimelineFinding) -> TestFindingOut | MedicationFindingOut:
         frequency=f.frequency,
         duration=f.duration,
         instructions=f.instructions,
+        corrections=_corrections_out(f.corrections),
     )
 
 
@@ -103,7 +140,7 @@ def timeline_out(timeline: Timeline) -> TimelineOut:
                 report_type=r.report_type,
                 report_date=r.report_date,
                 pages=list(r.pages),
-                findings=[_finding_out(f) for f in r.findings],
+                findings=[finding_out(f) for f in r.findings],
             )
             for r in timeline.reports
         ]

@@ -1,17 +1,23 @@
-"""Reading a Patient's Timeline from ``reports`` and ``findings`` (with each Report's Upload).
+"""Reading a Patient's Timeline from ``reports`` and ``findings`` (with each Report's Upload and
+each Finding's latest Corrections).
 
 Runs in the caller's session, as the user, so RLS decides whether the rows are visible: the
 Patient's own record, or (once their read policies exist) a Doctor's granted Patient.
 """
 
 from collections import defaultdict
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from medisynth.domain.timeline import (
+    MEDICATION_FIELDS,
+    TEST_FIELDS,
+    Correction,
+    FindingField,
     Timeline,
     TimelineFinding,
     TimelineMedication,
@@ -19,8 +25,17 @@ from medisynth.domain.timeline import (
     TimelineTest,
 )
 
+_FIELD_ORDER = {f: i for i, f in enumerate((*TEST_FIELDS, *MEDICATION_FIELDS))}
 
-def _finding(row: Row[Any]) -> TimelineFinding:
+_FINDING_COLUMNS = (
+    "f.id, f.report_id, f.kind, f.test_as_printed, f.value_as_printed, f.unit,"
+    " f.range_as_printed, f.flagged_on_report, f.abnormal_vs_range, f.name_as_printed, f.dose,"
+    " f.frequency, f.duration, f.instructions"
+)
+
+
+def _finding(row: Row[Any], corrections: Sequence[Correction]) -> TimelineFinding:
+    latest = tuple(sorted(corrections, key=lambda c: _FIELD_ORDER[c.field]))
     if row.kind == "test":
         return TimelineTest(
             id=row.id,
@@ -30,6 +45,7 @@ def _finding(row: Row[Any]) -> TimelineFinding:
             range_as_printed=row.range_as_printed,
             flagged_on_report=row.flagged_on_report,
             abnormal_vs_range=row.abnormal_vs_range,
+            corrections=latest,
         )
     return TimelineMedication(
         id=row.id,
@@ -38,7 +54,45 @@ def _finding(row: Row[Any]) -> TimelineFinding:
         frequency=row.frequency,
         duration=row.duration,
         instructions=row.instructions,
+        corrections=latest,
     )
+
+
+async def read_findings(
+    session: AsyncSession, where: str, params: Mapping[str, Any]
+) -> list[tuple[UUID, TimelineFinding]]:
+    """Live Findings matching ``where`` (SQL over alias ``f``, never user text), as
+    ``(report_id, finding)`` in printed order, each with its latest Correction per field.
+
+    The one place a Finding is read, so every record view shows the same correction marks."""
+    rows = (
+        await session.execute(
+            text(
+                f"select {_FINDING_COLUMNS} from public.findings f"  # noqa: S608
+                f" where ({where}) and f.deleted_at is null"
+                " order by f.report_id, f.position"
+            ),
+            dict(params),
+        )
+    ).all()
+    corrections: defaultdict[UUID, list[Correction]] = defaultdict(list)
+    if rows:
+        for c in await session.execute(
+            text(
+                "select finding_id, field, original_value, corrected_value, corrected_at"
+                " from public.finding_latest_corrections where finding_id = any(:ids)"
+            ),
+            {"ids": [r.id for r in rows]},
+        ):
+            corrections[c.finding_id].append(
+                Correction(
+                    field=cast(FindingField, c.field),
+                    original_value=c.original_value,
+                    corrected_value=c.corrected_value,
+                    corrected_at=c.corrected_at,
+                )
+            )
+    return [(r.report_id, _finding(r, corrections[r.id])) for r in rows]
 
 
 async def read_timeline(session: AsyncSession, patient_id: UUID) -> Timeline:
@@ -55,20 +109,11 @@ async def read_timeline(session: AsyncSession, patient_id: UUID) -> Timeline:
             {"patient": patient_id},
         )
     ).all()
-    findings = await session.execute(
-        text(
-            "select id, report_id, kind, test_as_printed, value_as_printed, unit,"
-            " range_as_printed, flagged_on_report, abnormal_vs_range, name_as_printed, dose,"
-            " frequency, duration, instructions"
-            " from public.findings"
-            " where patient_id = :patient and deleted_at is null"
-            " order by report_id, position"
-        ),
-        {"patient": patient_id},
-    )
     by_report: defaultdict[UUID, list[TimelineFinding]] = defaultdict(list)
-    for row in findings:
-        by_report[row.report_id].append(_finding(row))
+    for report_id, finding in await read_findings(
+        session, "f.patient_id = :patient", {"patient": patient_id}
+    ):
+        by_report[report_id].append(finding)
     return Timeline(
         reports=tuple(
             TimelineReport(
