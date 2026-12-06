@@ -704,6 +704,10 @@
             "title": "Has Photo",
             "type": "boolean"
           },
+          "has_qr": {
+            "title": "Has Qr",
+            "type": "boolean"
+          },
           "identity": {
             "$ref": "#/components/schemas/CardIdentity"
           },
@@ -735,6 +739,17 @@
             ],
             "title": "Photo Url"
           },
+          "qr_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Token"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -755,7 +770,9 @@
           "has_photo",
           "photo_url",
           "fields",
-          "missing"
+          "missing",
+          "has_qr",
+          "qr_token"
         ],
         "title": "EmergencyCardView",
         "type": "object"
@@ -1200,6 +1217,50 @@
           "previously_accepted_version"
         ],
         "title": "ProcessingConsent",
+        "type": "object"
+      },
+      "PublicEmergencyCard": {
+        "properties": {
+          "fields": {
+            "$ref": "#/components/schemas/EmergencyCardFields"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/CardIdentity"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "preferred_language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identity",
+          "preferred_language",
+          "fields",
+          "updated_at",
+          "photo_url"
+        ],
+        "title": "PublicEmergencyCard",
         "type": "object"
       },
       "SignedUploadOut": {
@@ -1977,6 +2038,36 @@
         ]
       }
     },
+    "/emergency-card/regenerate": {
+      "post": {
+        "description": "A new QR token (in ``qr_token``); the old QR stops working at once. Logged as\n``emergency_card.regenerate``.",
+        "operationId": "regenerate_emergency_qr_emergency_card_regenerate_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyCardView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The card is not active, so it has no QR"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Regenerate Emergency Qr",
+        "tags": [
+          "emergency-card"
+        ]
+      }
+    },
     "/grants": {
       "get": {
         "description": "The Patient's active Access grants, soonest expiry first.\n\nNot behind the consent gate: a Patient can always see and withdraw access.",
@@ -2341,6 +2432,51 @@
         "summary": "Onboard",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/public/emergency/{token}": {
+      "get": {
+        "operationId": "read_public_emergency_card_public_emergency__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEmergencyCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No active card has this QR token"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Public Emergency Card",
+        "tags": [
+          "public"
         ]
       }
     },

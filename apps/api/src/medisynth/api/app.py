@@ -4,7 +4,16 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from medisynth.api import access, access_log, consent, emergency_card, invites, me, uploads
+from medisynth.api import (
+    access,
+    access_log,
+    consent,
+    emergency_card,
+    emergency_public,
+    invites,
+    me,
+    uploads,
+)
 from medisynth.api.jwt import JwksVerifier
 from medisynth.api.problems import install_problem_handlers
 from medisynth.db.session import Database, create_engine
@@ -31,7 +40,11 @@ def create_app(
     app = FastAPI(title="MediSynth API", lifespan=lifespan)
     # Engines connect lazily, so building the app never touches the network.
     app.state.db = Database(create_engine(settings.database_url))
-    app.state.storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
+    app.state.storage = Storage(
+        settings.supabase_url,
+        settings.supabase_publishable_key,
+        secret_key=settings.supabase_secret_key,
+    )
     app.state.verifier = verifier or JwksVerifier(settings.supabase_url)
     app.state.mailer = mailer or MailpitSender(settings.mailpit_url, settings.email_from)
     app.state.web_url = settings.web_url.rstrip("/")
@@ -47,6 +60,7 @@ def create_app(
     app.include_router(consent.router)
     app.include_router(uploads.router)
     app.include_router(emergency_card.router)
+    app.include_router(emergency_public.router)
     app.include_router(access.doctor_router)
     app.include_router(access.patient_router)
     app.include_router(access_log.router)

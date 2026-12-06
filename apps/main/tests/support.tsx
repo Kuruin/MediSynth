@@ -17,6 +17,7 @@ import {
   type PatientGrant,
   type PendingAccessRequest,
   type ProcessingConsent,
+  type PublicEmergencyCard,
   type Upload,
 } from "@/lib/api/client";
 
@@ -198,6 +199,7 @@ export function fakeApi(
   {
     consent: initialConsent = "accepted",
     card,
+    publicCards = {},
     accessLog = [],
     uploads: initialUploads = [],
     duplicates = [],
@@ -206,6 +208,8 @@ export function fakeApi(
   }: {
     consent?: ConsentState;
     card?: EmergencyCard;
+    /** Public Emergency cards by QR token (`GET /public/emergency/{token}`). */
+    publicCards?: Record<string, PublicEmergencyCard>;
     accessLog?: AccessLogItem[][];
     uploads?: Upload[];
     duplicates?: string[];
@@ -222,6 +226,7 @@ export function fakeApi(
   const consents: unknown[] = [];
   const calls: { method: string; path: string; body: unknown }[] = [];
   const emergencyCard = fakeEmergencyCard(card ?? emptyCard());
+  const publicCardRequests: string[] = [];
   const uploads = [...initialUploads];
   const uploadRequests: UploadRequest[] = [];
   const completed: string[] = [];
@@ -392,6 +397,17 @@ export function fakeApi(
       me = body.role === "doctor" ? DOCTOR : PATIENT;
       return Response.json(me, { status: 201 });
     }
+    if (request.method === "GET" && pathname.startsWith("/public/emergency/")) {
+      const token = decodeURIComponent(pathname.split("/").pop()!);
+      publicCardRequests.push(token);
+      const found = publicCards[token];
+      return found
+        ? Response.json(found)
+        : Response.json(
+            { type: "https://medisynth.app/problems/emergency-card-not-found" },
+            { status: 404 },
+          );
+    }
     const cardResponse = await emergencyCard.handle(request, pathname);
     if (cardResponse) return cardResponse;
     if (request.method === "GET" && pathname === "/consents/current")
@@ -428,6 +444,7 @@ export function fakeApi(
     completed,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
+    publicCardRequests,
     calls,
   };
 }
@@ -464,6 +481,8 @@ export function emptyCard(): EmergencyCard {
     photo_url: null,
     fields: emptyFields(),
     missing: [...REQUIRED],
+    has_qr: false,
+    qr_token: null,
   };
 }
 
@@ -475,6 +494,7 @@ function fakeEmergencyCard(initial: EmergencyCard) {
   let card = initial;
   const saves: EmergencyCardFields[] = [];
   const log: string[] = [];
+  let tokens = 0;
   const missingOf = (fields: EmergencyCardFields) =>
     REQUIRED.filter((name) => fields[name].state == null);
   const handle = async (
@@ -509,8 +529,19 @@ function fakeEmergencyCard(initial: EmergencyCard) {
             headers: { "content-type": "application/problem+json" },
           },
         );
-      card = { ...card, active: true };
-      return Response.json(card);
+      const issued = card.has_qr ? null : `qr-token-${++tokens}`;
+      card = { ...card, active: true, has_qr: true };
+      return Response.json({ ...card, qr_token: issued });
+    }
+    if (route === "POST /emergency-card/regenerate") {
+      log.push("regenerate");
+      if (!card.active)
+        return Response.json(
+          { type: "https://medisynth.app/problems/emergency-card-inactive" },
+          { status: 409 },
+        );
+      card = { ...card, has_qr: true };
+      return Response.json({ ...card, qr_token: `qr-token-${++tokens}` });
     }
     if (route === "POST /emergency-card/photo") {
       log.push("photo");

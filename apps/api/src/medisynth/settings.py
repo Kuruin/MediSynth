@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     # The project's publishable key, sent as `apikey` with Storage requests (which carry the
     # user's own token). The default is the local stack's fixed development key.
     supabase_publishable_key: str = "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH"
+    # The project's secret key: used only to sign a short-lived URL for a photo the public
+    # Emergency card shows (after `get_emergency_card` allowed it). Unset: no public photo.
+    # Keep it in Secret Manager; locally, `npx supabase status` prints it (SECRET_KEY).
+    supabase_secret_key: str | None = None
     # Browser origins of the web app, which calls the API directly (ADR 0003). JSON list in env:
     # MEDISYNTH_CORS_ORIGINS='["https://app.example"]'.
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
