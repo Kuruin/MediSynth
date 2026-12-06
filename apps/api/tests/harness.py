@@ -251,6 +251,11 @@ class Harness:
         async with self.admin_engine.begin() as conn:
             await conn.execute(text(sql), params or {})
 
+    async def admin_scalar(self, sql: str, params: dict[str, object] | None = None) -> object:
+        """Like ``admin_execute``, returning the first column of the first row."""
+        async with self.admin_engine.begin() as conn:
+            return (await conn.execute(text(sql), params or {})).scalar()
+
     async def close(self) -> None:
         await self._http.aclose()
         await self.mailbox.close()
