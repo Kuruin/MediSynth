@@ -37,7 +37,7 @@ describe("Processing consent", () => {
     await user.click(screen.getByRole("button", { name: /i agree/i }));
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
     expect(consents).toEqual([{ terms_version: CURRENT_TERMS }]);
   });
@@ -51,17 +51,17 @@ describe("Processing consent", () => {
     await user.click(screen.getByRole("button", { name: /i agree/i }));
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
     expect(consents).toEqual([{ terms_version: NEW_TERMS }]);
   });
 
-  it("sends a Patient who already accepted on to their Medical ID", async () => {
+  it("sends a Patient who already accepted on to their home", async () => {
     const { api } = fakeApi(PATIENT);
     renderWithQuery(<ConsentScreen auth={storedSessionAuth(true)} api={api} />);
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
   });
 

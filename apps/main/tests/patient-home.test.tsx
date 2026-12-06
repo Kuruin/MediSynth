@@ -1,0 +1,166 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PatientHome } from "@/components/patient/home";
+import {
+  DOCTOR,
+  fakeApi,
+  PATIENT,
+  renderWithQuery,
+  storedSessionAuth,
+  upload,
+} from "./support";
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+beforeEach(() => router.replace.mockReset());
+afterEach(cleanup);
+
+const REPORT = "%PDF-1.4 blood test";
+// sha256 of REPORT, computed independently (Python hashlib).
+const REPORT_SHA256 =
+  "3c5059d6b23982438e4671ba186e83fa43f76e2a52dc80c4df9a0d5400e6d781";
+
+function pdf(content = REPORT, name = "blood-test.pdf") {
+  return new File([content], name, { type: "application/pdf" });
+}
+
+function renderHome(api: ReturnType<typeof fakeApi>["api"]) {
+  const sendFile = vi.fn(async () => {});
+  renderWithQuery(
+    <PatientHome auth={storedSessionAuth(true)} api={api} sendFile={sendFile} />,
+  );
+  return { sendFile, user: userEvent.setup({ applyAccept: false }) };
+}
+
+describe("Patient home", () => {
+  it("lists the Patient's Uploads with their status", async () => {
+    const { api } = fakeApi(PATIENT, {
+      uploads: [
+        upload({ status: "awaiting_file" }),
+        upload({ status: "queued" }),
+        upload({ status: "processing", mime_type: "image/jpeg" }),
+        upload({ status: "processed", mime_type: "image/png" }),
+        upload({ status: "failed" }),
+      ],
+    });
+    renderHome(api);
+
+    const list = await screen.findByRole("list", { name: /your uploads/i });
+    const statuses = within(list)
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector("[data-status]")?.textContent);
+    expect(statuses).toEqual([
+      "Not finished",
+      "Uploaded",
+      "Processing",
+      "Processed",
+      "Failed",
+    ]);
+  });
+
+  it("says there are no reports yet", async () => {
+    const { api } = fakeApi(PATIENT);
+    renderHome(api);
+
+    expect(await screen.findByText(/no reports yet/i)).toBeTruthy();
+  });
+
+  it("uploads a chosen PDF and shows it as uploaded", async () => {
+    const { api, uploadRequests, completed } = fakeApi(PATIENT);
+    const { sendFile, user } = renderHome(api);
+    const file = pdf();
+
+    await user.upload(await screen.findByLabelText(/choose a file/i), file);
+
+    await waitFor(() => expect(completed).toHaveLength(1));
+    expect(uploadRequests).toEqual([
+      {
+        sha256: REPORT_SHA256,
+        size_bytes: file.size,
+        mime_type: "application/pdf",
+      },
+    ]);
+    expect(sendFile).toHaveBeenCalledWith(
+      expect.objectContaining({ bucket: "uploads", token: expect.any(String) }),
+      file,
+    );
+    const list = await screen.findByRole("list", { name: /your uploads/i });
+    await waitFor(() =>
+      expect(within(list).getByText("Uploaded")).toBeTruthy(),
+    );
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      expect.stringMatching(/uploaded/i),
+    );
+  });
+
+  it("refuses the same file again as already uploaded", async () => {
+    const { api } = fakeApi(PATIENT, { duplicates: [REPORT_SHA256] });
+    const { sendFile, user } = renderHome(api);
+
+    await user.upload(await screen.findByLabelText(/choose a file/i), pdf());
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /already uploaded/i,
+    );
+    expect(sendFile).not.toHaveBeenCalled();
+  });
+
+  it("refuses other file types and files over 20 MB before uploading", async () => {
+    const { api, uploadRequests } = fakeApi(PATIENT);
+    const { sendFile, user } = renderHome(api);
+    const input = await screen.findByLabelText(/choose a file/i);
+
+    await user.upload(
+      input,
+      new File(["hello"], "notes.docx", {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /pdf, jpg or png/i,
+    );
+
+    const big = pdf();
+    Object.defineProperty(big, "size", { value: 20 * 1024 * 1024 + 1 });
+    await user.upload(input, big);
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toMatch(/20 MB/i),
+    );
+
+    expect(uploadRequests).toEqual([]);
+    expect(sendFile).not.toHaveBeenCalled();
+  });
+
+  it("offers the camera for a photo of a report", async () => {
+    const { api } = fakeApi(PATIENT);
+    renderHome(api);
+
+    const camera = await screen.findByLabelText(/take a photo/i);
+    expect(camera.getAttribute("capture")).toBe("environment");
+    expect(camera.getAttribute("accept")).toMatch(/image\/jpeg/);
+    const files = screen.getByLabelText(/choose a file/i);
+    expect(files.getAttribute("accept")).toBe(
+      "application/pdf,image/jpeg,image/png",
+    );
+  });
+
+  it("sends a Patient without current consent to the consent screen", async () => {
+    const { api } = fakeApi(PATIENT, { consent: "none" });
+    renderHome(api);
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/consent"),
+    );
+    expect(screen.queryByLabelText(/choose a file/i)).toBeNull();
+  });
+
+  it("sends a Doctor to the Doctor home", async () => {
+    const { api } = fakeApi(DOCTOR);
+    renderHome(api);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/doctor"));
+  });
+});

@@ -81,3 +81,40 @@ export async function acceptTerms(
   if (!data) throw new ApiError(response.status);
   return data;
 }
+
+export type Upload = components["schemas"]["UploadOut"];
+export type UploadStatus = Upload["status"];
+export type UploadMimeType = Upload["mime_type"];
+export type SignedUpload = components["schemas"]["SignedUploadOut"];
+
+/** The Patient's own Uploads with their status, newest first. */
+export async function fetchUploads(api: ApiClient): Promise<Upload[]> {
+  const { data, response } = await api.GET("/uploads");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/**
+ * Start an Upload (`POST /uploads`): returns it with a signed URL for its
+ * file. 409 if the same file (SHA-256) was uploaded before.
+ */
+export async function startUpload(
+  api: ApiClient,
+  body: { sha256: string; size_bytes: number; mime_type: UploadMimeType },
+): Promise<{ upload: Upload; signed_upload: SignedUpload }> {
+  const { data, response } = await api.POST("/uploads", { body });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Tell the API the file is in Storage (`POST /uploads/{id}/complete`). */
+export async function completeUpload(
+  api: ApiClient,
+  uploadId: string,
+): Promise<Upload> {
+  const { data, response } = await api.POST("/uploads/{upload_id}/complete", {
+    params: { path: { upload_id: uploadId } },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}

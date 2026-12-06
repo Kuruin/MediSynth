@@ -196,7 +196,7 @@ describe("sign in with email", () => {
     await emit("SIGNED_IN", session());
 
     await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+      expect(router.replace).toHaveBeenCalledWith("/home"),
     );
   });
 

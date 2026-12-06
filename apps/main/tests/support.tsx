@@ -8,6 +8,7 @@ import {
   createApiClient,
   type Me,
   type ProcessingConsent,
+  type Upload,
 } from "@/lib/api/client";
 
 export const USER_ID = "6f1c2a7e-4d1b-4c55-9a8e-0b3a2f9d1e77";
@@ -99,19 +100,95 @@ function consentBody(state: ConsentState): ProcessingConsent {
   };
 }
 
+export function upload(overrides: Partial<Upload> = {}): Upload {
+  return {
+    id: crypto.randomUUID(),
+    status: "queued",
+    mime_type: "application/pdf",
+    size_bytes: 1024,
+    error: null,
+    created_at: "2026-12-06T10:00:00+05:30",
+    processed_at: null,
+    ...overrides,
+  };
+}
+
+type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
+
 /**
  * The MediSynth API as the browser sees it: `GET /me`, `POST /onboarding`,
- * `GET /consents/current` and `POST /consents`, answering only requests that
- * carry the visitor's token.
+ * `GET /consents/current`, `POST /consents` and `/uploads`, answering only
+ * requests that carry the visitor's token. `uploads` are the Patient's
+ * existing Uploads, newest first; `duplicates` are SHA-256s already uploaded.
  */
 export function fakeApi(
   initial: Me,
-  { consent: initialConsent = "accepted" }: { consent?: ConsentState } = {},
+  {
+    consent: initialConsent = "accepted",
+    uploads: initialUploads = [],
+    duplicates = [],
+  }: {
+    consent?: ConsentState;
+    uploads?: Upload[];
+    duplicates?: string[];
+  } = {},
 ) {
   let me = initial;
   let consent = consentBody(initialConsent);
   const onboardings: unknown[] = [];
   const consents: unknown[] = [];
+  const uploads = [...initialUploads];
+  const uploadRequests: UploadRequest[] = [];
+  const completed: string[] = [];
+  const uploadRoutes = async (request: Request, pathname: string) => {
+    if (request.method === "GET" && pathname === "/uploads")
+      return Response.json(uploads);
+    if (request.method === "POST" && pathname === "/uploads") {
+      const body = (await request.json()) as UploadRequest;
+      uploadRequests.push(body);
+      if (duplicates.includes(body.sha256))
+        return Response.json(
+          {
+            type: "https://medisynth.app/problems/duplicate-upload",
+            title: "Conflict",
+            status: 409,
+            detail: "Already uploaded",
+          },
+          {
+            status: 409,
+            headers: { "content-type": "application/problem+json" },
+          },
+        );
+      const created = upload({
+        status: "awaiting_file",
+        mime_type: body.mime_type as Upload["mime_type"],
+        size_bytes: body.size_bytes,
+      });
+      uploads.unshift(created);
+      const path = `${USER_ID}/${created.id}`;
+      return Response.json(
+        {
+          upload: created,
+          signed_upload: {
+            bucket: "uploads",
+            path,
+            token: `signed-${created.id}`,
+            signed_url: `http://storage.test/${path}?token=signed`,
+          },
+        },
+        { status: 201 },
+      );
+    }
+    const complete = pathname.match(/^\/uploads\/([^/]+)\/complete$/);
+    if (request.method === "POST" && complete) {
+      const found = uploads.find((u) => u.id === complete[1]);
+      if (!found) return new Response(null, { status: 404 });
+      completed.push(found.id);
+      found.status = "queued";
+      return Response.json(found);
+    }
+    return null;
+  };
   const fetch = async (request: Request) => {
     if (request.headers.get("authorization") !== `Bearer ${TOKEN}`) {
       return new Response(null, { status: 401 });
@@ -140,6 +217,10 @@ export function fakeApi(
       };
       return Response.json(consent, { status: 201 });
     }
+    if (pathname.startsWith("/uploads")) {
+      const answered = await uploadRoutes(request, pathname);
+      if (answered) return answered;
+    }
     return new Response(null, { status: 404 });
   };
   const api = createApiClient({
@@ -147,7 +228,7 @@ export function fakeApi(
     fetch,
     getAccessToken: async () => TOKEN,
   });
-  return { api, onboardings, consents };
+  return { api, onboardings, consents, uploads, uploadRequests, completed };
 }
 
 export function renderWithQuery(ui: ReactNode) {
