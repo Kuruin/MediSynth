@@ -24,6 +24,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Access Requests
+         * @description The Patient's pending Access requests, newest first.
+         */
+        get: operations["list_access_requests_access_requests_get"];
+        put?: never;
+        /** Create Access Request */
+        post: operations["create_access_request_access_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Access Request */
+        post: operations["approve_access_request_access_requests__request_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Access Request */
+        post: operations["decline_access_request_access_requests__request_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/consents": {
         parameters: {
             query?: never;
@@ -53,6 +108,123 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/doctor/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Patients */
+        get: operations["list_my_patients_doctor_patients_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emergency-card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Emergency Card */
+        get: operations["read_emergency_card_emergency_card_get"];
+        /** Save Emergency Card */
+        put: operations["save_emergency_card_emergency_card_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emergency-card/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Emergency Card */
+        post: operations["activate_emergency_card_emergency_card_activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/emergency-card/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Photo Upload
+         * @description A signed URL to upload the card photo to the Patient's own prefix in a private bucket.
+         *
+         *     Logged as ``emergency_card.update`` when issued.
+         */
+        post: operations["start_photo_upload_emergency_card_photo_post"];
+        /** Remove Photo */
+        delete: operations["remove_photo_emergency_card_photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Grants
+         * @description The Patient's active Access grants, soonest expiry first.
+         *
+         *     Not behind the consent gate: a Patient can always see and withdraw access.
+         */
+        get: operations["list_grants_grants_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/grants/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Access Grant
+         * @description Revoke an Access grant now: the Doctor loses access on their next request.
+         */
+        delete: operations["revoke_access_grant_grants__grant_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -188,6 +360,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessGrantOut */
+        AccessGrantOut: {
+            /**
+             * Doctor Id
+             * Format: uuid
+             */
+            doctor_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
         /** AccessLogActor */
         AccessLogActor: {
             /** Id */
@@ -230,15 +425,128 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** AccessRequestCreate */
+        AccessRequestCreate: {
+            /** Medical Id */
+            medical_id: string;
+        };
+        /** AccessRequestOut */
+        AccessRequestOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "declined" | "expired" | "cancelled";
+        };
+        /** AllergiesAnswer */
+        AllergiesAnswer: {
+            /** State */
+            state?: ("value" | "none_known" | "prefer_not_to_say") | null;
+            /** Value */
+            value?: components["schemas"]["Allergy"][] | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+        };
+        /** Allergy */
+        Allergy: {
+            /** Reaction */
+            reaction: string;
+            /** Substance */
+            substance: string;
+        };
+        /** Approval */
+        Approval: {
+            /**
+             * Duration
+             * @default 30d
+             * @enum {string}
+             */
+            duration: "7d" | "30d" | "6mo" | "1y";
+        };
+        /** BloodGroupAnswer */
+        BloodGroupAnswer: {
+            /** State */
+            state?: ("value" | "none_known" | "prefer_not_to_say") | null;
+            /** Value */
+            value?: ("A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-") | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+        };
+        /** CardIdentity */
+        CardIdentity: {
+            /** Age */
+            age: number;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Sex
+             * @enum {string}
+             */
+            sex: "female" | "male" | "other";
+        };
+        /** ConditionsAnswer */
+        ConditionsAnswer: {
+            /** State */
+            state?: ("value" | "none_known" | "prefer_not_to_say") | null;
+            value?: components["schemas"]["CriticalConditions"] | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+        };
         /** ConsentAcceptance */
         ConsentAcceptance: {
             /** Terms Version */
             terms_version: string;
         };
+        /**
+         * ContactsAnswer
+         * @description Answered only with contacts: at least one is required to activate.
+         */
+        ContactsAnswer: {
+            /** State */
+            state?: ("value" | "none_known" | "prefer_not_to_say") | null;
+            /** Value */
+            value?: components["schemas"]["EmergencyContact"][] | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
+        };
         /** CreatedUpload */
         CreatedUpload: {
             signed_upload: components["schemas"]["SignedUploadOut"];
             upload: components["schemas"]["UploadOut"];
+        };
+        /** CriticalConditions */
+        CriticalConditions: {
+            /** Conditions */
+            conditions?: ("diabetes" | "epilepsy" | "heart_disease" | "asthma_copd" | "kidney_disease" | "bleeding_disorder" | "pregnancy")[];
+            /** Other */
+            other?: string | null;
         };
         /** DoctorOnboarding */
         DoctorOnboarding: {
@@ -269,6 +577,106 @@ export interface components {
             /** Specialization */
             specialization: string;
         };
+        /**
+         * EmergencyCardFields
+         * @description Everything the Patient types on their card, in display order.
+         */
+        EmergencyCardFields: {
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            allergies: components["schemas"]["AllergiesAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            blood_group: components["schemas"]["BloodGroupAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            blood_thinners: components["schemas"]["TextAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            critical_conditions: components["schemas"]["ConditionsAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            emergency_contacts: components["schemas"]["ContactsAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            implanted_devices: components["schemas"]["TextAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            languages: components["schemas"]["TextAnswer"];
+            /**
+             * @default {
+             *       "visible": true
+             *     }
+             */
+            medications: components["schemas"]["TextAnswer"];
+            /**
+             * Photo Visible
+             * @default false
+             */
+            photo_visible: boolean;
+        };
+        /** EmergencyCardView */
+        EmergencyCardView: {
+            /** Active */
+            active: boolean;
+            fields: components["schemas"]["EmergencyCardFields"];
+            /** Has Photo */
+            has_photo: boolean;
+            identity: components["schemas"]["CardIdentity"];
+            /** Missing */
+            missing: ("allergies" | "blood_thinners" | "critical_conditions" | "medications" | "implanted_devices" | "blood_group" | "emergency_contacts" | "languages")[];
+            /** Photo Url */
+            photo_url: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** EmergencyContact */
+        EmergencyContact: {
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Relationship */
+            relationship?: string | null;
+        };
+        /** GrantedPatientOut */
+        GrantedPatientOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Full Name */
+            full_name: string;
+            /** Medical Id */
+            medical_id: string;
+            /**
+             * Patient Id
+             * Format: uuid
+             */
+            patient_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -289,6 +697,35 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** PatientGrantOut */
+        PatientGrantOut: {
+            doctor: components["schemas"]["DoctorProfile"];
+            /**
+             * Doctor Id
+             * Format: uuid
+             */
+            doctor_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "request" | "invite";
         };
         /** PatientOnboarding */
         PatientOnboarding: {
@@ -337,6 +774,35 @@ export interface components {
              */
             sex: "female" | "male" | "other";
         };
+        /** PendingAccessRequest */
+        PendingAccessRequest: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            doctor: components["schemas"]["DoctorProfile"];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "declined" | "expired" | "cancelled";
+        };
+        /** PhotoUpload */
+        PhotoUpload: {
+            /** Upload Url */
+            upload_url: string;
+        };
         /** ProcessingConsent */
         ProcessingConsent: {
             /** Accepted At */
@@ -367,6 +833,18 @@ export interface components {
             text_url: string;
             /** Version */
             version: string;
+        };
+        /** TextAnswer */
+        TextAnswer: {
+            /** State */
+            state?: ("value" | "none_known" | "prefer_not_to_say") | null;
+            /** Value */
+            value?: string | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible: boolean;
         };
         /** UploadOut */
         UploadOut: {
@@ -470,6 +948,153 @@ export interface operations {
             };
         };
     };
+    list_access_requests_access_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingAccessRequest"][];
+                };
+            };
+        };
+    };
+    create_access_request_access_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"];
+                };
+            };
+            /** @description No Patient has this Medical ID */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already pending, already granted, or declined in the last 24 hours */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_access_request_access_requests__request_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Approval"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessGrantOut"];
+                };
+            };
+            /** @description No pending request with this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_access_request_access_requests__request_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessRequestOut"];
+                };
+            };
+            /** @description No pending request with this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accept_current_terms_consents_post: {
         parameters: {
             query?: never;
@@ -533,6 +1158,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProcessingConsent"];
+                };
+            };
+        };
+    };
+    list_my_patients_doctor_patients_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantedPatientOut"][];
+                };
+            };
+        };
+    };
+    read_emergency_card_emergency_card_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCardView"];
+                };
+            };
+        };
+    };
+    save_emergency_card_emergency_card_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmergencyCardFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCardView"];
+                };
+            };
+            /** @description Required fields are unanswered (listed in `missing`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_emergency_card_emergency_card_activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyCardView"];
+                };
+            };
+            /** @description Required fields are unanswered (listed in `missing`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start_photo_upload_emergency_card_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUpload"];
+                };
+            };
+        };
+    };
+    remove_photo_emergency_card_photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_grants_grants_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientGrantOut"][];
+                };
+            };
+        };
+    };
+    revoke_access_grant_grants__grant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No active grant with this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

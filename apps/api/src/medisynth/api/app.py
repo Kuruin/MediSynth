@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from medisynth.api import access_log, consent, me, uploads
+from medisynth.api import access, access_log, consent, emergency_card, me, uploads
 from medisynth.api.jwt import JwksVerifier
 from medisynth.api.problems import install_problem_handlers
 from medisynth.db.session import Database, create_engine
@@ -39,6 +39,9 @@ def create_app(
     app.include_router(me.router)
     app.include_router(consent.router)
     app.include_router(uploads.router)
+    app.include_router(emergency_card.router)
+    app.include_router(access.doctor_router)
+    app.include_router(access.patient_router)
     app.include_router(access_log.router)
 
     @app.get("/health")

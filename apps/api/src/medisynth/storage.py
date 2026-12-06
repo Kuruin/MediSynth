@@ -6,6 +6,8 @@ from urllib.parse import quote
 
 import httpx
 
+DOWNLOAD_SECONDS = 300
+
 
 class StorageRefused(Exception):
     """Storage refused the request (e.g. a path outside the user's own prefix)."""
@@ -71,6 +73,31 @@ class Storage:
         if response.is_error:
             raise StorageRefused(response.status_code)
         return response.content
+
+    async def sign_download(self, bucket: str, path: str, access_token: str) -> str:
+        """A URL serving the object for ``DOWNLOAD_SECONDS`` (spec #23 §6.6: 5 minutes).
+
+        Storage checks the user's select policy when signing.
+        """
+        response = await self._http.post(
+            f"{self._base}/object/sign/{bucket}/{quote(path)}",
+            json={"expiresIn": DOWNLOAD_SECONDS},
+            headers={"Authorization": f"Bearer {access_token}", "apikey": self._api_key},
+        )
+        if response.is_error:
+            raise StorageRefused(response.status_code)
+        return f"{self._base}{response.json()['signedURL']}"
+
+    async def remove(self, bucket: str, path: str, access_token: str) -> None:
+        """Delete the object if it exists (the user's delete policy decides)."""
+        response = await self._http.request(
+            "DELETE",
+            f"{self._base}/object/{bucket}",
+            json={"prefixes": [path]},
+            headers={"Authorization": f"Bearer {access_token}", "apikey": self._api_key},
+        )
+        if response.is_error:
+            raise StorageRefused(response.status_code)
 
     async def close(self) -> None:
         await self._http.aclose()

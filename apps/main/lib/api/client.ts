@@ -82,6 +82,170 @@ export async function acceptTerms(
   return data;
 }
 
+export type PendingAccessRequest =
+  components["schemas"]["PendingAccessRequest"];
+export type AccessRequest = components["schemas"]["AccessRequestOut"];
+export type AccessGrant = components["schemas"]["AccessGrantOut"];
+export type GrantDuration = NonNullable<
+  components["schemas"]["Approval"]["duration"]
+>;
+export type GrantedPatient = components["schemas"]["GrantedPatientOut"];
+export type PatientGrant = components["schemas"]["PatientGrantOut"];
+
+/**
+ * A non-2xx API answer with its problem+json `type` (e.g.
+ * `https://medisynth.app/problems/request-pending`), when it has one.
+ */
+export class ApiProblem extends ApiError {
+  constructor(
+    status: number,
+    readonly type: string | undefined,
+  ) {
+    super(status);
+  }
+}
+
+function problemType(error: unknown): string | undefined {
+  if (error && typeof error === "object" && "type" in error) {
+    const { type } = error as { type: unknown };
+    if (typeof type === "string") return type;
+  }
+  return undefined;
+}
+
+/** A Doctor asks the Patient with this Medical ID for access. */
+export async function requestAccess(
+  api: ApiClient,
+  medicalId: string,
+): Promise<AccessRequest> {
+  const { data, error, response } = await api.POST("/access-requests", {
+    body: { medical_id: medicalId },
+  });
+  if (!data) throw new ApiProblem(response.status, problemType(error));
+  return data;
+}
+
+/** The Patient's pending Access requests, newest first. */
+export async function fetchAccessRequests(
+  api: ApiClient,
+): Promise<PendingAccessRequest[]> {
+  const { data, response } = await api.GET("/access-requests");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Approve a pending request for `duration`, creating an Access grant. */
+export async function approveAccessRequest(
+  api: ApiClient,
+  requestId: string,
+  duration: GrantDuration,
+): Promise<AccessGrant> {
+  const { data, response } = await api.POST(
+    "/access-requests/{request_id}/approve",
+    { params: { path: { request_id: requestId } }, body: { duration } },
+  );
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Decline a pending request. */
+export async function declineAccessRequest(
+  api: ApiClient,
+  requestId: string,
+): Promise<AccessRequest> {
+  const { data, response } = await api.POST(
+    "/access-requests/{request_id}/decline",
+    { params: { path: { request_id: requestId } } },
+  );
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** The Patient's active Access grants, soonest expiry first. */
+export async function fetchGrants(api: ApiClient): Promise<PatientGrant[]> {
+  const { data, response } = await api.GET("/grants");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Revoke an Access grant: the Doctor loses access on their next request. */
+export async function revokeGrant(
+  api: ApiClient,
+  grantId: string,
+): Promise<void> {
+  const { response } = await api.DELETE("/grants/{grant_id}", {
+    params: { path: { grant_id: grantId } },
+  });
+  if (!response.ok) throw new ApiError(response.status);
+}
+
+/** The Patients who granted the Doctor access that is still active. */
+export async function fetchMyPatients(
+  api: ApiClient,
+): Promise<GrantedPatient[]> {
+  const { data, response } = await api.GET("/doctor/patients");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+export type EmergencyCard = components["schemas"]["EmergencyCardView"];
+export type EmergencyCardFields = components["schemas"]["EmergencyCardFields"];
+export type EmergencyCardFieldName = EmergencyCard["missing"][number];
+
+/** 409 from saving or activating: these required fields are still unanswered. */
+export class CardIncompleteError extends ApiError {
+  constructor(readonly missing: EmergencyCardFieldName[]) {
+    super(409);
+  }
+}
+
+async function cardOrThrow(result: {
+  data?: EmergencyCard;
+  error?: unknown;
+  response: Response;
+}): Promise<EmergencyCard> {
+  if (result.data) return result.data;
+  const missing = (result.error as { missing?: EmergencyCardFieldName[] })
+    ?.missing;
+  if (result.response.status === 409 && missing)
+    throw new CardIncompleteError(missing);
+  throw new ApiError(result.response.status);
+}
+
+/** The Patient's Emergency card (an empty, inactive one before the first save). */
+export async function fetchEmergencyCard(
+  api: ApiClient,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.GET("/emergency-card"));
+}
+
+/** Save every field of the card (`PUT /emergency-card`). */
+export async function saveEmergencyCard(
+  api: ApiClient,
+  fields: EmergencyCardFields,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.PUT("/emergency-card", { body: fields }));
+}
+
+/** Activate the card; `CardIncompleteError` until every required field is answered. */
+export async function activateEmergencyCard(
+  api: ApiClient,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.POST("/emergency-card/activate"));
+}
+
+/** A signed URL to PUT the card photo to (replacing any earlier one). */
+export async function startPhotoUpload(api: ApiClient): Promise<string> {
+  const { data, response } = await api.POST("/emergency-card/photo");
+  if (!data) throw new ApiError(response.status);
+  return data.upload_url;
+}
+
+export async function removeEmergencyPhoto(api: ApiClient): Promise<void> {
+  const { response } = await api.DELETE("/emergency-card/photo");
+  if (!response.ok) throw new ApiError(response.status);
+}
+
 export type Upload = components["schemas"]["UploadOut"];
 export type UploadStatus = Upload["status"];
 export type UploadMimeType = Upload["mime_type"];
