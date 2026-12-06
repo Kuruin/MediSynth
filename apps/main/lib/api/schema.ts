@@ -59,6 +59,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** DoctorOnboarding */
+        DoctorOnboarding: {
+            /** Full Name */
+            full_name: string;
+            /** Registration Council */
+            registration_council: string;
+            /** Registration Number */
+            registration_number: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            role: "doctor";
+            /** Specialization */
+            specialization: string;
+        };
+        /** DoctorProfile */
+        DoctorProfile: {
+            /** Full Name */
+            full_name: string;
+            /** Registration Council */
+            registration_council: string;
+            /** Registration Number */
+            registration_number: string;
+            /** Registration Verified */
+            registration_verified: boolean;
+            /** Specialization */
+            specialization: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -66,6 +95,7 @@ export interface components {
         };
         /** Me */
         Me: {
+            doctor: components["schemas"]["DoctorProfile"] | null;
             /** Email */
             email: string | null;
             /** Onboarded */
@@ -94,8 +124,8 @@ export interface components {
              */
             preferred_language: "en" | "hi" | "mr";
             /**
-             * Role
-             * @constant
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
             role: "patient";
             /**
@@ -199,7 +229,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PatientOnboarding"];
+                "application/json": components["schemas"]["PatientOnboarding"] | components["schemas"]["DoctorOnboarding"];
             };
         };
         responses: {

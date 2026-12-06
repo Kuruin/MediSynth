@@ -4,7 +4,22 @@ import type { Session } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { fetchMe, type ApiClient } from "@/lib/api/client";
+import { fetchMe, type ApiClient, type Me } from "@/lib/api/client";
+
+/**
+ * Where a signed-in user belongs: their role's home, or onboarding if they
+ * have no role yet. A Doctor never lands on the Patient screens.
+ */
+export function homeFor(me: Pick<Me, "role">): string {
+  switch (me.role) {
+    case "patient":
+      return "/medical-id";
+    case "doctor":
+      return "/doctor";
+    default:
+      return "/onboarding";
+  }
+}
 
 /** The browser's Supabase session: undefined until supabase-js reports it. */
 export function useAuthSession(
