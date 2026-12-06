@@ -16,7 +16,10 @@ import {
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-beforeEach(() => router.replace.mockReset());
+beforeEach(() => {
+  router.replace.mockReset();
+  localStorage.clear();
+});
 afterEach(cleanup);
 
 const COMPLETE = {
@@ -219,6 +222,73 @@ describe("Emergency card editor", () => {
 
     expect(await screen.findByText(/your card is active/i)).toBeTruthy();
     expect(cardLog).toEqual(["activate"]);
+  });
+
+  it("shows the QR once the card is active, and again on this device", async () => {
+    const { api } = fakeApi(PATIENT, {
+      card: { ...emptyCard(), fields: COMPLETE, missing: [] },
+    });
+    renderEditor(api);
+    const user = userEvent.setup();
+
+    expect(screen.queryByRole("img", { name: /qr code/i })).toBeNull();
+    await user.click(
+      await screen.findByRole("button", { name: /activate card/i }),
+    );
+
+    expect(
+      await screen.findByRole("img", {
+        name: /qr code of your emergency card/i,
+      }),
+    ).toBeTruthy();
+    const link = screen.getByRole("link", { name: /open your public card/i });
+    expect(link.getAttribute("href")).toMatch(/\/emergency#qr-token-1$/);
+
+    // Only a hash is stored by the API: this device keeps the token to show it again.
+    cleanup();
+    renderEditor(api);
+    expect(
+      await screen.findByRole("img", {
+        name: /qr code of your emergency card/i,
+      }),
+    ).toBeTruthy();
+  });
+
+  it("makes a new QR when asked, after a warning that the old one stops working", async () => {
+    const { api, cardLog } = fakeApi(PATIENT, {
+      card: {
+        ...emptyCard(),
+        fields: COMPLETE,
+        missing: [],
+        active: true,
+        has_qr: true,
+      },
+    });
+    renderEditor(api);
+    const user = userEvent.setup();
+
+    // Made on another device: the token can't be shown again.
+    expect(
+      await screen.findByText(/qr code was made on another device/i),
+    ).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: /make a new qr code/i }),
+    );
+    expect(screen.getByText(/old qr code will stop working/i)).toBeTruthy();
+    expect(cardLog).toEqual([]);
+    await user.click(screen.getByRole("button", { name: /yes, make a new/i }));
+
+    expect(
+      await screen.findByRole("img", {
+        name: /qr code of your emergency card/i,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: /open your public card/i })
+        .getAttribute("href"),
+    ).toMatch(/#qr-token-1$/);
+    expect(cardLog).toEqual(["regenerate"]);
   });
 
   it("uploads the photo to the signed URL the API issues", async () => {
