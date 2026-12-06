@@ -25,6 +25,10 @@ class FileMissing(Exception):
     """The Upload's file is not in Storage yet."""
 
 
+class NotFailed(Exception):
+    """Only a ``failed`` Upload can be retried."""
+
+
 _COLUMNS = (
     "id, patient_id, storage_path, sha256, mime_type, size_bytes, source, status, error,"
     " created_at, processed_at"
@@ -124,6 +128,22 @@ async def create_upload(
     if upload is None:  # pragma: no cover - just inserted in this transaction
         raise RuntimeError("the new upload is not visible")
     return upload
+
+
+async def retry_upload(session: AsyncSession, upload_id: UUID) -> Upload | None:
+    """Queue a ``failed`` Upload again (a new ``process_upload`` job, same transaction).
+
+    Returns None if the user has no such Upload; raises ``NotFailed`` if it has not failed.
+    """
+    requeued = cast(
+        bool | None,
+        await session.scalar(text("select public.retry_upload(:id)"), {"id": upload_id}),
+    )
+    if requeued is None:
+        return None
+    if not requeued:
+        raise NotFailed
+    return await get_upload(session, upload_id)
 
 
 async def complete_upload(session: AsyncSession, upload_id: UUID) -> Upload | None:

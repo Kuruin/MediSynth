@@ -12,6 +12,7 @@ import {
   ApiError,
   completeUpload,
   fetchUploads,
+  retryUpload,
   startUpload,
   type ApiClient,
   type SignedUpload,
@@ -44,8 +45,17 @@ const TYPE_LABEL: Record<UploadMimeType, string> = {
   "image/png": "Image (PNG)",
 };
 
+/** How often the list refreshes while an Upload is waiting or being processed. */
+const PROCESSING_REFRESH_MS = 3000;
+
 export function uploadsQueryKey(userId: string | undefined) {
   return ["uploads", userId] as const;
+}
+
+function inProgress(uploads: Upload[] | undefined): boolean {
+  return (uploads ?? []).some(
+    (u) => u.status === "queued" || u.status === "processing",
+  );
 }
 
 /** Why a file can't be uploaded, or null if it can. */
@@ -91,6 +101,9 @@ export function PatientHome({
     queryKey: uploadsQueryKey(userId),
     queryFn: () => fetchUploads(api),
     enabled: consented,
+    // Show status changes (processing, processed, failed) as the worker makes them.
+    refetchInterval: (query) =>
+      inProgress(query.state.data) ? PROCESSING_REFRESH_MS : false,
   });
   const [done, setDone] = useState<string | null>(null);
 
@@ -115,6 +128,12 @@ export function PatientHome({
     },
     onMutate: () => setDone(null),
     onSuccess: () => setDone("Uploaded. We'll process it shortly."),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: uploadsQueryKey(userId) }),
+  });
+
+  const retry = useMutation({
+    mutationFn: (uploadId: string) => retryUpload(api, uploadId),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: uploadsQueryKey(userId) }),
   });
@@ -172,7 +191,20 @@ export function PatientHome({
         ) : null}
         <ErrorText error={send.error ? errorMessage(send.error) : null} />
       </div>
-      <UploadList uploads={uploads.data} />
+      <UploadList
+        uploads={uploads.data}
+        retrying={retry.isPending ? retry.variables : null}
+        onRetry={(uploadId) => retry.mutate(uploadId)}
+      />
+      <div className="mt-2">
+        <ErrorText
+          error={
+            retry.error
+              ? "We couldn't retry that upload. Try again in a moment."
+              : null
+          }
+        />
+      </div>
       <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <Link href="/medical-id" className="font-medium text-ink underline">
           Your Medical ID
@@ -228,7 +260,15 @@ function FilePicker({
   );
 }
 
-function UploadList({ uploads }: { uploads: Upload[] | undefined }) {
+function UploadList({
+  uploads,
+  retrying,
+  onRetry,
+}: {
+  uploads: Upload[] | undefined;
+  retrying: string | null;
+  onRetry: (uploadId: string) => void;
+}) {
   if (!uploads) return <p className="mt-6 text-ink-muted">Loading…</p>;
   if (uploads.length === 0) {
     return (
@@ -257,11 +297,23 @@ function UploadList({ uploads }: { uploads: Upload[] | undefined }) {
                 })}
               </span>
             </span>
-            <span
-              data-status={u.status}
-              className="rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink"
-            >
-              {STATUS_LABEL[u.status]}
+            <span className="flex items-center gap-2">
+              <span
+                data-status={u.status}
+                className="rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink"
+              >
+                {STATUS_LABEL[u.status]}
+              </span>
+              {u.status === "failed" ? (
+                <button
+                  type="button"
+                  disabled={retrying !== null}
+                  onClick={() => onRetry(u.id)}
+                  className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink/90 disabled:opacity-60"
+                >
+                  {retrying === u.id ? "Retrying…" : "Try again"}
+                </button>
+              ) : null}
             </span>
           </li>
         ))}

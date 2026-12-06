@@ -191,7 +191,8 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
  * `accessLog` holds the pages `GET /access-log` serves: the first without a
  * cursor, then page `n` for the cursor `"page-n"`. `uploads` are the
  * Patient's existing Uploads, newest first; `duplicates` are SHA-256s
- * already uploaded. `access` sets the Access request answers; `calls`
+ * already uploaded. `retried` records the Uploads retried; `retryFails`
+ * makes every retry fail. `access` sets the Access request answers; `calls`
  * records each Access request call (method, path, body).
  */
 export function fakeApi(
@@ -203,6 +204,7 @@ export function fakeApi(
     accessLog = [],
     uploads: initialUploads = [],
     duplicates = [],
+    retryFails = false,
     access = {},
     invites = {},
   }: {
@@ -213,6 +215,7 @@ export function fakeApi(
     accessLog?: AccessLogItem[][];
     uploads?: Upload[];
     duplicates?: string[];
+    retryFails?: boolean;
     access?: AccessOptions;
     invites?: InviteOptions;
   } = {},
@@ -230,6 +233,7 @@ export function fakeApi(
   const uploads = [...initialUploads];
   const uploadRequests: UploadRequest[] = [];
   const completed: string[] = [];
+  const retried: string[] = [];
   const uploadRoutes = async (request: Request, pathname: string) => {
     if (request.method === "GET" && pathname === "/uploads")
       return Response.json(uploads);
@@ -275,6 +279,18 @@ export function fakeApi(
       if (!found) return new Response(null, { status: 404 });
       completed.push(found.id);
       found.status = "queued";
+      return Response.json(found);
+    }
+    const retry = pathname.match(/^\/uploads\/([^/]+)\/retry$/);
+    if (request.method === "POST" && retry) {
+      if (retryFails) return new Response(null, { status: 503 });
+      const found = uploads.find((u) => u.id === retry[1]);
+      if (!found) return new Response(null, { status: 404 });
+      if (found.status !== "failed")
+        return new Response(null, { status: 409 });
+      retried.push(found.id);
+      found.status = "queued";
+      found.error = null;
       return Response.json(found);
     }
     return null;
@@ -442,6 +458,7 @@ export function fakeApi(
     uploads,
     uploadRequests,
     completed,
+    retried,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
     publicCardRequests,

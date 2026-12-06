@@ -49,5 +49,12 @@ class Database:
             await session.execute(_SET_CLAIMS, {"claims": json.dumps({"role": "anon"})})
             yield session
 
+    @asynccontextmanager
+    async def as_worker(self) -> AsyncGenerator[AsyncSession]:
+        """One transaction as the connecting role itself: the worker's ``medisynth_worker``,
+        whose own grants and policies decide what it may touch (spec §8)."""
+        async with self._sessions() as session, session.begin():
+            yield session
+
     async def dispose(self) -> None:
         await self.engine.dispose()

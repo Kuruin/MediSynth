@@ -360,6 +360,18 @@ export async function completeUpload(
   return data;
 }
 
+/** Process a failed Upload again (`POST /uploads/{id}/retry`): it is queued. */
+export async function retryUpload(
+  api: ApiClient,
+  uploadId: string,
+): Promise<Upload> {
+  const { data, response } = await api.POST("/uploads/{upload_id}/retry", {
+    params: { path: { upload_id: uploadId } },
+  });
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
 export type AccessLogPage = components["schemas"]["AccessLogPage"];
 export type AccessLogItem = components["schemas"]["AccessLogItem"];
 export type AccessLogAction = AccessLogItem["action"];

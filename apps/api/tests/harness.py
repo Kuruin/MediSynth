@@ -32,11 +32,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 from medisynth.api.jwt import JwksVerifier
 from medisynth.db.session import Database, create_engine
 from medisynth.domain.auth import UserClaims
-from medisynth.settings import Settings
+from medisynth.extraction import Extractor
+from medisynth.settings import Settings, WorkerSettings
+from medisynth.storage import Storage
+from medisynth.worker.processing import Processor
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 API_ROLE = "medisynth_api"
 API_ROLE_LOCAL_PASSWORD = "medisynth-api-local"  # set by supabase/seed.sql, local only
+WORKER_ROLE = "medisynth_worker"
+WORKER_ROLE_LOCAL_PASSWORD = "medisynth-worker-local"  # set by supabase/seed.sql, local only
 
 
 @dataclass(frozen=True)
@@ -151,6 +156,31 @@ class Harness:
         else:
             async with self.api_db.as_user(actor.claims) as session:
                 yield session
+
+    def worker_settings(self) -> WorkerSettings:
+        """Settings for a worker under test, pointed at this stack."""
+        return WorkerSettings(
+            worker_database_url=self.supabase.asyncpg_url(WORKER_ROLE, WORKER_ROLE_LOCAL_PASSWORD),
+            supabase_url=self.supabase.api_url,
+            supabase_secret_key=self.supabase.secret_key,
+        )
+
+    @asynccontextmanager
+    async def processor(self, extractor: Extractor) -> AsyncGenerator[Processor]:
+        """The worker's processing step against this stack, as the worker role."""
+        settings = self.worker_settings()
+        db = Database(create_engine(settings.worker_database_url))
+        storage = Storage(settings.supabase_url, settings.supabase_secret_key)
+        try:
+            yield Processor(
+                db=db,
+                storage=storage,
+                storage_key=settings.supabase_secret_key,
+                extractor=extractor,
+            )
+        finally:
+            await storage.close()
+            await db.dispose()
 
     async def create_user(self, name: str) -> Actor:
         """A fresh, confirmed auth user with a real access token from local Supabase Auth."""

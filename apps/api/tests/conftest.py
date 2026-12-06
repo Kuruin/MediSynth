@@ -6,13 +6,24 @@
 - ``probe``: a throwaway owner-only RLS table.
 """
 
-from collections.abc import AsyncGenerator
+import asyncio
+import sys
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from medisynth.api import create_app
 from tests.harness import Actors, Harness, LocalSupabase, ProbeTable, probe_table
+
+if sys.platform == "win32":
+
+    def pytest_asyncio_loop_factories(
+        config: pytest.Config, item: pytest.Item
+    ) -> dict[str, Callable[[], asyncio.AbstractEventLoop]]:
+        # The worker's queue (procrastinate) uses psycopg, whose async connections can't run
+        # on Windows' default proactor loop.
+        return {"selector": asyncio.SelectorEventLoop}
 
 
 @pytest.fixture(scope="session")

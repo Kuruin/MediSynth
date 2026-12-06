@@ -1,0 +1,71 @@
+{
+  "upload_id": "S001",
+  "kind": "digital_pdf_lab_report",
+  "synthetic": true,
+  "languages": [
+    "en"
+  ],
+  "reports": [
+    {
+      "report_type": "lab_report",
+      "report_date": "2025-02-19",
+      "pages": [
+        1
+      ],
+      "patient_as_printed": {
+        "name": "Anjali Iyer",
+        "age": 63,
+        "sex": "F"
+      },
+      "findings": [
+        {
+          "test_as_printed": "Total Cholesterol",
+          "value": "97",
+          "unit": "mg/dL",
+          "range_as_printed": "< 200",
+          "flagged_on_report": false,
+          "catalogue_test": "Total cholesterol",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "TG",
+          "value": "179",
+          "unit": "mg/dL",
+          "range_as_printed": "Normal: < 150",
+          "flagged_on_report": true,
+          "catalogue_test": "Triglycerides",
+          "abnormal_vs_range": true
+        },
+        {
+          "test_as_printed": "Cholesterol - HDL",
+          "value": "53",
+          "unit": "mg/dL",
+          "range_as_printed": "> 40",
+          "flagged_on_report": false,
+          "catalogue_test": "HDL cholesterol",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "LDL Cholesterol",
+          "value": "64",
+          "unit": "mg/dL",
+          "range_as_printed": "< 100",
+          "flagged_on_report": false,
+          "catalogue_test": "LDL cholesterol",
+          "abnormal_vs_range": false
+        },
+        {
+          "test_as_printed": "VLDL",
+          "value": "18",
+          "unit": "mg/dL",
+          "range_as_printed": "2 - 30",
+          "flagged_on_report": false,
+          "catalogue_test": "VLDL cholesterol",
+          "abnormal_vs_range": false
+        }
+      ],
+      "medications": []
+    }
+  ],
+  "notes": ""
+}
