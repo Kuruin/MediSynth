@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Onboarding } from "@/components/onboarding/onboarding";
 import {
+  DOCTOR,
   fakeApi,
   NEW_USER,
   PATIENT,
@@ -45,12 +46,60 @@ describe("onboarding", () => {
     ]);
   });
 
-  it("does not offer the Doctor role yet", async () => {
+  it("lets a new user become a Doctor and sends them to the Doctor home", async () => {
+    const { api, onboardings } = fakeApi(NEW_USER);
+    renderWithQuery(<Onboarding auth={storedSessionAuth(true)} api={api} />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("radio", { name: /doctor/i }));
+    await user.type(screen.getByLabelText(/full name/i), "Dr Meera Joshi");
+    await user.type(
+      screen.getByLabelText(/specialization/i),
+      "General medicine",
+    );
+    await user.type(
+      screen.getByLabelText(/registration number/i),
+      "MMC-2011-04521",
+    );
+    await user.type(
+      screen.getByLabelText(/registration council/i),
+      "Maharashtra Medical Council",
+    );
+    await user.click(
+      screen.getByRole("button", { name: /create my doctor account/i }),
+    );
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/doctor"));
+    expect(onboardings).toEqual([
+      {
+        role: "doctor",
+        full_name: "Dr Meera Joshi",
+        specialization: "General medicine",
+        registration_number: "MMC-2011-04521",
+        registration_council: "Maharashtra Medical Council",
+      },
+    ]);
+  });
+
+  it("does not ask a Doctor for Patient details", async () => {
     const { api } = fakeApi(NEW_USER);
     renderWithQuery(<Onboarding auth={storedSessionAuth(true)} api={api} />);
+    const user = userEvent.setup();
 
-    const doctor = await screen.findByRole("radio", { name: /doctor/i });
-    expect((doctor as HTMLInputElement).disabled).toBe(true);
+    await user.click(await screen.findByRole("radio", { name: /doctor/i }));
+
+    expect(screen.queryByLabelText(/date of birth/i)).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /create my medical id/i }),
+    ).toBeNull();
+  });
+
+  it("sends a Doctor who is already set up to the Doctor home", async () => {
+    const { api, onboardings } = fakeApi(DOCTOR);
+    renderWithQuery(<Onboarding auth={storedSessionAuth(true)} api={api} />);
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/doctor"));
+    expect(onboardings).toEqual([]);
   });
 
   it("sends a user who already has a role to their Medical ID", async () => {

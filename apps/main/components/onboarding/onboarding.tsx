@@ -3,18 +3,25 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { meQueryKey, useAuthSession, useMe } from "@/components/auth/account";
+import {
+  homeFor,
+  meQueryKey,
+  useAuthSession,
+  useMe,
+} from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
 import {
   ApiError,
   onboard,
   type ApiClient,
+  type DoctorOnboarding,
   type PatientOnboarding,
 } from "@/lib/api/client";
 
 type Sex = PatientOnboarding["sex"];
 type Language = PatientOnboarding["preferred_language"];
+type Role = "patient" | "doctor";
 
 const SEXES: { value: Sex; label: string }[] = [
   { value: "female", label: "Female" },
@@ -29,8 +36,8 @@ const LANGUAGES: { value: Language; label: string; lang: string }[] = [
 ];
 
 /**
- * First visit after sign-in: choose a role (Patient now; Doctor in a later
- * release), enter a profile, and get a Medical ID. The role is chosen once.
+ * First visit after sign-in: choose a role and enter a profile. A Patient gets
+ * a Medical ID; a Doctor declares their registration. The role is chosen once.
  */
 export function Onboarding({
   auth,
@@ -46,7 +53,7 @@ export function Onboarding({
 
   useEffect(() => {
     if (session === null) router.replace("/sign-in");
-    else if (me.data?.role === "patient") router.replace("/medical-id");
+    else if (me.data?.onboarded) router.replace(homeFor(me.data));
   }, [session, me.data, router]);
 
   if (session === undefined || me.isPending) {
@@ -70,18 +77,14 @@ export function Onboarding({
 function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [role, setRole] = useState<"patient" | null>(null);
-  const [fullName, setFullName] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [sex, setSex] = useState<Sex | "">("");
-  const [language, setLanguage] = useState<Language | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const [role, setRole] = useState<Role | null>(null);
 
   const create = useMutation({
-    mutationFn: (body: PatientOnboarding) => onboard(api, body),
+    mutationFn: (body: PatientOnboarding | DoctorOnboarding) =>
+      onboard(api, body),
     onSuccess: (me) => {
       queryClient.setQueryData(meQueryKey(userId), me);
-      router.replace("/medical-id");
+      router.replace(homeFor(me));
     },
     onError: (error) => {
       // Already set up (e.g. in another tab): reload /me, which sends them on.
@@ -91,21 +94,9 @@ function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
     },
   });
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (role !== "patient" || sex === "" || language === null) return;
-    create.mutate({
-      role,
-      full_name: fullName.trim(),
-      date_of_birth: dateOfBirth,
-      sex,
-      preferred_language: language,
-    });
-  }
-
   return (
     <Card title="Set up your account">
-      <form onSubmit={submit} className="mt-6 flex flex-col gap-6">
+      <div className="mt-6 flex flex-col gap-6">
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-sm font-medium text-ink">I am a</legend>
           <Choice
@@ -116,7 +107,12 @@ function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
           >
             Patient
           </Choice>
-          <Choice name="role" disabled hint="Doctor accounts open soon">
+          <Choice
+            name="role"
+            checked={role === "doctor"}
+            onChange={() => setRole("doctor")}
+            hint="View records that are shared with you"
+          >
             Doctor
           </Choice>
           <p className="text-sm text-ink-muted">
@@ -125,75 +121,203 @@ function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
         </fieldset>
 
         {role === "patient" && (
-          <>
-            <Field label="Full name">
-              <input
-                required
-                autoComplete="name"
-                maxLength={200}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Date of birth">
-              <input
-                type="date"
-                required
-                autoComplete="bday"
-                min="1900-01-01"
-                max={today}
-                value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Sex">
-              <select
-                required
-                value={sex}
-                onChange={(e) => setSex(e.target.value as Sex)}
-                className={inputClass}
-              >
-                <option value="" disabled>
-                  Choose
-                </option>
-                {SEXES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-3 text-sm font-medium text-ink">
-                Preferred language
-              </legend>
-              {LANGUAGES.map((l) => (
-                <Choice
-                  key={l.value}
-                  name="preferred_language"
-                  required
-                  checked={language === l.value}
-                  onChange={() => setLanguage(l.value)}
-                  lang={l.lang}
-                >
-                  {l.label}
-                </Choice>
-              ))}
-            </fieldset>
-            <ErrorText
-              error={
-                create.isError
-                  ? "We couldn't create your Medical ID. Check your details and try again."
-                  : null
-              }
-            />
-            <Button disabled={create.isPending}>Create my Medical ID</Button>
-          </>
+          <PatientForm
+            pending={create.isPending}
+            failed={create.isError}
+            onSubmit={(body) => create.mutate(body)}
+          />
         )}
-      </form>
+        {role === "doctor" && (
+          <DoctorForm
+            pending={create.isPending}
+            failed={create.isError}
+            onSubmit={(body) => create.mutate(body)}
+          />
+        )}
+      </div>
     </Card>
+  );
+}
+
+function PatientForm({
+  pending,
+  failed,
+  onSubmit,
+}: {
+  pending: boolean;
+  failed: boolean;
+  onSubmit: (body: PatientOnboarding) => void;
+}) {
+  const [fullName, setFullName] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [sex, setSex] = useState<Sex | "">("");
+  const [language, setLanguage] = useState<Language | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (sex === "" || language === null) return;
+    onSubmit({
+      role: "patient",
+      full_name: fullName.trim(),
+      date_of_birth: dateOfBirth,
+      sex,
+      preferred_language: language,
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <Field label="Full name">
+        <input
+          required
+          autoComplete="name"
+          maxLength={200}
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Date of birth">
+        <input
+          type="date"
+          required
+          autoComplete="bday"
+          min="1900-01-01"
+          max={today}
+          value={dateOfBirth}
+          onChange={(e) => setDateOfBirth(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Sex">
+        <select
+          required
+          value={sex}
+          onChange={(e) => setSex(e.target.value as Sex)}
+          className={inputClass}
+        >
+          <option value="" disabled>
+            Choose
+          </option>
+          {SEXES.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-sm font-medium text-ink">
+          Preferred language
+        </legend>
+        {LANGUAGES.map((l) => (
+          <Choice
+            key={l.value}
+            name="preferred_language"
+            required
+            checked={language === l.value}
+            onChange={() => setLanguage(l.value)}
+            lang={l.lang}
+          >
+            {l.label}
+          </Choice>
+        ))}
+      </fieldset>
+      <ErrorText
+        error={
+          failed
+            ? "We couldn't create your Medical ID. Check your details and try again."
+            : null
+        }
+      />
+      <Button disabled={pending}>Create my Medical ID</Button>
+    </form>
+  );
+}
+
+function DoctorForm({
+  pending,
+  failed,
+  onSubmit,
+}: {
+  pending: boolean;
+  failed: boolean;
+  onSubmit: (body: DoctorOnboarding) => void;
+}) {
+  const [fullName, setFullName] = useState("");
+  const [specialization, setSpecialization] = useState("");
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [registrationCouncil, setRegistrationCouncil] = useState("");
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    onSubmit({
+      role: "doctor",
+      full_name: fullName.trim(),
+      specialization: specialization.trim(),
+      registration_number: registrationNumber.trim(),
+      registration_council: registrationCouncil.trim(),
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <Field label="Full name">
+        <input
+          required
+          autoComplete="name"
+          maxLength={200}
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Specialization">
+        <input
+          required
+          maxLength={200}
+          placeholder="e.g. General medicine"
+          value={specialization}
+          onChange={(e) => setSpecialization(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Registration number">
+        <input
+          required
+          maxLength={50}
+          autoCapitalize="characters"
+          spellCheck={false}
+          value={registrationNumber}
+          onChange={(e) => setRegistrationNumber(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="Registration council">
+        <input
+          required
+          maxLength={200}
+          placeholder="e.g. Maharashtra Medical Council"
+          value={registrationCouncil}
+          onChange={(e) => setRegistrationCouncil(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <p className="text-sm text-ink-muted">
+        Patients will see your registration as not verified until MediSynth
+        checks it. Being a Doctor doesn&apos;t show you any records: each
+        Patient decides whether you can see theirs.
+      </p>
+      <ErrorText
+        error={
+          failed
+            ? "We couldn't create your Doctor account. Check your details and try again."
+            : null
+        }
+      />
+      <Button disabled={pending}>Create my Doctor account</Button>
+    </form>
   );
 }
 

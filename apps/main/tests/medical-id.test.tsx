@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MedicalIdScreen } from "@/components/patient/medical-id";
 import {
+  DOCTOR,
   fakeApi,
   NEW_USER,
   PATIENT,
@@ -36,6 +37,16 @@ describe("Medical ID", () => {
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith("/onboarding"),
     );
+  });
+
+  it("sends a Doctor to the Doctor home, not the Patient screens", async () => {
+    const { api } = fakeApi(DOCTOR);
+    renderWithQuery(
+      <MedicalIdScreen auth={storedSessionAuth(true)} api={api} />,
+    );
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/doctor"));
+    expect(screen.queryByRole("img", { name: /qr code/i })).toBeNull();
   });
 
   it("sends a signed-out visitor to sign in", async () => {

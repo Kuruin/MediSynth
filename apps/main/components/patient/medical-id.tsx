@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect } from "react";
-import { useAuthSession, useMe } from "@/components/auth/account";
+import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Card } from "@/components/form";
 import type { ApiClient } from "@/lib/api/client";
@@ -25,7 +25,9 @@ export function MedicalIdScreen({
 
   useEffect(() => {
     if (session === null) router.replace("/sign-in");
-    else if (me.data && !me.data.onboarded) router.replace("/onboarding");
+    else if (me.data && me.data.role !== "patient") {
+      router.replace(homeFor(me.data));
+    }
   }, [session, me.data, router]);
 
   const medicalId = me.data?.patient?.medical_id;
