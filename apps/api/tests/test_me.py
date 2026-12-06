@@ -9,10 +9,9 @@ async def test_me_returns_the_signed_in_user(client: AsyncClient, actors: Actors
     response = await client.get("/me", headers=actors.patient_a.headers)
 
     assert response.status_code == 200
-    assert response.json() == {
-        "user_id": actors.patient_a.user_id,
-        "email": actors.patient_a.email,
-    }
+    body = response.json()
+    assert body["user_id"] == actors.patient_a.user_id
+    assert body["email"] == actors.patient_a.email
 
 
 async def test_me_without_a_token_is_401(client: AsyncClient, actors: Actors) -> None:

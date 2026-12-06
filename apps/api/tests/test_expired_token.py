@@ -20,6 +20,7 @@ from jwt.algorithms import ECAlgorithm
 from medisynth.api import create_app
 from medisynth.api.jwt import JwksVerifier
 from medisynth.settings import Settings
+from tests.harness import LocalSupabase
 
 SUPABASE_URL = "http://supabase.test"
 KID = "test-key"
@@ -31,7 +32,9 @@ def signing_key() -> ec.EllipticCurvePrivateKey:
 
 
 @pytest.fixture
-async def client(signing_key: ec.EllipticCurvePrivateKey) -> AsyncGenerator[AsyncClient]:
+async def client(
+    signing_key: ec.EllipticCurvePrivateKey, local_supabase: LocalSupabase
+) -> AsyncGenerator[AsyncClient]:
     public_jwk: dict[str, Any] = json.loads(ECAlgorithm.to_jwk(signing_key.public_key()))
     jwks = {"keys": [{**public_jwk, "kid": KID, "alg": "ES256", "use": "sig"}]}
 
@@ -40,7 +43,11 @@ async def client(signing_key: ec.EllipticCurvePrivateKey) -> AsyncGenerator[Asyn
         return httpx.Response(200, json=jwks)
 
     verifier = JwksVerifier(SUPABASE_URL, transport=httpx.MockTransport(serve_jwks))
-    app = create_app(Settings(supabase_url=SUPABASE_URL), verifier=verifier)
+    # /me reads the user's profile, so the app still needs the local database.
+    database_url = local_supabase.api_settings().database_url
+    app = create_app(
+        Settings(database_url=database_url, supabase_url=SUPABASE_URL), verifier=verifier
+    )
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
 
