@@ -16,7 +16,9 @@ from medisynth.domain.access import (
     AccessRequest,
     GrantDuration,
     GrantedPatient,
+    GrantSource,
     IncomingRequest,
+    PatientGrant,
     RequestStatus,
 )
 from medisynth.domain.access_log import AccessLogEntry, RequestOrigin
@@ -41,6 +43,10 @@ class AlreadyGranted(Exception):
 
 class RequestNotPending(Exception):
     """No pending request with this id is addressed to the Patient (decided, expired or none)."""
+
+
+class GrantNotActive(Exception):
+    """No active Access grant with this id is the Patient's (revoked, expired or none)."""
 
 
 async def expire_stale_requests(session: AsyncSession) -> None:
@@ -253,3 +259,69 @@ async def list_granted_patients(session: AsyncSession, doctor_id: UUID) -> list[
         )
         for row in rows
     ]
+
+
+async def list_active_grants(session: AsyncSession, patient_id: UUID) -> list[PatientGrant]:
+    """The Patient's active Access grants, soonest expiry first, with each Doctor's details."""
+    rows = await session.execute(
+        text(
+            "select g.id, g.doctor_id, g.source, g.granted_at, g.expires_at,"
+            " d.full_name, d.specialization, d.registration_number, d.registration_council,"
+            " d.registration_verified"
+            " from public.access_grants g"
+            " join public.doctors d on d.user_id = g.doctor_id"
+            " where g.patient_id = :patient_id and g.revoked_at is null and g.expires_at > now()"
+            " order by g.expires_at, g.granted_at"
+        ),
+        {"patient_id": patient_id},
+    )
+    return [
+        PatientGrant(
+            grant=AccessGrant(
+                id=row.id,
+                patient_id=patient_id,
+                doctor_id=row.doctor_id,
+                granted_at=row.granted_at,
+                expires_at=row.expires_at,
+            ),
+            source=cast(GrantSource, row.source),
+            doctor=DoctorDetails(
+                full_name=row.full_name,
+                specialization=row.specialization,
+                registration_number=row.registration_number,
+                registration_council=row.registration_council,
+            ),
+            registration_verified=row.registration_verified,
+        )
+        for row in rows
+    ]
+
+
+async def revoke_grant(
+    session: AsyncSession, patient_id: UUID, grant_id: UUID, origin: RequestOrigin
+) -> None:
+    """Revoke one of the Patient's active grants now and log ``grant.revoke``. The Doctor's
+    next request already runs without it. Raises ``GrantNotActive``."""
+    revoked = await session.scalar(
+        text(
+            "update public.access_grants set revoked_at = now()"
+            " where id = :id and patient_id = :patient_id"
+            " and revoked_at is null and expires_at > now()"
+            " returning id"
+        ),
+        {"id": grant_id, "patient_id": patient_id},
+    )
+    if revoked is None:
+        raise GrantNotActive
+    await write_access_log(
+        session,
+        AccessLogEntry(
+            patient_id=patient_id,
+            actor_type="patient",
+            actor_id=patient_id,
+            action="grant.revoke",
+            target_type="access_grant",
+            target_id=grant_id,
+            origin=origin,
+        ),
+    )

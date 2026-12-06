@@ -13,6 +13,9 @@ from medisynth.domain.people import DoctorDetails
 
 RequestStatus = Literal["pending", "approved", "declined", "expired", "cancelled"]
 
+GrantSource = Literal["request", "invite"]
+"""How the grant came about: an approved Access request or an accepted Doctor invite."""
+
 GrantDuration = Literal["7d", "30d", "6mo", "1y"]
 """How long an approval lasts: 7 days, 30 days (the default), 6 months or 1 year."""
 
@@ -58,6 +61,16 @@ class AccessGrant:
     doctor_id: UUID
     granted_at: datetime
     expires_at: datetime
+
+
+@dataclass(frozen=True)
+class PatientGrant:
+    """An active Access grant as the Patient sees it: with the Doctor's details."""
+
+    grant: AccessGrant
+    source: GrantSource
+    doctor: DoctorDetails
+    registration_verified: bool
 
 
 @dataclass(frozen=True)
