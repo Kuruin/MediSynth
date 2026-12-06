@@ -188,6 +188,24 @@ async def test_an_upload_of_another_patient_is_not_found_under_this_patient(
     assert got.status_code == 404
 
 
+async def test_an_upload_being_deleted_is_gone_from_the_doctors_view(
+    client: AsyncClient, harness: Harness, people: People
+) -> None:
+    await _granted(client, people.doctor, people.patient, people.medical_id)
+    await harness.admin_execute(
+        "update public.uploads set status = 'deleting' where id = :id",
+        {"id": UUID(people.upload["id"])},
+    )
+
+    timeline = await client.get(_timeline_url(people.patient), headers=people.doctor.headers)
+    file_url = await client.get(
+        _file_url(people.patient, people.upload["id"]), headers=people.doctor.headers
+    )
+
+    assert timeline.json()["reports"] == []
+    assert file_url.status_code == 404
+
+
 # Without an active grant
 
 

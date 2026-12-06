@@ -9,6 +9,8 @@ import {
   type AccessLogPage,
   createApiClient,
   type DoctorInvite,
+  type DoctorRequest,
+  type DoctorTimeline,
   type EmergencyCard,
   type EmergencyCardFieldName,
   type EmergencyCardFields,
@@ -146,6 +148,8 @@ export type AccessOptions = {
   patients?: GrantedPatient[];
   /** problem+json `type` (and status) to answer `POST /access-requests` with. */
   requestProblem?: { status: number; type: string };
+  /** The Doctor's own requests (`GET /doctor/requests`). */
+  myRequests?: DoctorRequest[];
 };
 
 export const OPEN_INVITE: DoctorInvite = {
@@ -262,6 +266,7 @@ export function fakeApi(
     retryFails = false,
     deleteFails = false,
     timeline = { reports: [] },
+    doctorRecords = {},
     access = {},
     invites = {},
   }: {
@@ -275,6 +280,9 @@ export function fakeApi(
     retryFails?: boolean;
     deleteFails?: boolean;
     timeline?: TimelineData;
+    /** Granted Patients' records by Patient id (`GET /doctor/patients/{id}/timeline`);
+     * any other id answers 403 `no-active-grant`. */
+    doctorRecords?: Record<string, DoctorTimeline>;
     access?: AccessOptions;
     invites?: InviteOptions;
   } = {},
@@ -295,6 +303,7 @@ export function fakeApi(
   const retried: string[] = [];
   const deleted: string[] = [];
   const fileUrlRequests: string[] = [];
+  const doctorFileUrlRequests: string[] = [];
   const uploadRoutes = async (request: Request, pathname: string) => {
     if (request.method === "GET" && pathname === "/uploads")
       return Response.json(uploads);
@@ -423,6 +432,33 @@ export function fakeApi(
       }
       return new Response(null, { status: 404 });
     }
+    const record =
+      /^\/doctor\/patients\/([^/]+)\/(timeline|uploads\/([^/]+)\/file-url)$/.exec(
+        pathname,
+      );
+    if (request.method === "GET" && record) {
+      if (me.role !== "doctor") return new Response(null, { status: 403 });
+      const [, patientId, , uploadId] = record;
+      const granted = doctorRecords[patientId!];
+      if (!granted)
+        return problem({
+          status: 403,
+          type: "https://medisynth.app/problems/no-active-grant",
+        });
+      if (!uploadId) return Response.json(granted);
+      doctorFileUrlRequests.push(`${patientId}/${uploadId}`);
+      const found = granted.reports.find((r) => r.upload_id === uploadId);
+      if (!found) return new Response(null, { status: 404 });
+      return Response.json({
+        url: `http://storage.test/doctor-signed/${uploadId}`,
+        mime_type: found.upload_mime_type,
+        expires_in: 300,
+      });
+    }
+    if (request.method === "GET" && pathname === "/doctor/requests") {
+      if (me.role !== "doctor") return new Response(null, { status: 403 });
+      return Response.json(access.myRequests ?? []);
+    }
     if (
       pathname.startsWith("/access-requests") ||
       pathname.startsWith("/grants") ||
@@ -544,6 +580,7 @@ export function fakeApi(
     retried,
     deleted,
     fileUrlRequests,
+    doctorFileUrlRequests,
     cardSaves: emergencyCard.saves,
     cardLog: emergencyCard.log,
     publicCardRequests,

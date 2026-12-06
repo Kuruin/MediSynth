@@ -85,9 +85,9 @@ describe("A granted Patient's record (Doctor)", () => {
     expect(text(document.body)).toMatch(/access until 5 Jan 2027/i);
     const list = screen.getByRole("list", { name: /asha patil's reports/i });
     const cards = within(list).getAllByRole("article");
-    expect(cards.map((c) => within(c).getByRole("heading").textContent)).toEqual(
-      ["Prescription", "Lab report"],
-    );
+    expect(
+      cards.map((c) => within(c).getByRole("heading").textContent),
+    ).toEqual(["Prescription", "Lab report"]);
     expect(text(cards[1])).toContain("Flagged on the report");
   });
 
