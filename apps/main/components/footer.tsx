@@ -1,258 +1,85 @@
 import Image from "next/image";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
+
+const COLUMNS = [
+  {
+    title: "Product",
+    links: [
+      { href: "#how-it-works", label: "How it works" },
+      { href: "#features", label: "Features" },
+      { href: "#for-doctors", label: "For doctors" },
+      { href: "#faq", label: "FAQ" },
+    ],
+  },
+  {
+    title: "Trust",
+    links: [
+      { href: "#privacy", label: "Privacy" },
+      { href: "#", label: "Privacy policy" },
+      { href: "#", label: "Terms" },
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      { href: "https://github.com/Kuruin/MediSynth", label: "GitHub" },
+      { href: "mailto:support@medisynth.health", label: "Contact" },
+    ],
+  },
+];
 
 export const Footer = () => {
   return (
     <footer
-      className={cn(
-        "font-secondary relative w-full overflow-hidden border-t border-neutral-200/70 bg-white px-6 pt-16 pb-6 sm:px-8 sm:pt-20 sm:pb-8 selection:bg-footer-selection selection:text-footer-blue",
-      )}
+      data-section="footer"
+      className="w-full border-t border-line bg-surface px-5 pt-16 pb-10 font-body sm:px-6 lg:px-8"
     >
-      <div
-        className={cn(
-          "mx-auto flex max-w-7xl flex-col justify-between gap-12 sm:flex-row md:px-8",
-        )}
-      >
-        <div className={cn("flex flex-col")}>
-          <Link
-            href="/"
-            className={cn(
-              "inline-flex items-center gap-2 text-base font-semibold tracking-tight text-neutral-900",
-            )}
+      <div className="mx-auto flex w-full max-w-6xl flex-col justify-between gap-12 md:flex-row">
+        <div className="max-w-xs">
+          <a
+            href="#"
+            className="inline-flex min-h-11 items-center gap-2 font-heading text-lg font-bold tracking-tight text-ink"
           >
             <Image
               src="/assets/logo.svg"
-              alt="MediSynth logo"
+              alt=""
               width={24}
               height={24}
-              className={cn("h-6 w-6 object-contain select-none")}
+              className="size-6 object-contain select-none"
             />
-            <span>MediSynth</span>
-          </Link>
-          <div className={cn("text-[14px] text-neutral-500 mt-6")}>
-            © copyright MediSynth {new Date().getFullYear()}. All rights
-            reserved.
-          </div>
+            MediSynth
+          </a>
+          <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+            Your medical reports, organised and explained. MediSynth does not
+            give medical advice.
+          </p>
         </div>
 
-        <div className={cn("grid grid-cols-2 gap-8 sm:grid-cols-4 sm:gap-10")}>
-          <div className={cn("flex flex-col space-y-5")}>
-            <p
-              className={cn(
-                "text-sm font-bold font-secondary text-neutral-600",
-              )}
-            >
-              Pages
-            </p>
-            <ul
-              className={cn(
-                "space-y-3.5 text-sm text-neutral-600 list-none p-0 m-0",
-              )}
-            >
-              <li>
-                <Link
-                  href="#features"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Features
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#how-it-works"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Solution
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#pricing"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Pricing
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#faq"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  FAQ
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Changelog
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div className={cn("flex flex-col space-y-5")}>
-            <p
-              className={cn(
-                "text-sm font-bold font-secondary text-neutral-600",
-              )}
-            >
-              Socials
-            </p>
-            <ul
-              className={cn(
-                "space-y-3.5 text-sm text-neutral-600 list-none p-0 m-0",
-              )}
-            >
-              <li>
-                <a
-                  href="https://twitter.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Twitter / X
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  LinkedIn
-                </a>
-              </li>
-              <li>
-                <a
-                  href="https://github.com/Kuruin/MediSynth"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  GitHub
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Discord Community
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div className={cn("flex flex-col space-y-5")}>
-            <p
-              className={cn(
-                "text-sm font-bold font-secondary text-neutral-600",
-              )}
-            >
-              Legal
-            </p>
-            <ul
-              className={cn(
-                "space-y-3.5 text-sm text-neutral-600 list-none p-0 m-0",
-              )}
-            >
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  HIPAA & Security
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Cookie Policy
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div className={cn("flex flex-col space-y-5")}>
-            <p
-              className={cn(
-                "text-sm font-bold font-secondary text-neutral-600",
-              )}
-            >
-              Account
-            </p>
-            <ul
-              className={cn(
-                "space-y-3.5 text-sm text-neutral-600 list-none p-0 m-0",
-              )}
-            >
-              <li>
-                <Link
-                  href="#signin"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Sign In
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#signup"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Get Started
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Book a Demo
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="#"
-                  className={cn("transition-colors hover:text-neutral-900")}
-                >
-                  Contact Support
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-12"
+        >
+          {COLUMNS.map((column) => (
+            <div key={column.title}>
+              <p className="text-sm font-semibold text-ink">{column.title}</p>
+              <ul className="mt-3">
+                {column.links.map((link) => (
+                  <li key={link.label}>
+                    <a
+                      href={link.href}
+                      className="inline-flex min-h-11 items-center text-sm text-ink-body transition-colors duration-150 ease-smooth hover:text-ink"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </div>
-
-      <div
-        aria-hidden="true"
-        className={cn(
-          "inset-x-0 mt-20 bg-linear-to-b from-neutral-50 to-neutral-200 bg-clip-text text-center text-5xl font-bold text-transparent md:text-9xl lg:text-[12rem] xl:text-[13rem]",
-        )}
-      >
-        MediSynth
-      </div>
+      <p className="mx-auto mt-12 w-full max-w-6xl border-t border-line pt-6 text-sm text-ink-muted">
+        © {new Date().getFullYear()} MediSynth
+      </p>
     </footer>
   );
 };

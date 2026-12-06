@@ -1,102 +1,62 @@
-import { cn } from "@/lib/utils";
+import { Section, SectionHeading } from "./landing/ui";
 
 const FAQ_ITEMS = [
   {
-    question: "What is a MediSynth Medical ID?",
+    question: "What is a Medical ID?",
     answer:
-      "A unique ID that keeps all of your medical records in one place. Instead of carrying paper reports, you share your Medical ID and the right people get access to your history.",
+      "A short code, like MS-7K3Q-92XD, that a doctor uses to ask for access to your records. It is not your ABHA number.",
   },
   {
     question: "Who can see my records?",
     answer:
-      "Only you, and the doctors you grant access to. Access is consent-based, and you stay in control of who can view your health history.",
+      "Only you, the doctors you grant access to, and anyone you give a Share link. Every view is recorded in your Access log.",
   },
   {
-    question: "What kinds of documents can I upload?",
+    question: "What can I upload?",
     answer:
-      "Prescriptions, lab reports, imaging reports, discharge summaries, and other medical documents. MediSynth reads them and adds the key details to your timeline.",
+      "PDFs and photos (JPG or PNG) of lab reports, prescriptions, discharge summaries and other medical reports, up to 20 MB each.",
   },
   {
-    question: "How does MediSynth help my doctor?",
+    question: "What if MediSynth reads a value wrongly?",
     answer:
-      "Doctors get a concise summary of your diagnoses, medications, allergies, and lab trends, so consultations spend less time piecing together old paperwork.",
+      "You can correct any Finding. The original value is kept, and the Finding shows that you corrected it.",
+  },
+  {
+    question: "Does MediSynth replace my doctor?",
+    answer:
+      "No. It organises your reports and explains them in plain words. Decisions about your health stay with you and your doctor.",
   },
 ];
 
 export const FAQ = () => {
   return (
-    <section
-      id="faq"
-      className={cn(
-        "w-full scroll-mt-24",
-        "px-4 py-20 sm:px-6 lg:px-8 lg:py-28",
-        "border-t border-neutral-100 bg-white",
-        "text-neutral-900",
-      )}
-    >
-      <div
-        className={cn(
-          "mx-auto w-full max-w-7xl",
-          "grid grid-cols-1 lg:grid-cols-12",
-          "gap-12 lg:gap-16",
-          "items-start",
-        )}
-      >
-        <div
-          className={cn("lg:col-span-4", "lg:sticky lg:top-28 lg:self-start")}
-        >
-          <h2
-            className={cn(
-              "text-2xl sm:text-3xl",
-              "font-semibold tracking-tight",
-              "text-neutral-900",
-            )}
-          >
-            Questions &amp; answers
-          </h2>
-          <p
-            className={cn(
-              "mt-3",
-              "text-sm leading-relaxed",
-              "text-neutral-500",
-            )}
-          >
-            Everything you need to know before getting started.
-          </p>
-          <a
-            href="mailto:support@medisynth.health"
-            className={cn(
-              "mt-5 inline-flex items-center gap-1.5",
-              "font-secondary text-sm font-semibold",
-              "text-neutral-900",
-            )}
-          >
-            <span className={cn("hover:underline hover:underline-offset-3")}>
-              Still stuck? Contact support
-            </span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        </div>
-
-        <div className={cn("lg:col-span-8", "space-y-8 sm:space-y-10")}>
+    <Section name="faq" id="faq" tone="soft" aria-labelledby="faq-title">
+      <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
+        <SectionHeading
+          id="faq-title"
+          eyebrow="FAQ"
+          title="Questions and answers"
+          className="lg:col-span-4"
+        />
+        <div className="divide-y divide-line rounded-panel border border-line bg-surface lg:col-span-8">
           {FAQ_ITEMS.map((item) => (
-            <div key={item.question}>
-              <h3 className={cn("text-base font-semibold", "text-neutral-900")}>
+            <details key={item.question} className="group px-5 sm:px-6">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 {item.question}
-              </h3>
-              <p
-                className={cn(
-                  "mt-2 max-w-2xl",
-                  "text-sm sm:text-[15px] leading-relaxed",
-                  "text-neutral-500",
-                )}
-              >
+                <span
+                  aria-hidden="true"
+                  className="text-xl text-ink-muted transition-transform duration-250 ease-smooth group-open:rotate-45 motion-reduce:transition-none"
+                >
+                  +
+                </span>
+              </summary>
+              <p className="pb-5 font-body text-base leading-relaxed text-ink-body">
                 {item.answer}
               </p>
-            </div>
+            </details>
           ))}
         </div>
       </div>
-    </section>
+    </Section>
   );
 };
