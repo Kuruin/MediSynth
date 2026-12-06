@@ -9,11 +9,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from medisynth.domain.access_log import RequestOrigin
 from medisynth.domain.medical_id import new_medical_id
 from medisynth.domain.people import (
     Account,
     Doctor,
     DoctorDetails,
+    Language,
     Patient,
     PatientDetails,
     Role,
@@ -75,6 +77,18 @@ async def get_account(session: AsyncSession, user_id: UUID) -> Account:
             registration_verified=row.registration_verified,
         )
     return Account(role=cast(Role, row.role), patient=patient, doctor=doctor)
+
+
+async def set_preferred_language(session: AsyncSession, user_id: UUID, language: Language) -> bool:
+    """Change the Patient's preferred language. False if the user is not a Patient."""
+    changed = await session.scalar(
+        text(
+            "update public.patients set preferred_language = :language"
+            " where user_id = :user_id returning user_id"
+        ),
+        {"user_id": user_id, "language": language},
+    )
+    return changed is not None
 
 
 async def _create_profile(session: AsyncSession, user_id: UUID, role: Role) -> None:
@@ -146,3 +160,17 @@ async def onboard_doctor(session: AsyncSession, user_id: UUID, details: DoctorDe
         },
     )
     return Doctor(details=details)
+
+
+async def request_account_deletion(session: AsyncSession, origin: RequestOrigin) -> bool:
+    """Delete the signed-in Patient's account: log ``account.delete``, delete their profile
+    (everything keyed on it cascades, so all access ends now) and queue ``delete_account`` for
+    the Storage objects and the auth user, all in this transaction. Asking again is harmless.
+    False if the user is not a Patient."""
+    requested = await session.scalar(
+        text(
+            "select public.request_account_deletion(cast(:ip as inet), cast(:user_agent as text))"
+        ),
+        {"ip": origin.ip, "user_agent": origin.user_agent},
+    )
+    return requested is not None

@@ -4,7 +4,7 @@ script ``medisynth-worker``).
 Jobs live in procrastinate's tables in the same Postgres (schema ``procrastinate``). They are
 queued by SQL in the same transaction as the change that needs them (``complete_upload`` and
 ``retry_upload`` call ``public.queue_process_upload``; ``request_upload_deletion`` calls
-``public.queue_delete_upload``), so the API never talks to procrastinate.
+``public.queue_delete_upload``; ``request_account_deletion`` calls ``public.queue_delete_account``), so the API never talks to procrastinate.
 
 Run it locally (from ``apps/api``, against the stack in ``MEDISYNTH_WORKER_DATABASE_URL``)::
 
@@ -22,6 +22,7 @@ from uuid import UUID
 
 import procrastinate
 
+from medisynth.auth_admin import AuthAdmin
 from medisynth.db.session import Database, create_engine
 from medisynth.extraction import Extractor, FixtureExtractor
 from medisynth.settings import WorkerSettings
@@ -31,6 +32,7 @@ from medisynth.worker.processing import Processor
 
 PROCESS_UPLOAD = "process_upload"
 DELETE_UPLOAD = "delete_upload"
+DELETE_ACCOUNT = "delete_account"
 
 RETRY = procrastinate.RetryStrategy(max_attempts=3, exponential_wait=4)
 """3 retries after the first attempt, waiting 4 s, 16 s, then 64 s."""
@@ -51,6 +53,10 @@ def build_app(processor: Processor, deleter: Deleter, conninfo: str) -> procrast
     async def delete_upload(upload_id: str) -> None:  # pyright: ignore[reportUnusedFunction]
         await deleter.delete_upload(UUID(upload_id))
 
+    @app.task(name=DELETE_ACCOUNT, retry=RETRY)
+    async def delete_account(user_id: str) -> None:  # pyright: ignore[reportUnusedFunction]
+        await deleter.delete_account(UUID(user_id))
+
     return app
 
 
@@ -66,12 +72,14 @@ async def run_worker(
         storage_key=settings.supabase_secret_key,
         extractor=extractor or FixtureExtractor(settings.extractor_fixtures),
     )
-    deleter = Deleter(db=db, storage=storage, storage_key=settings.supabase_secret_key)
+    auth = AuthAdmin(settings.supabase_url, settings.supabase_secret_key)
+    deleter = Deleter(db=db, storage=storage, storage_key=settings.supabase_secret_key, auth=auth)
     app = build_app(processor, deleter, settings.queue_conninfo)
     try:
         async with app.open_async():
             await app.run_worker_async(wait=wait, install_signal_handlers=wait)
     finally:
+        await auth.close()
         await storage.close()
         await db.dispose()
 
