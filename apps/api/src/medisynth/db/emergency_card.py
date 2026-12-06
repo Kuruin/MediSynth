@@ -1,7 +1,7 @@
 """``emergency_cards`` and its photo object. Every function runs in the caller's per-request
 session, as the Patient, so RLS decides what each one can see and write."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import cast
 from uuid import UUID
@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from medisynth.db.access_log import write_access_log
 from medisynth.domain.access_log import AccessLogEntry, RequestOrigin
 from medisynth.domain.emergency_card import EmergencyCardFields, FieldName, age_on
-from medisynth.domain.people import Sex
+from medisynth.domain.people import Language, Sex
 
 PHOTO_BUCKET = "emergency-photos"
 
@@ -48,6 +48,14 @@ class EmergencyCard:
     updated_at: datetime | None = None
     """None until the first save."""
     has_photo: bool = False
+    has_qr: bool = False
+    """The card has a QR token (only its hash is stored)."""
+    qr_token: str | None = None
+    """Set only on the card returned by the call that issued the token."""
+
+
+class CardInactive(Exception):
+    """Only an active card has a QR."""
 
 
 async def get_card(session: AsyncSession, patient_id: UUID) -> EmergencyCard:
@@ -56,6 +64,7 @@ async def get_card(session: AsyncSession, patient_id: UUID) -> EmergencyCard:
         await session.execute(
             text(
                 "select p.full_name, p.date_of_birth, p.sex, c.active, c.fields, c.updated_at,"
+                " public.emergency_card_has_token() as has_qr,"
                 " exists (select 1 from storage.objects o"
                 "   where o.bucket_id = :bucket and o.name = :photo) as has_photo"
                 " from public.patients p"
@@ -77,6 +86,7 @@ async def get_card(session: AsyncSession, patient_id: UUID) -> EmergencyCard:
         active=bool(row.active),
         updated_at=cast(datetime | None, row.updated_at),
         has_photo=bool(row.has_photo),
+        has_qr=bool(row.has_qr),
     )
 
 
@@ -124,10 +134,20 @@ async def save_card(
     return await get_card(session, patient_id)
 
 
+async def issue_token(session: AsyncSession) -> str | None:
+    """Give the signed-in Patient's active card a new QR token, replacing any old one.
+
+    Returns the token (only its hash is stored, so this is the one chance to show it), or
+    None if the card is not active."""
+    token = await session.scalar(text("select public.issue_emergency_card_token()"))
+    return cast(str | None, token)
+
+
 async def activate_card(
     session: AsyncSession, patient_id: UUID, origin: RequestOrigin
 ) -> EmergencyCard:
-    """Make the card active once every required field is answered (else ``CardIncomplete``).
+    """Make the card active once every required field is answered (else ``CardIncomplete``),
+    and issue its QR token if it has none (returned in ``qr_token``).
 
     Logs ``emergency_card.update``; activating an active card changes and logs nothing.
     """
@@ -137,5 +157,70 @@ async def activate_card(
     if not card.fields.complete:
         raise CardIncomplete(card.fields.missing())
     await _store(session, patient_id, card.fields, True)
+    token = None if card.has_qr else await issue_token(session)
     await log_card_update(session, patient_id, origin)
-    return await get_card(session, patient_id)
+    return replace(await get_card(session, patient_id), qr_token=token)
+
+
+async def regenerate_qr(
+    session: AsyncSession, patient_id: UUID, origin: RequestOrigin
+) -> EmergencyCard:
+    """Issue a new QR token for the active card (the old one stops working at once) and log
+    ``emergency_card.regenerate``. Raises ``CardInactive`` for an inactive card."""
+    token = await issue_token(session)
+    if token is None:
+        raise CardInactive()
+    await write_access_log(
+        session,
+        AccessLogEntry(
+            patient_id=patient_id,
+            actor_type="patient",
+            actor_id=patient_id,
+            action="emergency_card.regenerate",
+            target_type="emergency_card",
+            target_id=patient_id,
+            origin=origin,
+        ),
+    )
+    return replace(await get_card(session, patient_id), qr_token=token)
+
+
+@dataclass(frozen=True)
+class PublicCard:
+    """What ``get_emergency_card(token)`` returns: only what a first responder may see."""
+
+    identity: Identity
+    preferred_language: Language
+    fields: EmergencyCardFields
+    """Required fields, plus optional fields that are answered and visible; the rest are left
+    unanswered."""
+    updated_at: datetime
+    photo_path: str | None
+    """The photo object in ``PHOTO_BUCKET``, only if the Patient shows it."""
+
+
+async def read_public_card(
+    session: AsyncSession, token: str, origin: RequestOrigin
+) -> PublicCard | None:
+    """The active card this QR token opens, or None. Runs as ``anon``; the database function
+    logs ``emergency_card.view`` (actor ``emergency_public``) in this transaction."""
+    row = (
+        await session.execute(
+            text(
+                "select * from public.get_emergency_card("
+                "cast(:token as text), cast(:ip as inet), cast(:user_agent as text))"
+            ),
+            {"token": token, "ip": origin.ip, "user_agent": origin.user_agent},
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    return PublicCard(
+        identity=Identity(
+            full_name=cast(str, row.full_name), age=cast(int, row.age), sex=cast(Sex, row.sex)
+        ),
+        preferred_language=cast(Language, row.preferred_language),
+        fields=EmergencyCardFields.model_validate(row.fields),
+        updated_at=cast(datetime, row.updated_at),
+        photo_path=cast(str | None, row.photo_object),
+    )

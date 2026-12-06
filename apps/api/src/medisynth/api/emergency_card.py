@@ -1,7 +1,8 @@
 """``/emergency-card``: the Patient's Emergency card editor (spec #23 story 23, §6.4).
 
-The public view and the QR token are #48 (``GET /public/emergency/{token}``,
-``POST /emergency-card/regenerate``).
+The QR (story 24): activating the card issues its token, ``POST /emergency-card/regenerate``
+replaces it. Only a hash is stored, so the token is in ``qr_token`` of that one response only.
+The public view is ``api/emergency_public.py``.
 """
 
 from datetime import datetime
@@ -21,12 +22,14 @@ from medisynth.api.deps import (
 from medisynth.api.problems import Problem
 from medisynth.db.emergency_card import (
     PHOTO_BUCKET,
+    CardInactive,
     CardIncomplete,
     EmergencyCard,
     activate_card,
     get_card,
     log_card_update,
     photo_path,
+    regenerate_qr,
     save_card,
 )
 from medisynth.domain.emergency_card import EmergencyCardFields, FieldName
@@ -36,6 +39,7 @@ from medisynth.storage import Storage, StorageRefused
 router = APIRouter(tags=["emergency-card"], dependencies=PATIENTS_ONLY)
 
 CARD_INCOMPLETE = "https://medisynth.app/problems/emergency-card-incomplete"
+CARD_INACTIVE = "https://medisynth.app/problems/emergency-card-inactive"
 
 
 class CardIdentity(BaseModel):
@@ -57,6 +61,11 @@ class EmergencyCardView(BaseModel):
     fields: EmergencyCardFields
     missing: list[FieldName]
     """Required fields not answered yet, in display order: activation waits for these."""
+    has_qr: bool
+    """The card has a QR token. Only its hash is stored: the token itself is never re-sent."""
+    qr_token: str | None
+    """The new QR token, only in the response that issued it (the first activation or a
+    regenerate); the QR encodes the public card URL with it. None everywhere else."""
 
 
 class PhotoUpload(BaseModel):
@@ -79,6 +88,8 @@ async def _view(card: EmergencyCard, storage: Storage, token: str) -> EmergencyC
         photo_url=photo_url,
         fields=card.fields,
         missing=card.fields.missing(),
+        has_qr=card.has_qr,
+        qr_token=card.qr_token,
     )
 
 
@@ -131,6 +142,26 @@ async def activate_emergency_card(
         card = await activate_card(session, patient.user_id, origin)
     except CardIncomplete as e:
         raise _incomplete(e) from e
+    return await _view(card, storage, token)
+
+
+@router.post(
+    "/emergency-card/regenerate",
+    responses={409: {"description": "The card is not active, so it has no QR"}},
+)
+async def regenerate_emergency_qr(
+    patient: ConsentedPatient,
+    session: UserSession,
+    origin: Origin,
+    storage: StorageClient,
+    token: AccessToken,
+) -> EmergencyCardView:
+    """A new QR token (in ``qr_token``); the old QR stops working at once. Logged as
+    ``emergency_card.regenerate``."""
+    try:
+        card = await regenerate_qr(session, patient.user_id, origin)
+    except CardInactive as e:
+        raise Problem(409, type=CARD_INACTIVE, detail="Activate the card first") from e
     return await _view(card, storage, token)
 
 

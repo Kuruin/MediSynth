@@ -1,5 +1,9 @@
-"""Supabase Storage over HTTP, always with the signed-in user's own access token, so the
-Storage policies on ``storage.objects`` decide what the user may write (spec #23 §6.6)."""
+"""Supabase Storage over HTTP, with the signed-in user's own access token, so the Storage
+policies on ``storage.objects`` decide what the user may read and write (spec #23 §6.6).
+
+The one exception is ``sign_service_download``, for a public endpoint with no user: it signs
+with the project's secret key, and only after a SECURITY DEFINER function has named the object.
+"""
 
 from dataclasses import dataclass
 from urllib.parse import quote
@@ -33,10 +37,12 @@ class Storage:
         supabase_url: str,
         api_key: str,
         *,
+        secret_key: str | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base = f"{supabase_url.rstrip('/')}/storage/v1"
         self._api_key = api_key
+        self._secret_key = secret_key
         self._http = httpx.AsyncClient(timeout=10.0, transport=transport)
 
     async def sign_upload(
@@ -65,10 +71,27 @@ class Storage:
 
         Storage checks the user's select policy when signing.
         """
+        return await self._sign(bucket, path, access_token, self._api_key)
+
+    @property
+    def can_sign_as_service(self) -> bool:
+        return self._secret_key is not None
+
+    async def sign_service_download(self, bucket: str, path: str) -> str:
+        """Like ``sign_download``, but with the secret key, which bypasses Storage policies.
+
+        Only for an object a SECURITY DEFINER function has just allowed (the public Emergency
+        card photo); never for a path taken from a request.
+        """
+        if self._secret_key is None:
+            raise StorageRefused(503)
+        return await self._sign(bucket, path, self._secret_key, self._secret_key)
+
+    async def _sign(self, bucket: str, path: str, bearer: str, api_key: str) -> str:
         response = await self._http.post(
             f"{self._base}/object/sign/{bucket}/{quote(path)}",
             json={"expiresIn": DOWNLOAD_SECONDS},
-            headers={"Authorization": f"Bearer {access_token}", "apikey": self._api_key},
+            headers={"Authorization": f"Bearer {bearer}", "apikey": api_key},
         )
         if response.is_error:
             raise StorageRefused(response.status_code)
