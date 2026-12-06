@@ -41,6 +41,7 @@ class Identity:
 
 @dataclass(frozen=True)
 class EmergencyCard:
+    patient_id: UUID
     identity: Identity
     fields: EmergencyCardFields
     active: bool = False
@@ -66,6 +67,7 @@ async def get_card(session: AsyncSession, patient_id: UUID) -> EmergencyCard:
     ).one()
     born = cast(date, row.date_of_birth)
     return EmergencyCard(
+        patient_id=patient_id,
         identity=Identity(
             full_name=cast(str, row.full_name),
             age=age_on(born, date.today()),
@@ -92,7 +94,7 @@ async def _store(
     )
 
 
-async def _log_update(session: AsyncSession, patient_id: UUID, origin: RequestOrigin) -> None:
+async def log_card_update(session: AsyncSession, patient_id: UUID, origin: RequestOrigin) -> None:
     await write_access_log(
         session,
         AccessLogEntry(
@@ -118,7 +120,7 @@ async def save_card(
     if card.active and not fields.complete:
         raise CardIncomplete(fields.missing())
     await _store(session, patient_id, fields, card.active)
-    await _log_update(session, patient_id, origin)
+    await log_card_update(session, patient_id, origin)
     return await get_card(session, patient_id)
 
 
@@ -135,5 +137,5 @@ async def activate_card(
     if not card.fields.complete:
         raise CardIncomplete(card.fields.missing())
     await _store(session, patient_id, card.fields, True)
-    await _log_update(session, patient_id, origin)
+    await log_card_update(session, patient_id, origin)
     return await get_card(session, patient_id)

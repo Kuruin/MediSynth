@@ -104,23 +104,44 @@ class Answer[T](_Strict):
         return self.state is not None
 
 
+# Concrete answers, so the OpenAPI schema (and the web app's types) get readable names.
+class AllergiesAnswer(Answer[Annotated[list[Allergy], Field(max_length=20)]]):
+    pass
+
+
+class TextAnswer(Answer[Text]):
+    pass
+
+
+class ConditionsAnswer(Answer[CriticalConditions]):
+    pass
+
+
+class BloodGroupAnswer(Answer[BloodGroup]):
+    pass
+
+
+class ContactsAnswer(
+    Answer[Annotated[list[EmergencyContact], Field(max_length=MAX_EMERGENCY_CONTACTS)]]
+):
+    """Answered only with contacts: at least one is required to activate."""
+
+
 class EmergencyCardFields(_Strict):
     """Everything the Patient types on their card, in display order."""
 
     photo_visible: bool = False
     """Show the photo (if uploaded) on the public card."""
-    allergies: Answer[Annotated[list[Allergy], Field(max_length=20)]] = Answer()
-    blood_thinners: Answer[Text] = Answer()
-    critical_conditions: Answer[CriticalConditions] = Answer()
-    medications: Answer[Text] = Answer()
+    allergies: AllergiesAnswer = AllergiesAnswer()
+    blood_thinners: TextAnswer = TextAnswer()
+    critical_conditions: ConditionsAnswer = ConditionsAnswer()
+    medications: TextAnswer = TextAnswer()
     """Other current medications."""
-    implanted_devices: Answer[Text] = Answer()
-    blood_group: Answer[BloodGroup] = Answer()
+    implanted_devices: TextAnswer = TextAnswer()
+    blood_group: BloodGroupAnswer = BloodGroupAnswer()
     """Self-reported: the card labels it so."""
-    emergency_contacts: Answer[
-        Annotated[list[EmergencyContact], Field(max_length=MAX_EMERGENCY_CONTACTS)]
-    ] = Answer()
-    languages: Answer[Text] = Answer()
+    emergency_contacts: ContactsAnswer = ContactsAnswer()
+    languages: TextAnswer = TextAnswer()
     """Languages the Patient speaks."""
 
     @model_validator(mode="after")

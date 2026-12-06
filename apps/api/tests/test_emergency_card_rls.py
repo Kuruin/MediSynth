@@ -15,14 +15,14 @@ from medisynth.db.consent import accept_terms
 from medisynth.db.emergency_card import save_card
 from medisynth.db.people import onboard_patient
 from medisynth.domain.access_log import RequestOrigin
-from medisynth.domain.emergency_card import Answer, EmergencyCardFields
+from medisynth.domain.emergency_card import EmergencyCardFields, TextAnswer
 from medisynth.domain.people import PatientDetails
 from tests.harness import Actor, Actors, Harness
 
 DETAILS = PatientDetails(
     full_name="Kavya Rao", date_of_birth=date(1995, 8, 2), sex="female", preferred_language="en"
 )
-FIELDS = EmergencyCardFields(blood_thinners=Answer[str](state="none_known"))
+FIELDS = EmergencyCardFields(blood_thinners=TextAnswer(state="none_known"))
 
 
 @dataclass(frozen=True)

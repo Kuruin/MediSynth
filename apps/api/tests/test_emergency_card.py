@@ -254,3 +254,98 @@ async def test_a_user_who_is_not_a_patient_is_refused(client: AsyncClient, actor
 
     assert response.status_code == 403
     assert response.json()["type"] == "https://medisynth.app/problems/wrong-role"
+
+
+# A 1x1 PNG.
+PHOTO = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
+)
+
+
+async def _upload_photo(client: AsyncClient, actor: Actor) -> None:
+    issued = await client.post("/emergency-card/photo", headers=actor.headers)
+    assert issued.status_code == 200
+    async with AsyncClient() as browser:
+        uploaded = await browser.put(
+            issued.json()["upload_url"], content=PHOTO, headers={"Content-Type": "image/png"}
+        )
+    assert uploaded.status_code == 200, uploaded.text
+
+
+async def test_the_photo_uploads_to_the_private_bucket_under_the_patients_prefix(
+    client: AsyncClient, harness: Harness, patient: Actor
+) -> None:
+    before = (await client.get("/emergency-card", headers=patient.headers)).json()
+
+    await _upload_photo(client, patient)
+
+    assert (before["has_photo"], before["photo_url"]) == (False, None)
+    card = (await client.get("/emergency-card", headers=patient.headers)).json()
+    assert card["has_photo"] is True
+    async with AsyncClient() as browser:
+        assert (await browser.get(card["photo_url"])).content == PHOTO
+    async with harness.session_as(patient) as session:
+        objects = await session.execute(
+            text("select bucket_id, name from storage.objects where owner_id = :id"),
+            {"id": patient.user_id},
+        )
+        assert [tuple(row) for row in objects] == [("emergency-photos", f"{patient.user_id}/photo")]
+    async with AsyncClient() as anyone:
+        public = await anyone.get(
+            f"{harness.supabase.api_url}/storage/v1/object/public/"
+            f"emergency-photos/{patient.user_id}/photo"
+        )
+    assert public.status_code >= 400
+    assert [row[2] for row in await _log(harness, patient)] == ["emergency_card.update"]
+
+
+async def test_a_new_photo_replaces_the_old_one_and_can_be_removed(
+    client: AsyncClient, harness: Harness, patient: Actor
+) -> None:
+    await _upload_photo(client, patient)
+    await _upload_photo(client, patient)
+
+    removed = await client.delete("/emergency-card/photo", headers=patient.headers)
+
+    assert removed.status_code == 204
+    card = (await client.get("/emergency-card", headers=patient.headers)).json()
+    assert (card["has_photo"], card["photo_url"]) == (False, None)
+    assert len(await _log(harness, patient)) == 3
+
+
+async def test_a_photo_must_be_an_image(client: AsyncClient, patient: Actor) -> None:
+    issued = await client.post("/emergency-card/photo", headers=patient.headers)
+
+    async with AsyncClient() as browser:
+        uploaded = await browser.put(
+            issued.json()["upload_url"],
+            content=b"%PDF-1.4",
+            headers={"Content-Type": "application/pdf"},
+        )
+
+    assert uploaded.status_code >= 400
+    card = (await client.get("/emergency-card", headers=patient.headers)).json()
+    assert card["has_photo"] is False
+
+
+async def test_another_patient_cannot_read_the_photo(
+    client: AsyncClient, harness: Harness, patient: Actor, actors: Actors
+) -> None:
+    await _upload_photo(client, patient)
+
+    async with AsyncClient() as other:
+        signed = await other.post(
+            f"{harness.supabase.api_url}/storage/v1/object/sign/"
+            f"emergency-photos/{patient.user_id}/photo",
+            json={"expiresIn": 60},
+            headers=actors.patient_b.headers,
+        )
+        listed = await other.post(
+            f"{harness.supabase.api_url}/storage/v1/object/list/emergency-photos",
+            json={"prefix": f"{patient.user_id}/"},
+            headers=actors.patient_b.headers,
+        )
+
+    assert signed.status_code >= 400
+    assert listed.json() == []

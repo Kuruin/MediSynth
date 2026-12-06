@@ -7,20 +7,31 @@ The public view and the QR token are #48 (``GET /public/emergency/{token}``,
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 from pydantic import BaseModel
 
-from medisynth.api.deps import PATIENTS_ONLY, ConsentedPatient, Origin, UserSession
+from medisynth.api.deps import (
+    PATIENTS_ONLY,
+    AccessToken,
+    ConsentedPatient,
+    Origin,
+    StorageClient,
+    UserSession,
+)
 from medisynth.api.problems import Problem
 from medisynth.db.emergency_card import (
+    PHOTO_BUCKET,
     CardIncomplete,
     EmergencyCard,
     activate_card,
     get_card,
+    log_card_update,
+    photo_path,
     save_card,
 )
 from medisynth.domain.emergency_card import EmergencyCardFields, FieldName
 from medisynth.domain.people import Sex
+from medisynth.storage import Storage, StorageError
 
 router = APIRouter(tags=["emergency-card"], dependencies=PATIENTS_ONLY)
 
@@ -41,12 +52,23 @@ class EmergencyCardView(BaseModel):
     identity: CardIdentity
     """From the Patient's profile: always on the card."""
     has_photo: bool
+    photo_url: str | None
+    """A signed URL for the photo, valid for 5 minutes; None without a photo."""
     fields: EmergencyCardFields
     missing: list[FieldName]
     """Required fields not answered yet, in display order: activation waits for these."""
 
 
-def _view(card: EmergencyCard) -> EmergencyCardView:
+class PhotoUpload(BaseModel):
+    upload_url: str
+    """PUT the image here (JPEG, PNG or WebP, max 5 MB, with its Content-Type). It replaces
+    any earlier photo."""
+
+
+async def _view(card: EmergencyCard, storage: Storage, token: str) -> EmergencyCardView:
+    photo_url = None
+    if card.has_photo:
+        photo_url = await storage.signed_read_url(token, PHOTO_BUCKET, photo_path(card.patient_id))
     return EmergencyCardView(
         active=card.active,
         updated_at=card.updated_at,
@@ -54,6 +76,7 @@ def _view(card: EmergencyCard) -> EmergencyCardView:
             full_name=card.identity.full_name, age=card.identity.age, sex=card.identity.sex
         ),
         has_photo=card.has_photo,
+        photo_url=photo_url,
         fields=card.fields,
         missing=card.fields.missing(),
     )
@@ -74,25 +97,74 @@ _INCOMPLETE_RESPONSE: dict[int | str, dict[str, Any]] = {
 
 
 @router.get("/emergency-card")
-async def read_emergency_card(patient: ConsentedPatient, session: UserSession) -> EmergencyCardView:
-    return _view(await get_card(session, patient.user_id))
+async def read_emergency_card(
+    patient: ConsentedPatient, session: UserSession, storage: StorageClient, token: AccessToken
+) -> EmergencyCardView:
+    return await _view(await get_card(session, patient.user_id), storage, token)
 
 
 @router.put("/emergency-card", responses=_INCOMPLETE_RESPONSE)
 async def save_emergency_card(
-    body: EmergencyCardFields, patient: ConsentedPatient, session: UserSession, origin: Origin
+    body: EmergencyCardFields,
+    patient: ConsentedPatient,
+    session: UserSession,
+    origin: Origin,
+    storage: StorageClient,
+    token: AccessToken,
 ) -> EmergencyCardView:
     try:
-        return _view(await save_card(session, patient.user_id, body, origin))
+        card = await save_card(session, patient.user_id, body, origin)
     except CardIncomplete as e:
         raise _incomplete(e) from e
+    return await _view(card, storage, token)
 
 
 @router.post("/emergency-card/activate", responses=_INCOMPLETE_RESPONSE)
 async def activate_emergency_card(
-    patient: ConsentedPatient, session: UserSession, origin: Origin
+    patient: ConsentedPatient,
+    session: UserSession,
+    origin: Origin,
+    storage: StorageClient,
+    token: AccessToken,
 ) -> EmergencyCardView:
     try:
-        return _view(await activate_card(session, patient.user_id, origin))
+        card = await activate_card(session, patient.user_id, origin)
     except CardIncomplete as e:
         raise _incomplete(e) from e
+    return await _view(card, storage, token)
+
+
+@router.post("/emergency-card/photo")
+async def start_photo_upload(
+    patient: ConsentedPatient,
+    session: UserSession,
+    origin: Origin,
+    storage: StorageClient,
+    token: AccessToken,
+) -> PhotoUpload:
+    """A signed URL to upload the card photo to the Patient's own prefix in a private bucket.
+
+    Logged as ``emergency_card.update`` when issued.
+    """
+    path = photo_path(patient.user_id)
+    try:
+        url = await storage.signed_upload_url(token, PHOTO_BUCKET, path)
+    except StorageError as e:
+        raise Problem(502, detail="File storage is unavailable, try again") from e
+    await log_card_update(session, patient.user_id, origin)
+    return PhotoUpload(upload_url=url)
+
+
+@router.delete("/emergency-card/photo", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_photo(
+    patient: ConsentedPatient,
+    session: UserSession,
+    origin: Origin,
+    storage: StorageClient,
+    token: AccessToken,
+) -> None:
+    try:
+        await storage.remove(token, PHOTO_BUCKET, photo_path(patient.user_id))
+    except StorageError as e:
+        raise Problem(502, detail="File storage is unavailable, try again") from e
+    await log_card_update(session, patient.user_id, origin)

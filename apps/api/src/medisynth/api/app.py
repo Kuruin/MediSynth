@@ -9,6 +9,7 @@ from medisynth.api.jwt import JwksVerifier
 from medisynth.api.problems import install_problem_handlers
 from medisynth.db.session import Database, create_engine
 from medisynth.settings import Settings
+from medisynth.storage import Storage
 
 
 def create_app(
@@ -20,11 +21,13 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
         await app.state.db.dispose()
+        await app.state.storage.close()
 
     app = FastAPI(title="MediSynth API", lifespan=lifespan)
     # Engines connect lazily, so building the app never touches the network.
     app.state.db = Database(create_engine(settings.database_url))
     app.state.verifier = verifier or JwksVerifier(settings.supabase_url)
+    app.state.storage = Storage(settings.supabase_url, settings.supabase_publishable_key)
     install_problem_handlers(app)
     # Bearer tokens, not cookies: no credentials mode needed.
     app.add_middleware(

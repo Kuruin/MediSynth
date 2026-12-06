@@ -42,6 +42,7 @@ from medisynth.db.session import Database
 from medisynth.domain.access_log import RequestOrigin
 from medisynth.domain.auth import UserClaims
 from medisynth.domain.people import Role
+from medisynth.storage import Storage
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -66,6 +67,27 @@ async def current_user(
 
 
 CurrentUser = Annotated[UserClaims, Depends(current_user)]
+
+
+async def _access_token(
+    _user: CurrentUser,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> str:
+    if credentials is None:  # current_user already refused this; kept for the type checker
+        raise _unauthorized()
+    return credentials.credentials
+
+
+AccessToken = Annotated[str, Depends(_access_token)]
+"""The caller's verified access token, for calls to Supabase made as the user (Storage)."""
+
+
+def _storage(request: Request) -> Storage:
+    return request.app.state.storage
+
+
+StorageClient = Annotated[Storage, Depends(_storage)]
+"""Supabase Storage; pass it ``AccessToken`` so Storage applies the user's own policies."""
 
 
 async def _user_session(request: Request, user: CurrentUser) -> AsyncIterator[AsyncSession]:
