@@ -7,6 +7,8 @@
    ``process_upload`` job in the same transaction (the worker then sets ``processing`` and
    ``processed`` or ``failed``).
 4. ``POST /uploads/{id}/retry`` queues a ``failed`` Upload again.
+5. ``DELETE /uploads/{id}`` hides the Upload and queues ``delete_upload``, which logs
+   ``upload.delete`` and then removes the file and every row derived from it.
 
 ``GET /uploads/{id}/file-url`` opens the original file (story 11) with a 5-minute signed URL.
 """
@@ -37,6 +39,7 @@ from medisynth.db.uploads import (
     create_upload,
     get_upload,
     list_uploads,
+    request_deletion,
     retry_upload,
 )
 from medisynth.domain.access_log import AccessLogEntry
@@ -55,6 +58,7 @@ router = APIRouter(tags=["uploads"], dependencies=PATIENTS_ONLY)
 DUPLICATE = "https://medisynth.app/problems/duplicate-upload"
 FILE_MISSING = "https://medisynth.app/problems/upload-file-missing"
 NOT_FAILED = "https://medisynth.app/problems/upload-not-failed"
+BEING_DELETED = "https://medisynth.app/problems/upload-being-deleted"
 
 
 class UploadRequest(BaseModel):
@@ -114,7 +118,10 @@ def _not_found() -> Problem:
     status_code=status.HTTP_201_CREATED,
     responses={
         200: {"description": "This file's earlier Upload never received it: send it again"},
-        409: {"description": "Already uploaded: the same file is an earlier Upload"},
+        409: {
+            "description": "Already uploaded (the same file is an earlier Upload), or that"
+            " earlier Upload is still being deleted"
+        },
     },
 )
 async def start_upload(
@@ -133,6 +140,12 @@ async def start_upload(
             upload = await create_upload(session, patient.user_id, new, origin)
         retry = False
     except DuplicateUpload as e:
+        if e.existing.status == "deleting":
+            raise Problem(
+                409,
+                type=BEING_DELETED,
+                detail="This file is being deleted. Try again in a minute.",
+            ) from e
         if e.existing.status != "awaiting_file":
             raise Problem(
                 409, type=DUPLICATE, detail="Already uploaded", upload_id=str(e.existing.id)
@@ -208,6 +221,21 @@ async def get_one_upload(
     if upload is None:
         raise _not_found()
     return _out(upload)
+
+
+@router.delete(
+    "/uploads/{upload_id}",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={404: {"description": "No such Upload"}},
+)
+async def delete_upload(upload_id: UUID, session: UserSession) -> None:
+    """Permanently delete the Upload's file and everything derived from it (Reports, Findings,
+    Corrections). The Upload disappears at once; a background job does the deleting.
+
+    Not consent-gated: a Patient can always delete their data.
+    """
+    if not await request_deletion(session, upload_id):
+        raise _not_found()
 
 
 class FileUrlOut(BaseModel):
