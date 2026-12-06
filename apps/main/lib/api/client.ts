@@ -82,6 +82,64 @@ export async function acceptTerms(
   return data;
 }
 
+export type EmergencyCard = components["schemas"]["EmergencyCardView"];
+export type EmergencyCardFields = components["schemas"]["EmergencyCardFields"];
+export type EmergencyCardFieldName = EmergencyCard["missing"][number];
+
+/** 409 from saving or activating: these required fields are still unanswered. */
+export class CardIncompleteError extends ApiError {
+  constructor(readonly missing: EmergencyCardFieldName[]) {
+    super(409);
+  }
+}
+
+async function cardOrThrow(result: {
+  data?: EmergencyCard;
+  error?: unknown;
+  response: Response;
+}): Promise<EmergencyCard> {
+  if (result.data) return result.data;
+  const missing = (result.error as { missing?: EmergencyCardFieldName[] })
+    ?.missing;
+  if (result.response.status === 409 && missing)
+    throw new CardIncompleteError(missing);
+  throw new ApiError(result.response.status);
+}
+
+/** The Patient's Emergency card (an empty, inactive one before the first save). */
+export async function fetchEmergencyCard(
+  api: ApiClient,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.GET("/emergency-card"));
+}
+
+/** Save every field of the card (`PUT /emergency-card`). */
+export async function saveEmergencyCard(
+  api: ApiClient,
+  fields: EmergencyCardFields,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.PUT("/emergency-card", { body: fields }));
+}
+
+/** Activate the card; `CardIncompleteError` until every required field is answered. */
+export async function activateEmergencyCard(
+  api: ApiClient,
+): Promise<EmergencyCard> {
+  return cardOrThrow(await api.POST("/emergency-card/activate"));
+}
+
+/** A signed URL to PUT the card photo to (replacing any earlier one). */
+export async function startPhotoUpload(api: ApiClient): Promise<string> {
+  const { data, response } = await api.POST("/emergency-card/photo");
+  if (!data) throw new ApiError(response.status);
+  return data.upload_url;
+}
+
+export async function removeEmergencyPhoto(api: ApiClient): Promise<void> {
+  const { response } = await api.DELETE("/emergency-card/photo");
+  if (!response.ok) throw new ApiError(response.status);
+}
+
 export type Upload = components["schemas"]["UploadOut"];
 export type UploadStatus = Upload["status"];
 export type UploadMimeType = Upload["mime_type"];
