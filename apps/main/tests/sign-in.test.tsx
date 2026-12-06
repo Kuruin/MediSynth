@@ -1,11 +1,15 @@
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SignIn, type EmailAuth } from "@/components/auth/sign-in";
 import { createApiClient } from "@/lib/api/client";
 
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+beforeEach(() => router.replace.mockReset());
 afterEach(cleanup);
 
 const EMAIL = "visitor@example.com";
@@ -67,7 +71,7 @@ function fakeAuth() {
 }
 
 /** The API's GET /me, which only answers a request carrying the visitor's token. */
-function fakeApi() {
+function fakeApi(role: "patient" | null) {
   const calls: Request[] = [];
   const fetch = async (request: Request) => {
     calls.push(request);
@@ -76,14 +80,20 @@ function fakeApi() {
     if (request.headers.get("authorization") !== "Bearer token-for-visitor") {
       return new Response(null, { status: 401 });
     }
-    return Response.json({ user_id: USER_ID, email: EMAIL });
+    return Response.json({
+      user_id: USER_ID,
+      email: EMAIL,
+      role,
+      onboarded: role !== null,
+      patient: null,
+    });
   };
   return { fetch, calls };
 }
 
-function renderSignIn() {
+function renderSignIn(role: "patient" | null = null) {
   const { auth, spies, emit, accessToken } = fakeAuth();
-  const { fetch, calls } = fakeApi();
+  const { fetch, calls } = fakeApi(role);
   const api = createApiClient({
     baseUrl: "http://api.test",
     fetch,
@@ -165,5 +175,27 @@ describe("sign in with email", () => {
     expect(spies.signOut).toHaveBeenCalled();
     expect(await screen.findByLabelText(/email/i)).toBeTruthy();
     expect(screen.queryByText(/signed in as/i)).toBeNull();
+  });
+
+  it("sends a signed-in user without a role to onboarding", async () => {
+    const { emit } = renderSignIn(null);
+    await screen.findByLabelText(/email/i);
+
+    await emit("SIGNED_IN", session());
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/onboarding"),
+    );
+  });
+
+  it("sends a signed-in Patient to their Medical ID", async () => {
+    const { emit } = renderSignIn("patient");
+    await screen.findByLabelText(/email/i);
+
+    await emit("SIGNED_IN", session());
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith("/medical-id"),
+    );
   });
 });

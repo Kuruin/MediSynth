@@ -38,19 +38,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onboard */
+        post: operations["onboard_onboarding_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Me */
         Me: {
             /** Email */
             email: string | null;
+            /** Onboarded */
+            onboarded: boolean;
+            patient: components["schemas"]["PatientProfile"] | null;
+            /** Role */
+            role: ("patient" | "doctor") | null;
             /**
              * User Id
              * Format: uuid
              */
             user_id: string;
+        };
+        /** PatientOnboarding */
+        PatientOnboarding: {
+            /**
+             * Date Of Birth
+             * Format: date
+             */
+            date_of_birth: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Preferred Language
+             * @enum {string}
+             */
+            preferred_language: "en" | "hi" | "mr";
+            /**
+             * Role
+             * @constant
+             */
+            role: "patient";
+            /**
+             * Sex
+             * @enum {string}
+             */
+            sex: "female" | "male" | "other";
+        };
+        /** PatientProfile */
+        PatientProfile: {
+            /**
+             * Date Of Birth
+             * Format: date
+             */
+            date_of_birth: string;
+            /** Full Name */
+            full_name: string;
+            /** Medical Id */
+            medical_id: string;
+            /**
+             * Preferred Language
+             * @enum {string}
+             */
+            preferred_language: "en" | "hi" | "mr";
+            /**
+             * Sex
+             * @enum {string}
+             */
+            sex: "female" | "male" | "other";
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -99,6 +186,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    onboard_onboarding_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientOnboarding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Already onboarded: the role is chosen only once */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

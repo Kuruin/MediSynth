@@ -14,6 +14,14 @@ Sign-in (`/sign-in`) needs the local Supabase stack (`npx supabase start`) and t
 Mailpit (http://127.0.0.1:54324). Config is in `lib/config.ts`; override it with
 `.env.local` (see `.env.example`).
 
+## Account screens
+
+`GET /me` decides where a signed-in user goes: `/sign-in` → `/onboarding` until they have a
+role (chosen once), then a Patient → `/medical-id` (their Medical ID and a QR code that holds
+just the ID). Each screen reads the session with `useAuthSession` and `/me` with `useMe`
+(`components/auth/account.ts`) and redirects with `router.replace`. Shared form pieces are in
+`components/form.tsx`; component tests fake Auth and the API with `tests/support.tsx`.
+
 ## Calling the API
 
 Patient data goes from the browser straight to the API, never through Next.js server code,
