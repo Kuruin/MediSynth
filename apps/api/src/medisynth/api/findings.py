@@ -13,7 +13,7 @@ from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from medisynth.api.deps import PATIENTS_ONLY, ConsentedPatient, CurrentUser, Origin, UserSession
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.api.timeline import FindingOut, finding_out
 from medisynth.db.findings import (
     FieldNotCorrectable,
@@ -25,7 +25,6 @@ from medisynth.domain.timeline import FindingField
 
 router = APIRouter(tags=["record"], dependencies=PATIENTS_ONLY)
 
-_PROBLEMS = "https://medisynth.app/problems"
 
 CorrectedValue = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
@@ -63,7 +62,7 @@ class FindingCorrection(BaseModel):
 
 def _not_found() -> Problem:
     return Problem(
-        404, type=f"{_PROBLEMS}/finding-not-found", detail="No such Finding on your Timeline"
+        404, type=f"{PROBLEM_BASE}/finding-not-found", detail="No such Finding on your Timeline"
     )
 
 
@@ -87,7 +86,7 @@ async def patch_finding(
     except FieldNotCorrectable as e:
         raise Problem(
             422,
-            type=f"{_PROBLEMS}/field-not-correctable",
+            type=f"{PROBLEM_BASE}/field-not-correctable",
             detail="Those fields don't belong to this kind of Finding",
             fields=e.fields,
         ) from None

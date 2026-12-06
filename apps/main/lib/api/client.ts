@@ -115,9 +115,12 @@ export type GrantDuration = NonNullable<
 export type GrantedPatient = components["schemas"]["GrantedPatientOut"];
 export type PatientGrant = components["schemas"]["PatientGrantOut"];
 
+/** Every problem+json `type` the API sends is `${PROBLEM_BASE}/<kind>`. */
+export const PROBLEM_BASE = "https://medisynth.app/problems";
+
 /**
  * A non-2xx API answer with its problem+json `type` (e.g.
- * `https://medisynth.app/problems/request-pending`), when it has one.
+ * `${PROBLEM_BASE}/request-pending`), when it has one.
  */
 export class ApiProblem extends ApiError {
   constructor(

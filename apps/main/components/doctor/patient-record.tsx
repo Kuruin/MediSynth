@@ -12,12 +12,13 @@ import { openInNewTab, type OpenUrl } from "@/components/patient/timeline";
 import { Timeline } from "@/components/record/timeline";
 import {
   ApiProblem,
+  PROBLEM_BASE,
   type ApiClient,
   fetchPatientFileUrl,
   fetchPatientTimeline,
 } from "@/lib/api/client";
 
-const NO_ACTIVE_GRANT = "https://medisynth.app/problems/no-active-grant";
+const NO_ACTIVE_GRANT = `${PROBLEM_BASE}/no-active-grant`;
 
 /**
  * A granted Patient's record, read-only: who they are, when the Doctor's

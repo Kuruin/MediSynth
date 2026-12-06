@@ -16,6 +16,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 MEDIA_TYPE = "application/problem+json"
 
+PROBLEM_BASE = "https://medisynth.app/problems"
+"""Every problem ``type`` URI is ``f"{PROBLEM_BASE}/<kind>"``."""
+
 
 class Problem(Exception):
     def __init__(

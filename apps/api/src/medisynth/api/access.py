@@ -21,7 +21,7 @@ from medisynth.api.deps import (
     UserSession,
 )
 from medisynth.api.me import DoctorProfile
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.access import (
     AlreadyGranted,
     GrantNotActive,
@@ -50,8 +50,6 @@ from medisynth.domain.medical_id import is_medical_id
 
 doctor_router = APIRouter(tags=["access"], dependencies=DOCTORS_ONLY)
 patient_router = APIRouter(tags=["access"], dependencies=PATIENTS_ONLY)
-
-_PROBLEMS = "https://medisynth.app/problems"
 
 
 def _medical_id(value: str) -> str:
@@ -150,24 +148,24 @@ async def create_access_request(
         request = await request_access(session, user.user_id, body.medical_id, origin)
     except PatientNotFound as e:
         raise Problem(
-            404, type=f"{_PROBLEMS}/patient-not-found", detail="No Patient has this Medical ID"
+            404, type=f"{PROBLEM_BASE}/patient-not-found", detail="No Patient has this Medical ID"
         ) from e
     except RequestAlreadyPending as e:
         raise Problem(
             409,
-            type=f"{_PROBLEMS}/request-pending",
+            type=f"{PROBLEM_BASE}/request-pending",
             detail="You already asked this Patient; they have not decided yet",
         ) from e
     except AlreadyGranted as e:
         raise Problem(
             409,
-            type=f"{_PROBLEMS}/already-granted",
+            type=f"{PROBLEM_BASE}/already-granted",
             detail="This Patient has already granted you access",
         ) from e
     except RecentlyDeclined as e:
         raise Problem(
             409,
-            type=f"{_PROBLEMS}/recently-declined",
+            type=f"{PROBLEM_BASE}/recently-declined",
             detail="This Patient declined your request. You can ask again after 24 hours",
         ) from e
     return _out(request)
@@ -205,7 +203,7 @@ async def list_my_patients(user: CurrentUser, session: UserSession) -> list[Gran
 def _not_pending() -> Problem:
     return Problem(
         404,
-        type=f"{_PROBLEMS}/request-not-pending",
+        type=f"{PROBLEM_BASE}/request-not-pending",
         detail="This request is no longer waiting for your decision",
     )
 
@@ -295,6 +293,6 @@ async def revoke_access_grant(
     except GrantNotActive as e:
         raise Problem(
             404,
-            type=f"{_PROBLEMS}/grant-not-active",
+            type=f"{PROBLEM_BASE}/grant-not-active",
             detail="This access has already ended or been revoked",
         ) from e

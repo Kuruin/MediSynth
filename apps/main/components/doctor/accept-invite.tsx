@@ -9,18 +9,21 @@ import { clearReturnTo, rememberReturnTo } from "@/components/auth/return-to";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { formatDate } from "@/components/doctor/my-patients";
 import { Button, Card, ErrorText } from "@/components/form";
-import { acceptInvite, ApiProblem, type ApiClient } from "@/lib/api/client";
-
-const PROBLEMS = "https://medisynth.app/problems";
+import {
+  acceptInvite,
+  ApiProblem,
+  PROBLEM_BASE,
+  type ApiClient,
+} from "@/lib/api/client";
 
 const REFUSALS: Record<string, string> = {
-  [`${PROBLEMS}/invite-expired`]:
+  [`${PROBLEM_BASE}/invite-expired`]:
     "This invite has expired. Ask the patient to send a new one.",
-  [`${PROBLEMS}/invite-revoked`]: "The patient withdrew this invite.",
-  [`${PROBLEMS}/invite-accepted`]: "This invite has already been accepted.",
-  [`${PROBLEMS}/invite-wrong-email`]:
+  [`${PROBLEM_BASE}/invite-revoked`]: "The patient withdrew this invite.",
+  [`${PROBLEM_BASE}/invite-accepted`]: "This invite has already been accepted.",
+  [`${PROBLEM_BASE}/invite-wrong-email`]:
     "This invite was sent to a different email address. Sign out and sign in with the address the invite was sent to.",
-  [`${PROBLEMS}/invite-not-found`]:
+  [`${PROBLEM_BASE}/invite-not-found`]:
     "This invite link is not valid. Check you opened the whole link from the email.",
 };
 

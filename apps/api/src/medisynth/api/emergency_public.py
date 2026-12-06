@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from medisynth.api.deps import AnonSession, Origin, StorageClient
 from medisynth.api.emergency_card import CardIdentity
-from medisynth.api.problems import Problem
+from medisynth.api.problems import PROBLEM_BASE, Problem
 from medisynth.db.emergency_card import PHOTO_BUCKET, read_public_card
 from medisynth.domain.emergency_card import EmergencyCardFields
 from medisynth.domain.people import Language
@@ -19,7 +19,7 @@ from medisynth.storage import StorageRefused
 
 router = APIRouter(tags=["public"])
 
-CARD_NOT_FOUND = "https://medisynth.app/problems/emergency-card-not-found"
+CARD_NOT_FOUND = f"{PROBLEM_BASE}/emergency-card-not-found"
 
 
 class PublicEmergencyCard(BaseModel):

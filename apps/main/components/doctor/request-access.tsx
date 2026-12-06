@@ -21,22 +21,21 @@ import {
 import { formatDate } from "@/components/doctor/my-patients";
 import {
   ApiProblem,
+  PROBLEM_BASE,
   type ApiClient,
   type DoctorRequest,
   fetchMyRequests,
   requestAccess,
 } from "@/lib/api/client";
 
-const PROBLEMS = "https://medisynth.app/problems";
-
 const MESSAGES: Record<string, string> = {
-  [`${PROBLEMS}/patient-not-found`]:
+  [`${PROBLEM_BASE}/patient-not-found`]:
     "No Patient has this Medical ID. Check it with the Patient.",
-  [`${PROBLEMS}/request-pending`]:
+  [`${PROBLEM_BASE}/request-pending`]:
     "You already asked this Patient. They haven't decided yet.",
-  [`${PROBLEMS}/already-granted`]:
+  [`${PROBLEM_BASE}/already-granted`]:
     "This Patient has already granted you access.",
-  [`${PROBLEMS}/recently-declined`]:
+  [`${PROBLEM_BASE}/recently-declined`]:
     "This Patient declined your request. You can ask again after 24 hours.",
 };
 
