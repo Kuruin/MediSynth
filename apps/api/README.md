@@ -1,0 +1,41 @@
+# MediSynth API (`medisynth`)
+
+One Python package, two entry points ([ADR 0001](../../docs/adr/0001-python-fastapi-backend.md)):
+`medisynth.api:app` (FastAPI) and `medisynth.worker:main` (the worker, ADR 0005).
+
+```
+src/medisynth/
+  api/         FastAPI app, routes, auth (JWT via JWKS), problem+json, dependencies
+  db/          per-request session: every query runs as the user, RLS on (pyright strict)
+  domain/      plain types and rules, no I/O (pyright strict)
+  extraction/  Extractor interface (spec §8)
+  worker/      background jobs
+  settings.py  MEDISYNTH_* environment variables
+tests/
+  harness.py   act as Patient A, Patient B, a Doctor or anon against local Supabase
+```
+
+## Run
+
+Needs Python 3.12 via [uv](https://docs.astral.sh/uv/) and a local Supabase stack
+(see [`supabase/README.md`](../../supabase/README.md)).
+
+```sh
+uv sync
+uv run uvicorn medisynth.api:app --reload    # http://127.0.0.1:8000/health
+uv run ruff check . && uv run ruff format --check .
+uv run pyright
+uv run pytest                                 # needs `npx supabase start` for DB tests
+```
+
+The defaults in `settings.py` point at the default local stack. For another stack, set
+`MEDISYNTH_DATABASE_URL` (as the `medisynth_api` role) and `MEDISYNTH_SUPABASE_URL`.
+
+## How a request reaches the database
+
+`api/deps.py` verifies the bearer token against the project's JWKS (`api/jwt.py`), then
+`db/session.py` opens one transaction, runs `set local role authenticated` and sets
+`request.jwt.claims`, so `auth.uid()` works in RLS policies. The API connects as
+`medisynth_api`, which has no `BYPASSRLS` and can only become `authenticated` or `anon`
+([ADR 0003](../../docs/adr/0003-all-patient-data-through-the-api.md)). Errors are
+problem+json (`api/problems.py`).
