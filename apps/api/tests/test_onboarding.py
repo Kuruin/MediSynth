@@ -1,5 +1,5 @@
-"""Onboarding (spec #23 stories 2 and 6): a new user chooses Patient, enters a profile and
-gets a Medical ID. The role never changes afterwards."""
+"""Onboarding (spec #23 stories 2, 5 and 6): a new user chooses Patient or Doctor and enters a
+profile; a Patient gets a Medical ID. The role never changes afterwards."""
 
 from collections.abc import AsyncGenerator
 from typing import Any
@@ -37,6 +37,7 @@ async def test_a_new_user_has_no_role_and_needs_onboarding(
     assert body["role"] is None
     assert body["onboarded"] is False
     assert body["patient"] is None
+    assert body["doctor"] is None
 
 
 async def test_onboarding_as_a_patient_creates_the_profile_and_a_medical_id(
@@ -80,12 +81,75 @@ async def test_a_second_onboarding_is_rejected_and_changes_nothing(
     assert me["patient"] == first.json()["patient"]
 
 
-async def test_onboarding_as_a_doctor_is_not_open_yet(client: AsyncClient, newcomer: Actor) -> None:
+DOCTOR: dict[str, Any] = {
+    "role": "doctor",
+    "full_name": "Dr Meera Joshi",
+    "specialization": "General medicine",
+    "registration_number": "MMC-2011-04521",
+    "registration_council": "Maharashtra Medical Council",
+}
+
+
+async def test_onboarding_as_a_doctor_creates_an_unverified_doctor_profile(
+    client: AsyncClient, newcomer: Actor
+) -> None:
+    response = await client.post("/onboarding", json=DOCTOR, headers=newcomer.headers)
+
+    assert response.status_code == 201
+    me = (await client.get("/me", headers=newcomer.headers)).json()
+    assert me["role"] == "doctor"
+    assert me["onboarded"] is True
+    assert me["patient"] is None
+    assert me["doctor"] == {
+        "full_name": "Dr Meera Joshi",
+        "specialization": "General medicine",
+        "registration_number": "MMC-2011-04521",
+        "registration_council": "Maharashtra Medical Council",
+        "registration_verified": False,
+    }
+    assert response.json() == me
+
+
+async def test_a_doctor_cannot_mark_their_own_registration_verified(
+    client: AsyncClient, newcomer: Actor
+) -> None:
     response = await client.post(
-        "/onboarding", json={**PROFILE, "role": "doctor"}, headers=newcomer.headers
+        "/onboarding", json={**DOCTOR, "registration_verified": True}, headers=newcomer.headers
     )
 
     assert response.status_code == 422
+    me = (await client.get("/me", headers=newcomer.headers)).json()
+    assert me["role"] is None
+
+
+async def test_a_doctor_cannot_also_become_a_patient(client: AsyncClient, newcomer: Actor) -> None:
+    await client.post("/onboarding", json=DOCTOR, headers=newcomer.headers)
+
+    response = await client.post("/onboarding", json=PROFILE, headers=newcomer.headers)
+
+    assert response.status_code == 409
+    me = (await client.get("/me", headers=newcomer.headers)).json()
+    assert me["role"] == "doctor"
+    assert me["patient"] is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"full_name": "   "},
+        {"specialization": ""},
+        {"registration_number": "x" * 51},
+        {"registration_council": "   "},
+    ],
+)
+async def test_an_invalid_doctor_profile_is_rejected_without_echoing_it(
+    client: AsyncClient, newcomer: Actor, change: dict[str, str]
+) -> None:
+    response = await client.post("/onboarding", json={**DOCTOR, **change}, headers=newcomer.headers)
+
+    assert response.status_code == 422
+    value = next(iter(change.values())).strip()
+    assert not value or value not in response.text
     me = (await client.get("/me", headers=newcomer.headers)).json()
     assert me["role"] is None
 

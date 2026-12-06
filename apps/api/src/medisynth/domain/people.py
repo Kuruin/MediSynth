@@ -28,11 +28,29 @@ class Patient:
 
 
 @dataclass(frozen=True)
+class DoctorDetails:
+    """What a new Doctor enters at onboarding: their declared medical registration."""
+
+    full_name: str
+    specialization: str
+    registration_number: str
+    registration_council: str
+
+
+@dataclass(frozen=True)
+class Doctor:
+    details: DoctorDetails
+    registration_verified: bool = False
+    """Only MediSynth sets this; until then Patients see "registration not verified"."""
+
+
+@dataclass(frozen=True)
 class Account:
     """A signed-in user's standing: ``role`` is None until they finish onboarding."""
 
     role: Role | None
     patient: Patient | None = None
+    doctor: Doctor | None = None
 
     @property
     def onboarded(self) -> bool:
