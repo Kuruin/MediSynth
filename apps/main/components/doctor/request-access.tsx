@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -9,7 +8,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { DoctorLinks } from "@/components/doctor/links";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
@@ -61,9 +60,7 @@ export function RequestAccessScreen({
   api: ApiClient;
   camera?: Camera;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "doctor");
   const [medicalId, setMedicalId] = useState("");
   const [scanning, setScanning] = useState(false);
   // Known only in the browser: false while prerendering, so hydration matches.
@@ -79,13 +76,6 @@ export function RequestAccessScreen({
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["doctor-requests"] }),
   });
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "doctor") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const title = "Request access";
   if (!session || me.data?.role !== "doctor") {

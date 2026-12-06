@@ -3,13 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
-import {
-  homeFor,
-  meQueryKey,
-  useAuthSession,
-  useMe,
-} from "@/components/auth/account";
+import { type FormEvent, useState } from "react";
+import { meQueryKey, useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText } from "@/components/form";
 import { Choice, LANGUAGES } from "@/components/onboarding/onboarding";
@@ -33,16 +28,8 @@ export function SettingsScreen({
   api: ApiClient;
 }) {
   const router = useRouter();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const patient = me.data?.patient;
   if (session && me.isError) {

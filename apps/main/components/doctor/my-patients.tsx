@@ -2,9 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { DoctorLinks } from "@/components/doctor/links";
 import { Card } from "@/components/form";
@@ -30,22 +28,13 @@ export function MyPatientsScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "doctor");
   const isDoctor = me.data?.role === "doctor";
   const patients = useQuery({
     queryKey: ["doctor-patients", session?.user.id],
     queryFn: () => fetchMyPatients(api),
     enabled: isDoctor,
   });
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "doctor") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const title = "Your Patients";
   if (session && (me.isError || patients.isError)) {

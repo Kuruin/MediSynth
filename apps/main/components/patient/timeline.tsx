@@ -2,9 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { ErrorText } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
@@ -47,18 +45,9 @@ export function TimelineScreen({
   api: ApiClient;
   openUrl?: OpenUrl;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
   const consented = useConsentGate(api, userId, me.data?.role);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const timeline = useQuery({
     queryKey: timelineQueryKey(userId),

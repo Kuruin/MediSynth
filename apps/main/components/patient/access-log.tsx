@@ -1,9 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
@@ -85,17 +83,8 @@ export function AccessLogScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const consented = useConsentGate(api, session?.user.id, me.data?.role);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const log = useInfiniteQuery({
     queryKey: accessLogQueryKey(session?.user.id),

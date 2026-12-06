@@ -2,6 +2,7 @@
 
 import type { Session } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { returnTo } from "@/components/auth/return-to";
 import type { EmailAuth } from "@/components/auth/sign-in";
@@ -40,6 +41,28 @@ export function useAuthSession(
     return () => data.subscription.unsubscribe();
   }, [auth]);
   return session;
+}
+
+/**
+ * For a screen only `role` may use: sends a signed-out visitor to `/sign-in`
+ * and anyone with another role (or none) to their own `homeFor`. Returns the
+ * session (undefined while loading) and the `GET /me` query.
+ */
+export function useRoleGuard(
+  auth: Pick<EmailAuth, "onAuthStateChange">,
+  api: ApiClient,
+  role: "patient" | "doctor",
+) {
+  const router = useRouter();
+  const session = useAuthSession(auth);
+  const me = useMe(api, session?.user.id);
+  useEffect(() => {
+    if (session === null) router.replace("/sign-in");
+    else if (me.data && me.data.role !== role) {
+      router.replace(homeFor(me.data));
+    }
+  }, [session, me.data, role, router]);
+  return { session, me };
 }
 
 export function meQueryKey(userId: string | undefined) {

@@ -2,9 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useState, type ChangeEvent } from "react";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText } from "@/components/form";
 import { useConsentGate } from "@/components/patient/consent";
@@ -94,11 +93,9 @@ export function PatientHome({
   api: ApiClient;
   sendFile: SendFile;
 }) {
-  const router = useRouter();
   const queryClient = useQueryClient();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
   const consented = useConsentGate(api, userId, me.data?.role);
   const uploads = useQuery({
     queryKey: uploadsQueryKey(userId),
@@ -109,13 +106,6 @@ export function PatientHome({
       inProgress(query.state.data) ? PROCESSING_REFRESH_MS : false,
   });
   const [done, setDone] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const send = useMutation({
     mutationFn: async (file: File) => {

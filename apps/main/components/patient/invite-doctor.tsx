@@ -2,9 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useId, useState, type FormEvent } from "react";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { formatDate } from "@/components/doctor/my-patients";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
@@ -38,23 +37,14 @@ export function InviteDoctorScreen({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
   const consented = useConsentGate(api, userId, me.data?.role);
   const invites = useQuery({
     queryKey: invitesQueryKey(userId),
     queryFn: () => fetchInvites(api),
     enabled: consented && userId !== undefined,
   });
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const title = "Invite a doctor";
   if (session && (me.isError || invites.isError)) {

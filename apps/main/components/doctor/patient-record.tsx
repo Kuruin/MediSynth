@@ -2,9 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { formatDate } from "@/components/doctor/my-patients";
 import { ErrorText } from "@/components/form";
@@ -36,17 +34,8 @@ export function PatientRecordScreen({
   patientId: string;
   openUrl?: OpenUrl;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
+  const { session, me } = useRoleGuard(auth, api, "doctor");
   const isDoctor = me.data?.role === "doctor";
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "doctor") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
 
   const record = useQuery({
     queryKey: ["doctor-record", session?.user.id, patientId],

@@ -1,8 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { DoctorLinks } from "@/components/doctor/links";
 import { Card } from "@/components/form";
@@ -21,16 +19,7 @@ export function DoctorHome({
   auth: Pick<EmailAuth, "onAuthStateChange">;
   api: ApiClient;
 }) {
-  const router = useRouter();
-  const session = useAuthSession(auth);
-  const me = useMe(api, session?.user.id);
-
-  useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "doctor") {
-      router.replace(homeFor(me.data));
-    }
-  }, [session, me.data, router]);
+  const { session, me } = useRoleGuard(auth, api, "doctor");
 
   const doctor = me.data?.doctor;
   if (session && me.isError) {

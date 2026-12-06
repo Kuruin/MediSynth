@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { homeFor, useAuthSession, useMe } from "@/components/auth/account";
+import { homeFor, useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { Button, Card, ErrorText } from "@/components/form";
 import {
@@ -101,19 +101,16 @@ export function ConsentScreen({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const session = useAuthSession(auth);
+  const { session, me } = useRoleGuard(auth, api, "patient");
   const userId = session?.user.id;
-  const me = useMe(api, userId);
   const isPatient = me.data?.role === "patient";
   const consent = useProcessingConsent(api, userId, isPatient);
   const accepted = consent.data?.accepted_at != null;
 
   useEffect(() => {
-    if (session === null) router.replace("/sign-in");
-    else if (me.data && me.data.role !== "patient") {
-      router.replace(homeFor(me.data));
-    } else if (accepted) router.replace(PATIENT_HOME);
-  }, [session, me.data, accepted, router]);
+    // Only a Patient's consent is ever fetched, so this never fights the guard.
+    if (accepted) router.replace(PATIENT_HOME);
+  }, [accepted, router]);
 
   const accept = useMutation({
     mutationFn: (version: string) => acceptTerms(api, version),
