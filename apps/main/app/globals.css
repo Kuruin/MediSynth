@@ -1,47 +1,66 @@
 @import "tailwindcss";
 
 @theme {
-    --color-charcoal-900: #202020;
-    --color-footer-blue: #0099FF;
-    --color-footer-selection: #E6F5FF;
+  /* Direction D design tokens, provisional for the Avishkar demo (docs/adr/0009). */
+  /* Ink and surfaces */
+  --color-ink: #202020; /* headings, primary buttons */
+  --color-ink-body: #61646b; /* body text */
+  --color-ink-muted: #6b6e75; /* captions, meta */
+  --color-line: #ececec; /* card borders, dividers */
+  --color-line-strong: #e2e2e2; /* secondary button border */
+  --color-surface: #ffffff;
+  --color-surface-soft: #f6f6f4; /* alternating sections, bento background */
 
-    /* Direction D design tokens, provisional for the Avishkar demo (docs/adr/0009). */
-    /* Ink and surfaces */
-    --color-ink: #202020;          /* headings, primary buttons */
-    --color-ink-body: #61646B;     /* body text */
-    --color-ink-muted: #6B6E75;    /* captions, meta */
-    --color-line: #ECECEC;         /* card borders, dividers */
-    --color-line-strong: #E2E2E2;  /* secondary button border */
-    --color-surface: #FFFFFF;
-    --color-surface-soft: #F6F6F4; /* alternating sections, bento background */
+  /* Accent: coral. Use only for what needs attention. */
+  --color-accent: #f17463; /* markers, dots, icon details */
+  --color-accent-text: #d2523f; /* large accent text (headline word) */
+  --color-accent-strong: #b4432f; /* small accent text: eyebrows, "above range" */
+  --color-accent-tint: #fdece8; /* tag backgrounds */
+  --color-ok: #1f7d50;
+  --color-ok-tint: #e6f4ec;
 
-    /* Accent: coral. Use only for what needs attention. */
-    --color-accent: #F17463;       /* markers, dots, icon details */
-    --color-accent-text: #D2523F;  /* large accent text (headline word) */
-    --color-accent-strong: #B4432F;/* small accent text: eyebrows, "above range" */
-    --color-accent-tint: #FDECE8;  /* tag backgrounds */
-    --color-ok: #1F7D50;
-    --color-ok-tint: #E6F4EC;
+  /* Radius */
+  --radius-control: 12px; /* buttons, inputs */
+  --radius-card: 20px;
+  --radius-panel: 24px; /* bento tiles, large cards */
 
-    /* Radius */
-    --radius-control: 12px;        /* buttons, inputs */
-    --radius-card: 20px;
-    --radius-panel: 24px;          /* bento tiles, large cards */
+  /* Spacing: Tailwind's 4px scale. Sections use 96px top and bottom on desktop. */
+  --spacing-section: 96px;
 
-    /* Spacing: Tailwind's 4px scale. Sections use 96px top and bottom on desktop. */
-    --spacing-section: 96px;
-
-    /* Motion (transitions.dev scale) */
-    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
-    --duration-quick: 150ms;       /* closes, colour changes, text swap */
-    --duration-fast: 250ms;        /* opens, tabs, accordion */
-    --duration-slow: 400ms;        /* panels, pop-ins */
-    --duration-very-slow: 500ms;   /* hero entrance, success check */
+  /* Motion (transitions.dev scale) */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-quick: 150ms; /* closes, colour changes, text swap */
+  --duration-fast: 250ms; /* opens, tabs, accordion */
+  --duration-slow: 400ms; /* panels, pop-ins */
+  --duration-very-slow: 500ms; /* hero entrance, success check */
 }
 
 /* `inline` so the utilities resolve the next/font variables set on <body>. */
 @theme inline {
-    --font-secondary: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-    --font-caption: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  /* Direction D: Manrope headings, Inter body, Noto Sans Devanagari for Hindi and Marathi.
+       Devanagari is in every stack so a stray Hindi word in English text still renders well. */
+  --font-heading:
+    var(--font-manrope), var(--font-noto-devanagari), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-body:
+    var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-devanagari:
+    var(--font-noto-devanagari), var(--font-inter), ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+@layer base {
+  /* Devanagari needs more line height than Latin so matras are not clipped. */
+  :lang(hi),
+  :lang(mr) {
+    line-height: 1.7;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
