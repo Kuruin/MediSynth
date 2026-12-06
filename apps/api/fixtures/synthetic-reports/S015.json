@@ -1,0 +1,61 @@
+{
+  "upload_id": "S015",
+  "kind": "printed_prescription",
+  "synthetic": true,
+  "languages": [
+    "en"
+  ],
+  "reports": [
+    {
+      "report_type": "prescription",
+      "report_date": "2026-10-24",
+      "pages": [
+        1
+      ],
+      "patient_as_printed": {
+        "name": "Kavita Iyer",
+        "age": 47,
+        "sex": "F"
+      },
+      "findings": [],
+      "medications": [
+        {
+          "name_as_printed": "Tab. Clopidogrel 75 mg",
+          "dose": "75 mg",
+          "frequency": "0-1-0",
+          "duration": "1 month",
+          "instructions": "after lunch"
+        },
+        {
+          "name_as_printed": "Cap. Vitamin D3 60000 IU",
+          "dose": "60000 IU",
+          "frequency": "once a week",
+          "duration": "5 days",
+          "instructions": "with milk"
+        },
+        {
+          "name_as_printed": "Tab. Metformin 500 mg",
+          "dose": "500 mg",
+          "frequency": "1-0-1",
+          "duration": "7 days",
+          "instructions": "after food"
+        },
+        {
+          "name_as_printed": "Tab. Glimepiride 1 mg",
+          "dose": "1 mg",
+          "frequency": "1-0-0",
+          "duration": "3 months",
+          "instructions": "before breakfast"
+        },
+        {
+          "name_as_printed": "Tab. Pantoprazole 40 mg",
+          "dose": "40 mg",
+          "frequency": "1-0-0",
+          "duration": "continue",
+          "instructions": "before breakfast"
+        }
+      ]
+    }
+  ],
+  "notes": ""
+}

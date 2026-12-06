@@ -1,0 +1,25 @@
+{
+  "upload_id": "S023",
+  "kind": "discharge_summary",
+  "synthetic": true,
+  "languages": [
+    "en"
+  ],
+  "reports": [
+    {
+      "report_type": "discharge_summary",
+      "report_date": "2025-08-29",
+      "pages": [
+        1
+      ],
+      "patient_as_printed": {
+        "name": "Rahul Nair",
+        "age": 51,
+        "sex": "M"
+      },
+      "findings": [],
+      "medications": []
+    }
+  ],
+  "notes": "no Findings expected; tests classification and Patient summary only"
+}

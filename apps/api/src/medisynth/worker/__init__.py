@@ -1,14 +1,83 @@
-"""Background worker. Entry point: ``medisynth.worker:main`` (console script ``medisynth-worker``).
+"""Background worker (spec #23 §8, ADR 0005). Entry point: ``medisynth.worker:main`` (console
+script ``medisynth-worker``).
 
-The procrastinate app, its jobs and ``POST /internal/wake`` arrive with the processing ticket
-(spec §8, ADR 0005). Until then this entry point only proves the package wiring.
+Jobs live in procrastinate's tables in the same Postgres (schema ``procrastinate``). They are
+queued by SQL in the same transaction as the change that needs them (``complete_upload`` and
+``retry_upload`` call ``public.queue_process_upload``), so the API never talks to procrastinate.
+
+Run it locally (from ``apps/api``, against the stack in ``MEDISYNTH_WORKER_DATABASE_URL``)::
+
+    uv run medisynth-worker           # process every waiting job, then exit
+    uv run medisynth-worker --watch   # keep listening for new jobs (Ctrl+C to stop)
+
+Waking a scaled-to-zero worker from Supabase (``POST /internal/wake``) is a separate ticket.
 """
 
+import argparse
+import asyncio
+import logging
 import sys
+from uuid import UUID
+
+import procrastinate
+
+from medisynth.db.session import Database, create_engine
+from medisynth.extraction import Extractor, FixtureExtractor
+from medisynth.settings import WorkerSettings
+from medisynth.storage import Storage
+from medisynth.worker.processing import Processor
+
+PROCESS_UPLOAD = "process_upload"
+
+RETRY = procrastinate.RetryStrategy(max_attempts=3, exponential_wait=4)
+"""3 retries after the first attempt, waiting 4 s, 16 s, then 64 s."""
 
 
-def main() -> int:
-    print("medisynth worker: no jobs registered yet", file=sys.stderr)
+def build_app(processor: Processor, conninfo: str) -> procrastinate.App:
+    """The procrastinate app with its jobs, each bound to this processor."""
+    app = procrastinate.App(connector=procrastinate.PsycopgConnector(conninfo=conninfo))
+
+    @app.task(name=PROCESS_UPLOAD, retry=RETRY, pass_context=True)
+    async def process_upload(  # pyright: ignore[reportUnusedFunction]
+        context: procrastinate.JobContext, upload_id: str
+    ) -> None:
+        last = RETRY.max_attempts is not None and context.job.attempts >= RETRY.max_attempts
+        await processor.process(UUID(upload_id), final_attempt=last)
+
+    return app
+
+
+async def run_worker(
+    settings: WorkerSettings, *, extractor: Extractor | None = None, wait: bool = False
+) -> None:
+    """Process queued jobs: until the queue is empty, or (``wait``) until stopped."""
+    db = Database(create_engine(settings.worker_database_url))
+    storage = Storage(settings.supabase_url, settings.supabase_secret_key)
+    processor = Processor(
+        db=db,
+        storage=storage,
+        storage_key=settings.supabase_secret_key,
+        extractor=extractor or FixtureExtractor(settings.extractor_fixtures),
+    )
+    app = build_app(processor, settings.queue_conninfo)
+    try:
+        async with app.open_async():
+            await app.run_worker_async(wait=wait, install_signal_handlers=wait)
+    finally:
+        await storage.close()
+        await db.dispose()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="medisynth-worker", description="Process MediSynth's queued background jobs."
+    )
+    parser.add_argument("--watch", action="store_true", help="keep running and listen for new jobs")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO)
+    # psycopg's async connections can't use Windows' default (proactor) event loop.
+    loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
+    asyncio.run(run_worker(WorkerSettings(), wait=args.watch), loop_factory=loop_factory)
     return 0
 
 

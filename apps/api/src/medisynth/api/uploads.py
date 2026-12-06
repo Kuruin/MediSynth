@@ -3,7 +3,10 @@
 1. ``POST /uploads`` with the file's SHA-256, size and type creates the Upload as
    ``awaiting_file`` and returns a signed upload URL (409 if the same file was uploaded before).
 2. The browser sends the file straight to Storage with that URL.
-3. ``POST /uploads/{id}/complete`` checks the file is there and sets ``queued``.
+3. ``POST /uploads/{id}/complete`` checks the file is there, sets ``queued`` and queues the
+   ``process_upload`` job in the same transaction (the worker then sets ``processing`` and
+   ``processed`` or ``failed``).
+4. ``POST /uploads/{id}/retry`` queues a ``failed`` Upload again.
 """
 
 from datetime import datetime
@@ -26,10 +29,12 @@ from medisynth.api.problems import Problem
 from medisynth.db.uploads import (
     DuplicateUpload,
     FileMissing,
+    NotFailed,
     complete_upload,
     create_upload,
     get_upload,
     list_uploads,
+    retry_upload,
 )
 from medisynth.domain.uploads import (
     MAX_UPLOAD_BYTES,
@@ -45,6 +50,7 @@ router = APIRouter(tags=["uploads"], dependencies=PATIENTS_ONLY)
 
 DUPLICATE = "https://medisynth.app/problems/duplicate-upload"
 FILE_MISSING = "https://medisynth.app/problems/upload-file-missing"
+NOT_FAILED = "https://medisynth.app/problems/upload-not-failed"
 
 
 class UploadRequest(BaseModel):
@@ -159,6 +165,26 @@ async def finish_upload(
         upload = await complete_upload(session, upload_id)
     except FileMissing as e:
         raise Problem(409, type=FILE_MISSING, detail="The file has not been uploaded yet") from e
+    if upload is None:
+        raise _not_found()
+    return _out(upload)
+
+
+@router.post(
+    "/uploads/{upload_id}/retry",
+    responses={
+        404: {"description": "No such Upload"},
+        409: {"description": "The Upload has not failed"},
+    },
+)
+async def retry_failed_upload(
+    upload_id: UUID, patient: ConsentedPatient, session: UserSession
+) -> UploadOut:
+    """Process a ``failed`` Upload again: it goes back to ``queued``."""
+    try:
+        upload = await retry_upload(session, upload_id)
+    except NotFailed as e:
+        raise Problem(409, type=NOT_FAILED, detail="Only a failed upload can be retried") from e
     if upload is None:
         raise _not_found()
     return _out(upload)

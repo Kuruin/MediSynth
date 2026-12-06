@@ -58,5 +58,19 @@ class Storage:
             raise StorageRefused(response.status_code)
         return SignedUpload(path=path, token=token, signed_url=f"{self._base}{relative}")
 
+    async def download(self, bucket: str, path: str, access_token: str) -> bytes:
+        """The object's bytes. The worker passes the project's secret key as the token.
+
+        Raises ``StorageRefused`` (404 when the object does not exist).
+        """
+        response = await self._http.get(
+            f"{self._base}/object/authenticated/{bucket}/{quote(path)}",
+            headers={"Authorization": f"Bearer {access_token}", "apikey": access_token},
+            timeout=60.0,
+        )
+        if response.is_error:
+            raise StorageRefused(response.status_code)
+        return response.content
+
     async def close(self) -> None:
         await self._http.aclose()
