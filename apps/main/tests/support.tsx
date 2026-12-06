@@ -247,7 +247,9 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
  * cursor, then page `n` for the cursor `"page-n"`. `uploads` are the
  * Patient's existing Uploads, newest first; `duplicates` are SHA-256s
  * already uploaded. `retried` records the Uploads retried; `retryFails`
- * makes every retry fail. `timeline` is what `GET /timeline` answers;
+ * makes every retry fail. `deleted` records the Uploads deleted
+ * (`DELETE /uploads/{id}` removes them from the list); `deleteFails` makes
+ * every delete fail. `timeline` is what `GET /timeline` answers;
  * `fileUrlRequests` records the Uploads whose file URL was asked for;
  * `PATCH`/`DELETE /findings/{id}` change the served Timeline and are
  * recorded in `findingCalls`. `access` sets the Access request answers; `calls`
@@ -263,6 +265,7 @@ export function fakeApi(
     uploads: initialUploads = [],
     duplicates = [],
     retryFails = false,
+    deleteFails = false,
     timeline = { reports: [] },
     access = {},
     invites = {},
@@ -275,6 +278,7 @@ export function fakeApi(
     uploads?: Upload[];
     duplicates?: string[];
     retryFails?: boolean;
+    deleteFails?: boolean;
     timeline?: TimelineData;
     access?: AccessOptions;
     invites?: InviteOptions;
@@ -294,6 +298,7 @@ export function fakeApi(
   const uploadRequests: UploadRequest[] = [];
   const completed: string[] = [];
   const retried: string[] = [];
+  const deleted: string[] = [];
   const fileUrlRequests: string[] = [];
   let record = timeline;
   const findingCalls: { method: string; id: string; body: unknown }[] = [];
@@ -409,6 +414,14 @@ export function fakeApi(
       found.status = "queued";
       found.error = null;
       return Response.json(found);
+    }
+    const one = pathname.match(/^\/uploads\/([^/]+)$/);
+    if (request.method === "DELETE" && one) {
+      if (deleteFails) return new Response(null, { status: 503 });
+      const at = uploads.findIndex((u) => u.id === one[1]);
+      if (at < 0) return new Response(null, { status: 404 });
+      deleted.push(...uploads.splice(at, 1).map((u) => u.id));
+      return new Response(null, { status: 202 });
     }
     return null;
   };
@@ -582,6 +595,7 @@ export function fakeApi(
     uploadRequests,
     completed,
     retried,
+    deleted,
     fileUrlRequests,
     findingCalls,
     cardSaves: emergencyCard.saves,

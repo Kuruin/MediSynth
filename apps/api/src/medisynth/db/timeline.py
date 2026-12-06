@@ -63,6 +63,7 @@ async def read_findings(
 ) -> list[tuple[UUID, TimelineFinding]]:
     """Live Findings matching ``where`` (SQL over alias ``f``, never user text), as
     ``(report_id, finding)`` in printed order, each with its latest Correction per field.
+    Findings of an Upload being deleted are left out.
 
     The one place a Finding is read, so every record view shows the same correction marks."""
     rows = (
@@ -70,6 +71,8 @@ async def read_findings(
             text(
                 f"select {_FINDING_COLUMNS} from public.findings f"  # noqa: S608
                 f" where ({where}) and f.deleted_at is null"
+                " and f.report_id in (select r.id from public.reports r"
+                " join public.uploads u on u.id = r.upload_id where u.status <> 'deleting')"
                 " order by f.report_id, f.position"
             ),
             dict(params),
@@ -103,7 +106,7 @@ async def read_timeline(session: AsyncSession, patient_id: UUID) -> Timeline:
                 "select r.id, r.upload_id, u.mime_type, r.report_type, r.report_date, r.pages"
                 " from public.reports r"
                 " join public.uploads u on u.id = r.upload_id"
-                " where r.patient_id = :patient"
+                " where r.patient_id = :patient and u.status <> 'deleting'"
                 " order by r.report_date desc nulls last, u.created_at desc, u.id, r.position"
             ),
             {"patient": patient_id},

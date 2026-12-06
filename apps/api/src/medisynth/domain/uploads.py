@@ -13,8 +13,9 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 MimeType = Literal["application/pdf", "image/jpeg", "image/png"]
 
-UploadStatus = Literal["awaiting_file", "queued", "processing", "processed", "failed"]
-"""``awaiting_file`` until the file is in Storage, then ``queued`` for the worker."""
+UploadStatus = Literal["awaiting_file", "queued", "processing", "processed", "failed", "deleting"]
+"""``awaiting_file`` until the file is in Storage, then ``queued`` for the worker.
+``deleting`` once the Patient asked to delete it: hidden from them, never processed again."""
 
 UploadSource = Literal["web", "whatsapp"]
 
