@@ -13,6 +13,10 @@ _Avoid_: health ID, patient ID
 **Access request**
 A Doctor's request to see a Patient's records, which the Patient approves or declines.
 
+**Doctor invite**
+A Patient's emailed invitation to one Doctor, with a chosen duration. When that Doctor signs in with the invited email address and accepts within 7 days, it becomes an Access grant.
+_Avoid_: invitation link, referral
+
 **Access grant**
 A Patient's permission for one Doctor to view the Patient's whole record, read-only, until a chosen expiry or until revoked.
 _Avoid_: consent (used alone), permission, sharing

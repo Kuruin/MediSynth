@@ -81,6 +81,7 @@ class LocalSupabase:
             supabase_url=self.api_url,
             supabase_publishable_key=self.publishable_key,
             supabase_secret_key=self.secret_key,
+            mailpit_url=self.mailpit_url,
         )
 
 
@@ -338,6 +339,14 @@ class SignInEmail:
     link: str
 
 
+@dataclass(frozen=True)
+class Email:
+    sender: str
+    subject: str
+    text: str
+    html: str
+
+
 class Mailbox:
     """The emails local Supabase Auth sent, read from the stack's Mailpit."""
 
@@ -346,6 +355,10 @@ class Mailbox:
 
     async def latest(self, to: str) -> SignInEmail:
         """The newest sign-in email to this address, waiting up to 10 s for it to arrive."""
+        return _parse_sign_in_email((await self.message(to)).text)
+
+    async def message(self, to: str) -> "Email":
+        """The newest email of any kind to this address, waiting up to 10 s for it to arrive."""
         async with asyncio.timeout(10):
             while True:
                 found = await self._http.get("/api/v1/search", params={"query": f'to:"{to}"'})
@@ -354,8 +367,20 @@ class Mailbox:
                 if messages:
                     message = await self._http.get(f"/api/v1/message/{messages[0]['ID']}")
                     message.raise_for_status()
-                    return _parse_sign_in_email(message.json()["Text"])
+                    body = message.json()
+                    return Email(
+                        sender=body["From"]["Address"],
+                        subject=body["Subject"],
+                        text=body["Text"],
+                        html=body["HTML"],
+                    )
                 await asyncio.sleep(0.2)
+
+    async def count(self, to: str) -> int:
+        """How many emails this address has received so far (no waiting)."""
+        found = await self._http.get("/api/v1/search", params={"query": f'to:"{to}"'})
+        found.raise_for_status()
+        return int(found.json()["messages_count"])
 
     async def close(self) -> None:
         await self._http.aclose()
