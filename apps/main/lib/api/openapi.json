@@ -1670,6 +1670,24 @@
         "title": "ReportOut",
         "type": "object"
       },
+      "Settings": {
+        "properties": {
+          "preferred_language": {
+            "enum": [
+              "en",
+              "hi",
+              "mr"
+            ],
+            "title": "Preferred Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preferred_language"
+        ],
+        "title": "Settings",
+        "type": "object"
+      },
       "ShareLinkCreate": {
         "properties": {
           "duration": {
@@ -3068,6 +3086,32 @@
       }
     },
     "/me": {
+      "delete": {
+        "description": "Permanently delete the Patient's account. Every Access grant, invite, Share link and\nEmergency card token ends at once; a background job then removes the files and the\nsign-in. Everything is hard-deleted except the Access log. The web app asks first.\n\nNot consent-gated: withdrawing Processing consent means deleting the account. Asking again\nwhile the deletion runs is accepted and changes nothing.",
+        "operationId": "delete_account_me_delete",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not a Patient account"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Account",
+        "tags": [
+          "me"
+        ]
+      },
       "get": {
         "operationId": "get_me_me_get",
         "responses": {
@@ -3088,6 +3132,54 @@
           }
         ],
         "summary": "Get Me",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Change the Patient's settings (their preferred language). Not consent-gated.",
+        "operationId": "change_settings_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "Not a Patient"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Settings",
         "tags": [
           "me"
         ]

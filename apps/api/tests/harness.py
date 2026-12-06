@@ -30,6 +30,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 from medisynth.api.jwt import JwksVerifier
+from medisynth.auth_admin import AuthAdmin
 from medisynth.db.session import Database, create_engine
 from medisynth.domain.auth import UserClaims
 from medisynth.extraction import Extractor
@@ -192,9 +193,13 @@ class Harness:
         settings = self.worker_settings()
         db = Database(create_engine(settings.worker_database_url))
         storage = Storage(settings.supabase_url, settings.supabase_secret_key, transport=transport)
+        auth = AuthAdmin(settings.supabase_url, settings.supabase_secret_key)
         try:
-            yield Deleter(db=db, storage=storage, storage_key=settings.supabase_secret_key)
+            yield Deleter(
+                db=db, storage=storage, storage_key=settings.supabase_secret_key, auth=auth
+            )
         finally:
+            await auth.close()
             await storage.close()
             await db.dispose()
 

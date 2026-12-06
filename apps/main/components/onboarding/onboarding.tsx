@@ -29,7 +29,7 @@ const SEXES: { value: Sex; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-const LANGUAGES: { value: Language; label: string; lang: string }[] = [
+export const LANGUAGES: { value: Language; label: string; lang: string }[] = [
   { value: "en", label: "English", lang: "en" },
   { value: "hi", label: "हिन्दी · Hindi", lang: "hi" },
   { value: "mr", label: "मराठी · Marathi", lang: "mr" },
@@ -321,7 +321,7 @@ function DoctorForm({
   );
 }
 
-function Choice({
+export function Choice({
   name,
   checked,
   onChange,

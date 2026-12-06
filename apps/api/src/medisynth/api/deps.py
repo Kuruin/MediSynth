@@ -123,7 +123,7 @@ checks its policies in its own connection): ``async with db.as_user(user) as ses
 AnonSession = Annotated[AsyncSession, Depends(_anon_session)]
 
 
-def _wrong_role(role: Role) -> Problem:
+def wrong_role(role: Role) -> Problem:
     return Problem(
         403,
         type="https://medisynth.app/problems/wrong-role",
@@ -134,7 +134,7 @@ def _wrong_role(role: Role) -> Problem:
 def _require(role: Role) -> Callable[[CurrentUser, UserSession], Awaitable[None]]:
     async def guard(user: CurrentUser, session: UserSession) -> None:
         if await get_role(session, user.user_id) != role:
-            raise _wrong_role(role)
+            raise wrong_role(role)
 
     return guard
 
@@ -149,7 +149,7 @@ async def _consented_patient(user: CurrentUser, session: UserSession) -> UserCla
     if await has_current_consent(session):
         return user
     if await get_role(session, user.user_id) != "patient":
-        raise _wrong_role("patient")
+        raise wrong_role("patient")
     raise Problem(403, type=CONSENT_REQUIRED, detail="Accept the current terms before continuing")
 
 

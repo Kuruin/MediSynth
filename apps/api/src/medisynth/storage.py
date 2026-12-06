@@ -11,6 +11,7 @@ from urllib.parse import quote
 import httpx
 
 DOWNLOAD_SECONDS = 300
+_REMOVE_PAGE = 100
 
 
 class StorageRefused(Exception):
@@ -121,6 +122,29 @@ class Storage:
         )
         if response.is_error:
             raise StorageRefused(response.status_code)
+
+    async def remove_folder(self, bucket: str, folder: str, access_token: str) -> None:
+        """Delete every object directly inside ``folder`` (e.g. a Patient's ``{patient_id}``),
+        page by page until none is left. The worker passes the project's secret key."""
+        headers = {"Authorization": f"Bearer {access_token}", "apikey": self._api_key}
+        while True:
+            listed = await self._http.post(
+                f"{self._base}/object/list/{bucket}",
+                json={"prefix": f"{folder}/", "limit": _REMOVE_PAGE, "offset": 0},
+                headers=headers,
+            )
+            if listed.is_error:
+                raise StorageRefused(listed.status_code)
+            entries: list[dict[str, object]] = listed.json()
+            # Objects have an id; a "folder" entry (a deeper prefix) has none.
+            names = [f"{folder}/{e['name']}" for e in entries if e.get("id") is not None]
+            if not names:
+                return
+            removed = await self._http.request(
+                "DELETE", f"{self._base}/object/{bucket}", json={"prefixes": names}, headers=headers
+            )
+            if removed.is_error:
+                raise StorageRefused(removed.status_code)
 
     async def close(self) -> None:
         await self._http.aclose()

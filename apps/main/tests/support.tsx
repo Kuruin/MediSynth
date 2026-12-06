@@ -270,7 +270,10 @@ type UploadRequest = { sha256: string; size_bytes: number; mime_type: string };
  * every delete fail. `timeline` is what `GET /timeline` answers;
  * `fileUrlRequests` records the Uploads whose file URL was asked for;
  * `PATCH`/`DELETE /findings/{id}` change the served Timeline and are
- * recorded in `findingCalls`. `access` sets the Access request answers; `calls`
+ * recorded in `findingCalls`.
+ * `meChanges` records `PATCH /me` bodies; `accountDeletions` counts accepted
+ * `DELETE /me` calls (`deleteAccountFails` makes them fail).
+ * `access` sets the Access request answers; `calls`
  * records each Access request call (method, path, body).
  */
 export function fakeApi(
@@ -284,6 +287,7 @@ export function fakeApi(
     duplicates = [],
     retryFails = false,
     deleteFails = false,
+    deleteAccountFails = false,
     timeline = { reports: [] },
     access = {},
     invites = {},
@@ -298,6 +302,8 @@ export function fakeApi(
     duplicates?: string[];
     retryFails?: boolean;
     deleteFails?: boolean;
+    /** Makes `DELETE /me` fail. */
+    deleteAccountFails?: boolean;
     timeline?: TimelineData;
     access?: AccessOptions;
     invites?: InviteOptions;
@@ -369,6 +375,8 @@ export function fakeApi(
     };
     return Response.json(corrected);
   };
+  const meChanges: unknown[] = [];
+  let accountDeletions = 0;
   const uploadRoutes = async (request: Request, pathname: string) => {
     if (request.method === "GET" && pathname === "/uploads")
       return Response.json(uploads);
@@ -605,6 +613,21 @@ export function fakeApi(
       return Response.json(me);
     const findingResponse = await findingRoutes(request, pathname);
     if (findingResponse) return findingResponse;
+    if (request.method === "PATCH" && pathname === "/me") {
+      const body = (await request.json()) as {
+        preferred_language: NonNullable<Me["patient"]>["preferred_language"];
+      };
+      meChanges.push(body);
+      if (!me.patient) return new Response(null, { status: 403 });
+      me = { ...me, patient: { ...me.patient, ...body } };
+      return Response.json(me);
+    }
+    if (request.method === "DELETE" && pathname === "/me") {
+      if (me.role !== "patient") return new Response(null, { status: 403 });
+      if (deleteAccountFails) return new Response(null, { status: 503 });
+      accountDeletions += 1;
+      return new Response(null, { status: 202 });
+    }
     if (request.method === "GET" && pathname === "/timeline") {
       if (me.role !== "patient") return new Response(null, { status: 403 });
       return Response.json(record);
@@ -670,6 +693,12 @@ export function fakeApi(
     publicCardRequests,
     sharedRecordRequests,
     calls,
+    /** Bodies sent to `PATCH /me`. */
+    meChanges,
+    /** How many times `DELETE /me` was accepted. */
+    get accountDeletions() {
+      return accountDeletions;
+    },
   };
 }
 
