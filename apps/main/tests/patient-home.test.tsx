@@ -60,6 +60,59 @@ describe("Patient home", () => {
     ]);
   });
 
+  it("offers to retry a failed Upload, and shows it queued again", async () => {
+    const failed = upload({ status: "failed", error: "extraction_failed" });
+    const { api, retried } = fakeApi(PATIENT, {
+      uploads: [upload({ status: "processed" }), failed],
+    });
+    const { user } = renderHome(api);
+
+    const retry = await screen.findByRole("button", { name: /try again/i });
+    expect(screen.getAllByRole("button", { name: /try again/i })).toHaveLength(1);
+    await user.click(retry);
+
+    await waitFor(() => expect(retried).toEqual([failed.id]));
+    const list = screen.getByRole("list", { name: /your uploads/i });
+    await waitFor(() =>
+      expect(within(list).queryByText("Failed")).toBeNull(),
+    );
+    expect(within(list).getByText("Uploaded")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+  });
+
+  it("says when a retry didn't go through", async () => {
+    const failed = upload({ status: "failed", error: "extraction_failed" });
+    const { api } = fakeApi(PATIENT, { uploads: [failed], retryFails: true });
+    const { user } = renderHome(api);
+
+    await user.click(await screen.findByRole("button", { name: /try again/i }));
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /couldn.t retry/i,
+    );
+  });
+
+  it("refreshes the list while an Upload is being processed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const processing = upload({ status: "processing" });
+      const { api, uploads } = fakeApi(PATIENT, { uploads: [processing] });
+      renderHome(api);
+      const list = await screen.findByRole("list", { name: /your uploads/i });
+      expect(within(list).getByText("Processing")).toBeTruthy();
+
+      // The worker finishes it.
+      uploads.splice(0, 1, { ...processing, status: "processed" });
+      await vi.advanceTimersByTimeAsync(5000);
+
+      await waitFor(() =>
+        expect(within(list).getByText("Processed")).toBeTruthy(),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("says there are no reports yet", async () => {
     const { api } = fakeApi(PATIENT);
     renderHome(api);
