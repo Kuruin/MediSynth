@@ -28,6 +28,9 @@ uv run pyright
 uv run pytest                                 # needs `npx supabase start` for DB tests
 ```
 
+After changing an endpoint, regenerate the web app's types with `scripts/api-types.sh` (repo
+root) and commit them; CI runs `scripts/api-types.sh --check`.
+
 The defaults in `settings.py` point at the default local stack. For another stack, set
 `MEDISYNTH_DATABASE_URL` (as the `medisynth_api` role) and `MEDISYNTH_SUPABASE_URL`.
 

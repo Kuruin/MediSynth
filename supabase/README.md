@@ -15,6 +15,14 @@ Studio, realtime, edge functions and analytics are turned off in `config.jsonc` 
 stack light. `seed.sql` is local only (it sets the dev password of the API's `medisynth_api`
 role); it never runs against a hosted project.
 
+## Sign-in email
+
+Login is email-only ([ADR 0007](../docs/adr/0007-email-only-login.md)). `templates/sign_in.html`
+sends both a 6-digit code and a magic link (PKCE, so the link works only in the browser that
+asked; the code works anywhere), valid for 10 minutes. Locally every email lands in Mailpit at
+http://127.0.0.1:54324. Hosted projects need the same template and redirect URLs set in the
+dashboard.
+
 ## Adding a migration
 
 ```sh
