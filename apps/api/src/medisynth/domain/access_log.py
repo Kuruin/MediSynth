@@ -3,7 +3,10 @@
 Entries hold IDs and action names only, never record content. The table is append-only.
 """
 
+import binascii
+from base64 import urlsafe_b64decode, urlsafe_b64encode
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -67,3 +70,43 @@ class AccessLogEntry:
     target_type: TargetType | None = None
     target_id: UUID | None = None
     origin: RequestOrigin = RequestOrigin()
+
+
+@dataclass(frozen=True)
+class LoggedAccess:
+    """One Access log row as its Patient reads it (no IP or user agent)."""
+
+    id: UUID
+    at: datetime
+    actor_type: ActorType
+    actor_id: UUID | None
+    actor_name: str | None
+    """The Doctor's name for a Doctor actor; None for every other actor."""
+    action: Action
+    target_type: TargetType | None
+    target_id: UUID | None
+
+
+@dataclass(frozen=True)
+class LogPosition:
+    """Where a page of the Access log ended: the last row's time and ID (rows sort by both)."""
+
+    at: datetime
+    id: UUID
+
+    def cursor(self) -> str:
+        raw = f"{self.at.isoformat()}|{self.id}".encode()
+        return urlsafe_b64encode(raw).decode().rstrip("=")
+
+    @classmethod
+    def from_cursor(cls, cursor: str) -> "LogPosition":
+        """Raises ``ValueError`` for anything ``cursor()`` did not produce."""
+        try:
+            raw = urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
+            at, id_ = raw.split("|")
+            parsed = datetime.fromisoformat(at)
+        except (binascii.Error, UnicodeDecodeError) as e:
+            raise ValueError("not an Access log cursor") from e
+        if parsed.tzinfo is None:
+            raise ValueError("not an Access log cursor")
+        return cls(at=parsed, id=UUID(id_))
