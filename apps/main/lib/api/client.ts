@@ -81,3 +81,90 @@ export async function acceptTerms(
   if (!data) throw new ApiError(response.status);
   return data;
 }
+
+export type PendingAccessRequest =
+  components["schemas"]["PendingAccessRequest"];
+export type AccessRequest = components["schemas"]["AccessRequestOut"];
+export type AccessGrant = components["schemas"]["AccessGrantOut"];
+export type GrantDuration = NonNullable<
+  components["schemas"]["Approval"]["duration"]
+>;
+export type GrantedPatient = components["schemas"]["GrantedPatientOut"];
+
+/**
+ * A non-2xx API answer with its problem+json `type` (e.g.
+ * `https://medisynth.app/problems/request-pending`), when it has one.
+ */
+export class ApiProblem extends ApiError {
+  constructor(
+    status: number,
+    readonly type: string | undefined,
+  ) {
+    super(status);
+  }
+}
+
+function problemType(error: unknown): string | undefined {
+  if (error && typeof error === "object" && "type" in error) {
+    const { type } = error as { type: unknown };
+    if (typeof type === "string") return type;
+  }
+  return undefined;
+}
+
+/** A Doctor asks the Patient with this Medical ID for access. */
+export async function requestAccess(
+  api: ApiClient,
+  medicalId: string,
+): Promise<AccessRequest> {
+  const { data, error, response } = await api.POST("/access-requests", {
+    body: { medical_id: medicalId },
+  });
+  if (!data) throw new ApiProblem(response.status, problemType(error));
+  return data;
+}
+
+/** The Patient's pending Access requests, newest first. */
+export async function fetchAccessRequests(
+  api: ApiClient,
+): Promise<PendingAccessRequest[]> {
+  const { data, response } = await api.GET("/access-requests");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Approve a pending request for `duration`, creating an Access grant. */
+export async function approveAccessRequest(
+  api: ApiClient,
+  requestId: string,
+  duration: GrantDuration,
+): Promise<AccessGrant> {
+  const { data, response } = await api.POST(
+    "/access-requests/{request_id}/approve",
+    { params: { path: { request_id: requestId } }, body: { duration } },
+  );
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** Decline a pending request. */
+export async function declineAccessRequest(
+  api: ApiClient,
+  requestId: string,
+): Promise<AccessRequest> {
+  const { data, response } = await api.POST(
+    "/access-requests/{request_id}/decline",
+    { params: { path: { request_id: requestId } } },
+  );
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
+
+/** The Patients who granted the Doctor access that is still active. */
+export async function fetchMyPatients(
+  api: ApiClient,
+): Promise<GrantedPatient[]> {
+  const { data, response } = await api.GET("/doctor/patients");
+  if (!data) throw new ApiError(response.status);
+  return data;
+}
