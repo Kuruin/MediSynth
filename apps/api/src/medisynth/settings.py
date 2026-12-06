@@ -45,9 +45,9 @@ class WorkerSettings(BaseSettings):
         "postgresql+asyncpg://medisynth_worker:medisynth-worker-local@127.0.0.1:54322/postgres"
     )
     supabase_url: str = "http://127.0.0.1:54321"
-    # The project's secret key: the worker reads Upload files from Storage with it. The default
-    # is the local stack's fixed development key; hosted, it comes from Secret Manager.
-    supabase_secret_key: str = "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz"  # noqa: S105 - local
+    # The project's secret key: the worker reads Upload files from Storage with it. Required, and
+    # never written in code: locally `apps/api/.env` (see `.env.example`), hosted Secret Manager.
+    supabase_secret_key: str
     # Where FixtureExtractor finds its sample files and answer keys.
     extractor_fixtures: Path = _DEFAULT_FIXTURES
 

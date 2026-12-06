@@ -18,7 +18,8 @@ tests/
 ## Run
 
 Needs Python 3.12 via [uv](https://docs.astral.sh/uv/) and a local Supabase stack
-(see [`supabase/README.md`](../../supabase/README.md)).
+(see [`supabase/README.md`](../../supabase/README.md)). Copy `.env.example` to `.env` and fill
+in the secret key from `npx supabase status`: the worker refuses to start without it.
 
 ```sh
 uv sync

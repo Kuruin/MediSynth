@@ -4,6 +4,7 @@ The rules and gotchas behind the API, the database and the web app's data layer:
 
 ## Layout
 
+- Secrets come from the environment only: `apps/api/.env` locally (git ignores it; see `.env.example`), Secret Manager hosted. `tests/test_settings.py` fails on any `sb_secret_` literal in `src/`; GitHub push protection refuses even the local stack's fixed key.
 - `apps/api/src/medisynth/`: `api/` (routers, `deps.py`, `problems.py`), `db/` (raw SQL via `text()`, no ORM), `domain/` (pure types and rules, no I/O), `worker/`, `extraction/`, `storage.py`, `email.py`, `auth_admin.py`, `settings.py`. pyright is strict on `db/` and `domain/`.
 - New router: a module under `api/`, included in `create_app` (`api/app.py`).
 

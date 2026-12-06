@@ -111,7 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO)
     # psycopg's async connections can't use Windows' default (proactor) event loop.
     loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
-    asyncio.run(run_worker(WorkerSettings(), wait=args.watch), loop_factory=loop_factory)
+    # Required fields (the secret key) come from the environment or `.env`, not arguments.
+    settings = WorkerSettings()  # pyright: ignore[reportCallIssue]
+    asyncio.run(run_worker(settings, wait=args.watch), loop_factory=loop_factory)
     return 0
 
 
