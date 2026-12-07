@@ -417,6 +417,7 @@ export async function fetchAccessLog(
 
 export type TimelineData = components["schemas"]["TimelineOut"];
 export type TimelineReport = components["schemas"]["ReportOut"];
+export type PatientSummary = components["schemas"]["PatientSummaryOut"];
 export type TimelineFinding = TimelineReport["findings"][number];
 export type TimelineTest = components["schemas"]["TestFindingOut"];
 export type TimelineMedication = components["schemas"]["MedicationFindingOut"];

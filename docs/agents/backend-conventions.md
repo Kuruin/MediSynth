@@ -55,7 +55,7 @@ The rules and gotchas behind the API, the database and the web app's data layer:
 
 - Patient data only from `"use client"` components through the typed `api` client (`lib/api/client.ts`, `unwrap()`, `ApiProblem`) and TanStack Query (ADR 0003). `tests/api-boundary.test.ts` fails on middleware, route handlers, server actions, or a non-client import of the clients.
 - Screens guard with `useRoleGuard(auth, api, "patient" | "doctor")` and, for Patient record screens, `useConsentGate` (`components/auth/account.ts`, `components/patient/consent.tsx`).
-- Shared pieces: `components/record/timeline.tsx` (read-only Timeline with the disclaimer; Patient actions via `findingActions`), `components/emergency/card.tsx`, `lib/dates.ts`.
+- Shared pieces: `components/record/timeline.tsx` (read-only Timeline with the disclaimer; Patient actions via `findingActions`), `components/record/trends.tsx` with `lib/trends.ts` (trend charts per Catalogue test), `lib/findings.ts` (a Finding's shown value and flag words), `components/emergency/card.tsx`, `lib/dates.ts`.
 - Tests use `fakeApi` and fixtures in `apps/main/tests/support.tsx`. No jest-dom: assert on `textContent`.
 - Public token pages put the token in the URL fragment (`/share#<token>`, `/emergency#<token>`) so the web host never logs it.
 - `next dev`: open `http://localhost:3000`, not 127.0.0.1. On Windows PowerShell use `npm.cmd` / `npx.cmd`.

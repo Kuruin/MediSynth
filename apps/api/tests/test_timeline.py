@@ -2,6 +2,7 @@
 date with their Findings, and the original file of any Upload."""
 
 from collections.abc import AsyncGenerator
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -11,7 +12,8 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
 
-from medisynth.extraction import FixtureExtractor
+from medisynth.domain.extraction import ExtractionResult, PatientSummary
+from medisynth.extraction import ExtractionInput, FixtureExtractor
 from medisynth.worker.processing import Processor
 from tests.harness import Actor, Harness
 from tests.test_processing import FIXTURES, answer_key
@@ -139,6 +141,7 @@ def _test_fields(f: dict[str, Any]) -> tuple[Any, ...]:
         f["range_as_printed"],
         f["flagged_on_report"],
         f["abnormal_vs_range"],
+        f["catalogue_test"],
     )
 
 
@@ -253,3 +256,46 @@ async def test_a_file_that_never_arrived_is_not_found(client: AsyncClient, patie
     )
 
     assert got.status_code == 404
+
+
+class Summarising:
+    """The fixture extractor, plus a Patient summary on every Report (as Gemini writes one)."""
+
+    def __init__(self) -> None:
+        self._fixtures = FixtureExtractor(FIXTURES)
+
+    async def extract(self, file: ExtractionInput) -> ExtractionResult:
+        result = await self._fixtures.extract(file)
+        return ExtractionResult(
+            reports=tuple(replace(r, patient_summary=SUMMARY) for r in result.reports)
+        )
+
+
+SUMMARY = PatientSummary(
+    en="Your triglycerides are above the printed range.",
+    hi="आपके ट्राइग्लिसराइड छपी हुई सीमा से ऊपर हैं।",
+    mr="तुमचे ट्रायग्लिसराइड छापलेल्या मर्यादेपेक्षा जास्त आहेत.",
+)
+
+
+async def test_each_report_shows_its_patient_summary_in_three_languages(
+    client: AsyncClient, harness: Harness, patient: Actor
+) -> None:
+    async with harness.processor(Summarising()) as summarising:
+        await processed(client, patient, summarising, "S001.pdf")
+
+    got = await client.get("/timeline", headers=patient.headers)
+
+    [report] = got.json()["reports"]
+    assert report["patient_summary"] == {"en": SUMMARY.en, "hi": SUMMARY.hi, "mr": SUMMARY.mr}
+
+
+async def test_a_report_without_a_summary_shows_none(
+    client: AsyncClient, patient: Actor, processor: Processor
+) -> None:
+    await processed(client, patient, processor, "S001.pdf")
+
+    got = await client.get("/timeline", headers=patient.headers)
+
+    [report] = got.json()["reports"]
+    assert report["patient_summary"] is None

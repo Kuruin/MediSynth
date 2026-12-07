@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import logging
 import sys
+from contextlib import AsyncExitStack
 from uuid import UUID
 
 import procrastinate
@@ -26,7 +27,7 @@ from procrastinate.jobs import Job
 
 from medisynth.auth_admin import AuthAdmin
 from medisynth.db.session import Database, create_engine
-from medisynth.extraction import Extractor, FixtureExtractor
+from medisynth.extraction import Extractor, open_extractor
 from medisynth.settings import WorkerSettings
 from medisynth.storage import Storage
 from medisynth.worker.deletion import Deleter
@@ -81,25 +82,32 @@ def build_app(processor: Processor, deleter: Deleter, conninfo: str) -> procrast
 async def run_worker(
     settings: WorkerSettings, *, extractor: Extractor | None = None, wait: bool = False
 ) -> None:
-    """Process queued jobs: until the queue is empty, or (``wait``) until stopped."""
-    db = Database(create_engine(settings.worker_database_url))
-    storage = Storage(settings.supabase_url, settings.supabase_secret_key)
-    processor = Processor(
-        db=db,
-        storage=storage,
-        storage_key=settings.supabase_secret_key,
-        extractor=extractor or FixtureExtractor(settings.extractor_fixtures),
-    )
-    auth = AuthAdmin(settings.supabase_url, settings.supabase_secret_key)
-    deleter = Deleter(db=db, storage=storage, storage_key=settings.supabase_secret_key, auth=auth)
-    app = build_app(processor, deleter, settings.queue_conninfo)
-    try:
-        async with app.open_async():
-            await app.run_worker_async(wait=wait, install_signal_handlers=wait)
-    finally:
-        await auth.close()
-        await storage.close()
-        await db.dispose()
+    """Process queued jobs: until the queue is empty, or (``wait``) until stopped.
+
+    ``extractor`` overrides the one ``settings.extractor`` names (tests)."""
+    async with AsyncExitStack() as stack:
+        if extractor is None:
+            extractor = await stack.enter_async_context(open_extractor(settings))
+        db = Database(create_engine(settings.worker_database_url))
+        storage = Storage(settings.supabase_url, settings.supabase_secret_key)
+        processor = Processor(
+            db=db,
+            storage=storage,
+            storage_key=settings.supabase_secret_key,
+            extractor=extractor,
+        )
+        auth = AuthAdmin(settings.supabase_url, settings.supabase_secret_key)
+        deleter = Deleter(
+            db=db, storage=storage, storage_key=settings.supabase_secret_key, auth=auth
+        )
+        app = build_app(processor, deleter, settings.queue_conninfo)
+        try:
+            async with app.open_async():
+                await app.run_worker_async(wait=wait, install_signal_handlers=wait)
+        finally:
+            await auth.close()
+            await storage.close()
+            await db.dispose()
 
 
 def main(argv: list[str] | None = None) -> int:

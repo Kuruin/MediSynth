@@ -141,6 +141,7 @@ def _finding(f: dict[str, Any]) -> TimelineFinding:
             range_as_printed=_opt_str(f["range_as_printed"]),
             flagged_on_report=_opt_bool(f["flagged_on_report"]),
             abnormal_vs_range=_opt_bool(f["abnormal_vs_range"]),
+            catalogue_test=_opt_str(f["catalogue_test"]),
             corrections=_corrections(f),
         )
     return TimelineMedication(

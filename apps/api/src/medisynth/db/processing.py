@@ -10,7 +10,12 @@ from uuid import UUID
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from medisynth.domain.extraction import ExtractionResult, MedicationFinding, TestFinding
+from medisynth.domain.extraction import (
+    ExtractionResult,
+    MedicationFinding,
+    PatientSummary,
+    TestFinding,
+)
 from medisynth.domain.uploads import Upload
 
 _COLUMNS = (
@@ -66,8 +71,9 @@ async def save_extraction(session: AsyncSession, upload: Upload, result: Extract
                 await session.execute(
                     text(
                         "insert into public.reports (upload_id, patient_id, position, report_type,"
-                        " report_date, pages, patient_name_as_printed) values (:upload_id,"
-                        " :patient_id, :position, :report_type, :report_date, :pages, :name)"
+                        " report_date, pages, patient_name_as_printed, summary_en, summary_hi,"
+                        " summary_mr) values (:upload_id, :patient_id, :position, :report_type,"
+                        " :report_date, :pages, :name, :summary_en, :summary_hi, :summary_mr)"
                         " returning id"
                     ),
                     {
@@ -78,6 +84,7 @@ async def save_extraction(session: AsyncSession, upload: Upload, result: Extract
                         "report_date": report.report_date,
                         "pages": list(report.pages),
                         "name": report.patient_name_as_printed,
+                        **_summary_columns(report.patient_summary),
                     },
                 )
             ).scalar_one(),
@@ -108,6 +115,12 @@ async def save_extraction(session: AsyncSession, upload: Upload, result: Extract
         ),
         {"id": upload.id},
     )
+
+
+def _summary_columns(summary: PatientSummary | None) -> dict[str, str | None]:
+    if summary is None:
+        return {"summary_en": None, "summary_hi": None, "summary_mr": None}
+    return {"summary_en": summary.en, "summary_hi": summary.hi, "summary_mr": summary.mr}
 
 
 def _finding_columns(finding: TestFinding | MedicationFinding) -> dict[str, object]:

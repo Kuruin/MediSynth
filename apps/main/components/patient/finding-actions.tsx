@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { ErrorText, inputClass } from "@/components/form";
-import { FINDING_FIELD_LABELS, shownValue } from "@/components/record/timeline";
+import { FINDING_FIELD_LABELS } from "@/components/record/timeline";
+import { shownValue } from "@/lib/findings";
 import {
   type ApiClient,
   correctFinding,

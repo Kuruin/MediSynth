@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from medisynth.domain.extraction import PatientSummary
 from medisynth.domain.timeline import (
     MEDICATION_FIELDS,
     TEST_FIELDS,
@@ -29,7 +30,8 @@ _FIELD_ORDER = {f: i for i, f in enumerate((*TEST_FIELDS, *MEDICATION_FIELDS))}
 
 _FINDING_COLUMNS = (
     "f.id, f.report_id, f.kind, f.test_as_printed, f.value_as_printed, f.unit,"
-    " f.range_as_printed, f.flagged_on_report, f.abnormal_vs_range, f.name_as_printed, f.dose,"
+    " f.range_as_printed, f.flagged_on_report, f.abnormal_vs_range, f.catalogue_test,"
+    " f.name_as_printed, f.dose,"
     " f.frequency, f.duration, f.instructions"
 )
 
@@ -50,6 +52,7 @@ def _finding(row: Row[Any], corrections: Sequence[Correction]) -> TimelineFindin
             range_as_printed=row.range_as_printed,
             flagged_on_report=row.flagged_on_report,
             abnormal_vs_range=row.abnormal_vs_range,
+            catalogue_test=row.catalogue_test,
             corrections=latest,
         )
     return TimelineMedication(
@@ -103,12 +106,20 @@ async def read_findings(
     return [(r.report_id, _finding(r, corrections[r.id])) for r in rows]
 
 
+def _summary(row: Row[Any]) -> PatientSummary | None:
+    """All three languages or none (``reports_patient_summary_complete``)."""
+    if row.summary_en is None:
+        return None
+    return PatientSummary(en=row.summary_en, hi=row.summary_hi, mr=row.summary_mr)
+
+
 async def read_timeline(session: AsyncSession, patient_id: UUID) -> Timeline:
     """The Patient's Timeline: every Report the session may see, with its live Findings."""
     reports = (
         await session.execute(
             text(
-                "select r.id, r.upload_id, u.mime_type, r.report_type, r.report_date, r.pages"
+                "select r.id, r.upload_id, u.mime_type, r.report_type, r.report_date, r.pages,"
+                " r.summary_en, r.summary_hi, r.summary_mr"
                 " from public.reports r"
                 " join public.uploads u on u.id = r.upload_id"
                 " where r.patient_id = :patient and u.status <> 'deleting'"
@@ -132,6 +143,7 @@ async def read_timeline(session: AsyncSession, patient_id: UUID) -> Timeline:
                 report_date=r.report_date,
                 pages=tuple(r.pages),
                 findings=tuple(by_report[r.id]),
+                patient_summary=_summary(r),
             )
             for r in reports
         )

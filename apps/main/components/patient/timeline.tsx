@@ -75,6 +75,7 @@ export function TimelineScreen({
         <Timeline
           timeline={timeline.data}
           listLabel="Your reports"
+          summaryLanguage={me.data?.patient?.preferred_language}
           onOpenFile={(r) => open.mutate(r.upload_id)}
           openingUploadId={open.isPending ? open.variables : null}
           findingActions={(finding) => (

@@ -1,5 +1,7 @@
 from pathlib import Path
+from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # apps/api/fixtures/synthetic-reports: the committed samples and answer keys.
@@ -35,7 +37,31 @@ class Settings(BaseSettings):
     email_from: str = "no-reply@medisynth.local"
 
 
-class WorkerSettings(BaseSettings):
+class ExtractorSettings(BaseSettings):
+    """Which extractor reads Uploads, from ``MEDISYNTH_*`` environment variables (or
+    ``apps/api/.env``). Used by the worker and by the scoring script."""
+
+    model_config = SettingsConfigDict(env_prefix="MEDISYNTH_", env_file=".env", extra="ignore")
+
+    # Where FixtureExtractor finds its sample files and answer keys.
+    extractor_fixtures: Path = _DEFAULT_FIXTURES
+    # Which extractor reads Uploads (`extraction/factory.py`). "fixture" answers from the
+    # committed answer keys and needs no network. "gemini" calls the Gemini API with a FREE AI
+    # Studio key: FAKE REPORTS ONLY, never a real patient's report (Google may use free-tier
+    # requests for training, and they are not processed in India). An India-region, no-training
+    # provider (Vertex AI, Bedrock) is added here as a new value when real reports arrive.
+    extractor: Literal["fixture", "gemini"] = "fixture"
+    # Free Google AI Studio key (aistudio.google.com, "Get API key"). Only in `apps/api/.env`.
+    gemini_api_key: SecretStr | None = None
+    # Any model the key may call. Flash-Lite answers in seconds on the free tier; on 7 Dec 2026
+    # "gemini-flash-latest" timed out (over 120 s) on a one-page PDF.
+    gemini_model: str = "gemini-flash-lite-latest"
+    # Must be set to true by hand, confirming this deployment only ever sees synthetic reports.
+    # Without it the worker refuses to start with the "gemini" extractor.
+    gemini_fake_reports_only: bool = False
+
+
+class WorkerSettings(ExtractorSettings):
     """Worker configuration, from ``MEDISYNTH_*`` environment variables (or ``apps/api/.env``)."""
 
     model_config = SettingsConfigDict(env_prefix="MEDISYNTH_", env_file=".env", extra="ignore")
@@ -48,8 +74,6 @@ class WorkerSettings(BaseSettings):
     # The project's secret key: the worker reads Upload files from Storage with it. Required, and
     # never written in code: locally `apps/api/.env` (see `.env.example`), hosted Secret Manager.
     supabase_secret_key: str
-    # Where FixtureExtractor finds its sample files and answer keys.
-    extractor_fixtures: Path = _DEFAULT_FIXTURES
 
     @property
     def queue_conninfo(self) -> str:
