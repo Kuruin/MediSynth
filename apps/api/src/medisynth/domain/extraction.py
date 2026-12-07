@@ -43,6 +43,16 @@ Finding = TestFinding | MedicationFinding
 
 
 @dataclass(frozen=True)
+class PatientSummary:
+    """A plain-language explanation of one Report (GLOSSARY: Patient summary), in each of the
+    app's languages. Never a diagnosis: it says what the Report shows, not what to do."""
+
+    en: str
+    hi: str
+    mr: str
+
+
+@dataclass(frozen=True)
 class ExtractedReport:
     report_type: ReportType
     report_date: date | None = None
@@ -52,6 +62,8 @@ class ExtractedReport:
     patient_name_as_printed: str | None = None
     findings: tuple[Finding, ...] = field(default_factory=tuple[Finding, ...])
     """In the order printed."""
+    patient_summary: PatientSummary | None = None
+    """None when the extractor writes no summaries (``FixtureExtractor``)."""
 
 
 @dataclass(frozen=True)

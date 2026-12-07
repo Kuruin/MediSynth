@@ -83,9 +83,38 @@ and sets `processed` in one transaction. On error the Upload gets a safe error c
 goes back to `queued` while procrastinate retries (3 retries, 4 s / 16 s / 64 s), then `failed`.
 Logs carry IDs, the code and the exception type only.
 
-The foundation's extractor is `FixtureExtractor`: it answers from the sample files and answer
-keys in [`fixtures/synthetic-reports/`](fixtures/synthetic-reports/README.md), matched by the
-SHA-256 of the uploaded file; any other file becomes one `other` Report with no Findings.
+### Extractors
+
+`MEDISYNTH_EXTRACTOR` picks the extractor (`extraction/factory.py`):
+
+- `fixture` (default, offline): `FixtureExtractor` answers from the sample files and answer
+  keys in [`fixtures/synthetic-reports/`](fixtures/synthetic-reports/README.md), matched by the
+  SHA-256 of the uploaded file. Any other file becomes one `other` Report with no Findings.
+- `gemini`: `GeminiExtractor` reads any PDF or photo with the Gemini API and writes Reports,
+  Findings and a Patient summary in English, Hindi and Marathi. When Gemini can't be reached, a
+  committed sample still gets its answer key (without a summary).
+
+> **Fake reports only.** The `gemini` extractor uses a free Google AI Studio key. Google may
+> use free-tier requests for training, and they are not processed in India. **Never let it
+> receive a real patient's report**: upload only files from the synthetic corpus. The worker
+> refuses to start without `MEDISYNTH_GEMINI_FAKE_REPORTS_ONLY=true`. See
+> [ADR 0010](../../docs/adr/0010-free-gemini-key-for-fake-reports-only.md).
+
+To switch to Gemini locally, add to `apps/api/.env` (key from aistudio.google.com, "Get API
+key"), then restart the worker:
+
+```sh
+MEDISYNTH_EXTRACTOR=gemini
+MEDISYNTH_GEMINI_API_KEY=<your key>
+MEDISYNTH_GEMINI_FAKE_REPORTS_ONLY=true
+# MEDISYNTH_GEMINI_MODEL=gemini-flash-latest   (the default)
+```
+
+Score an extractor against the corpus's answer keys (one file every 6 s, for free-tier limits):
+
+```sh
+uv run python -m medisynth.extraction.scoring D:/MediSynth-corpus/synthetic --extractor gemini --out scores.json
+```
 
 Run it locally against the default stack with `uv run medisynth-worker` (drains the queue and
 exits) or `--watch`. For another stack set `MEDISYNTH_WORKER_DATABASE_URL` (as

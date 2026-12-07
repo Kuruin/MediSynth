@@ -304,3 +304,85 @@ describe("Correcting and deleting a Finding", () => {
     expect(screen.getByText("MCV")).toBeTruthy();
   });
 });
+
+describe("Patient summary", () => {
+  const SUMMARY = {
+    en: "This lab report shows MCV 78.7 fL, below the printed range.",
+    hi: "इस लैब रिपोर्ट में MCV 78.7 fL है, जो छपी हुई सीमा से कम है।",
+    mr: "या लॅब रिपोर्टमध्ये MCV 78.7 fL आहे, जे छापलेल्या मर्यादेपेक्षा कमी आहे.",
+  };
+  const SUMMARISED = report({ ...LAB, patient_summary: SUMMARY });
+
+  it("opens in the Patient's preferred language and switches on request", async () => {
+    const { api } = fakeApi(PATIENT, { timeline: { reports: [SUMMARISED] } });
+    const { user } = renderScreen(api);
+
+    const lab = (await reportCards())[0]!;
+    const summary = within(lab).getByRole("region", { name: /summary/i });
+    const shown = () => summary.querySelector("p[lang]");
+    expect(shown()?.textContent).toBe(SUMMARY.mr);
+    expect(shown()?.getAttribute("lang")).toBe("mr");
+    const marathi = within(summary).getByRole("button", { name: "मराठी" });
+    expect(marathi.getAttribute("aria-pressed")).toBe("true");
+
+    await user.click(within(summary).getByRole("button", { name: "English" }));
+    expect(shown()?.textContent).toBe(SUMMARY.en);
+    expect(shown()?.getAttribute("lang")).toBe("en");
+
+    await user.click(within(summary).getByRole("button", { name: "हिंदी" }));
+    expect(shown()?.textContent).toBe(SUMMARY.hi);
+    expect(marathi.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("says, in the language picked, that it was written automatically and can be wrong", async () => {
+    const { api } = fakeApi(PATIENT, { timeline: { reports: [SUMMARISED] } });
+    const { user } = renderScreen(api);
+
+    const lab = (await reportCards())[0]!;
+    const summary = within(lab).getByRole("region", { name: /summary/i });
+    expect(text(summary)).toContain("आपोआप लिहिला आहे");
+
+    await user.click(within(summary).getByRole("button", { name: "English" }));
+    expect(text(summary)).toMatch(/written automatically/i);
+    expect(text(summary)).toMatch(/can be wrong/i);
+  });
+
+  it("switches one Report's language without changing the others", async () => {
+    const other = report({ ...SUMMARISED, id: "second-report" });
+    const { api } = fakeApi(PATIENT, {
+      timeline: { reports: [SUMMARISED, other] },
+    });
+    const { user } = renderScreen(api);
+
+    const [first, second] = await reportCards();
+    const firstSummary = within(first!).getByRole("region", {
+      name: /summary/i,
+    });
+    await user.click(
+      within(firstSummary).getByRole("button", { name: "English" }),
+    );
+
+    expect(firstSummary.querySelector("p[lang]")?.textContent).toBe(SUMMARY.en);
+    const secondSummary = within(second!).getByRole("region", {
+      name: /summary/i,
+    });
+    expect(secondSummary.querySelector("p[lang]")?.textContent).toBe(
+      SUMMARY.mr,
+    );
+  });
+
+  it("is left out for a Report without one", async () => {
+    const { api } = fakeApi(PATIENT, { timeline: { reports: [LAB] } });
+    renderScreen(api);
+
+    const lab = (await reportCards())[0]!;
+    expect(within(lab).queryByRole("region", { name: /summary/i })).toBeNull();
+  });
+
+  it("opens in English on the read-only views", () => {
+    renderWithQuery(<Timeline timeline={{ reports: [SUMMARISED] }} />);
+
+    const summary = screen.getByRole("region", { name: /summary/i });
+    expect(summary.querySelector("p[lang]")?.textContent).toBe(SUMMARY.en);
+  });
+});

@@ -34,10 +34,16 @@ class FixtureExtractor:
             key = sample.with_suffix(".json")
             if sample.suffix.lower() in _SAMPLE_SUFFIXES and key.is_file():
                 sha256 = hashlib.sha256(sample.read_bytes()).hexdigest()
-                self._by_sha256[sha256] = _result(json.loads(key.read_text(encoding="utf-8")))
+                self._by_sha256[sha256] = parse_answer_key(
+                    json.loads(key.read_text(encoding="utf-8"))
+                )
 
     async def extract(self, file: ExtractionInput) -> ExtractionResult:
-        return self._by_sha256.get(file.sha256, UNRECOGNISED)
+        return self.answer_key(file.sha256) or UNRECOGNISED
+
+    def answer_key(self, sha256: str) -> ExtractionResult | None:
+        """The sample's Reports and Findings, or None if the file is not a sample."""
+        return self._by_sha256.get(sha256)
 
 
 def _text(value: Any) -> str | None:
@@ -45,7 +51,8 @@ def _text(value: Any) -> str | None:
     return None if value in (None, "") else str(value)
 
 
-def _result(key: dict[str, Any]) -> ExtractionResult:
+def parse_answer_key(key: dict[str, Any]) -> ExtractionResult:
+    """An answer key (corpus format) as the ``ExtractionResult`` a perfect extractor returns."""
     return ExtractionResult(reports=tuple(_report(r) for r in key["reports"]))
 
 

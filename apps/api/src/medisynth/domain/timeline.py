@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from medisynth.domain.extraction import ReportType
+from medisynth.domain.extraction import PatientSummary, ReportType
 from medisynth.domain.uploads import MimeType
 
 TestField = Literal["test_as_printed", "value_as_printed", "unit", "range_as_printed"]
@@ -94,6 +94,8 @@ class TimelineReport:
     pages: tuple[int, ...]
     findings: tuple[TimelineFinding, ...]
     """In printed order. Deleted Findings are left out."""
+    patient_summary: PatientSummary | None = None
+    """In English, Hindi and Marathi; None if the extractor wrote none."""
 
 
 @dataclass(frozen=True)

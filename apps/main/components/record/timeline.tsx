@@ -1,9 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type {
   Correction,
   FindingField,
+  Language,
+  PatientSummary,
   ReportType,
   TimelineData,
   TimelineFinding,
@@ -53,6 +55,19 @@ export function shownValue(
   return (finding as unknown as Record<FindingField, string | null>)[field];
 }
 
+const SUMMARY_LANGUAGES: { value: Language; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "hi", label: "हिंदी" },
+  { value: "mr", label: "मराठी" },
+];
+
+/** Under every Patient summary, in its language. Hindi and Marathi: have a native speaker check. */
+const SUMMARY_NOTE: Record<Language, string> = {
+  en: "Written automatically from this report, so it can be wrong. The values below are as printed.",
+  hi: "यह सारांश इस रिपोर्ट से अपने आप लिखा गया है, इसलिए इसमें गलती हो सकती है। नीचे दिए गए मान रिपोर्ट में छपे अनुसार हैं।",
+  mr: "हा सारांश या रिपोर्टवरून आपोआप लिहिला आहे, त्यामुळे त्यात चूक असू शकते. खालील मूल्ये रिपोर्टमध्ये छापल्याप्रमाणे आहेत.",
+};
+
 /** Shown on every record view (spec #23 §9). */
 export function RecordDisclaimer() {
   return (
@@ -70,6 +85,7 @@ export function Timeline({
   findingActions,
   emptyText = "No reports yet. Processed uploads will appear here.",
   listLabel = "Reports",
+  summaryLanguage = "en",
 }: {
   timeline: TimelineData;
   /** Adds an "Open the original file" button to each Report. */
@@ -84,6 +100,8 @@ export function Timeline({
   emptyText?: string;
   /** The accessible name of the list ("Your reports" on the Patient's own). */
   listLabel?: string;
+  /** The language Patient summaries open in (the Patient's preferred one). */
+  summaryLanguage?: Language;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -99,6 +117,7 @@ export function Timeline({
                 onOpenFile={onOpenFile}
                 opening={openingUploadId === r.upload_id}
                 findingActions={findingActions}
+                summaryLanguage={summaryLanguage}
               />
             </li>
           ))}
@@ -113,6 +132,7 @@ function ReportCard({
   onOpenFile,
   opening,
   findingActions,
+  summaryLanguage,
 }: {
   report: TimelineReport;
   onOpenFile?: (report: TimelineReport) => void;
@@ -121,6 +141,7 @@ function ReportCard({
     finding: TimelineFinding,
     report: TimelineReport,
   ) => ReactNode;
+  summaryLanguage: Language;
 }) {
   const headingId = `report-${report.id}`;
   return (
@@ -143,6 +164,14 @@ function ReportCard({
           <span className="text-sm text-ink-body">No date on the report</span>
         )}
       </header>
+      {report.patient_summary ? (
+        <SummaryPanel
+          id={`${headingId}-summary`}
+          summary={report.patient_summary}
+          initialLanguage={summaryLanguage}
+          reportName={REPORT_TYPE_LABELS[report.report_type]}
+        />
+      ) : null}
       {report.findings.length > 0 ? (
         <ul className="mt-3 flex flex-col divide-y divide-line border-t border-line">
           {report.findings.map((f) => (
@@ -168,6 +197,74 @@ function ReportCard({
         </button>
       ) : null}
     </article>
+  );
+}
+
+/**
+ * The Patient summary (GLOSSARY) in the language picked: a plain-language
+ * explanation written by the extractor, so it says it can be wrong.
+ */
+function SummaryPanel({
+  id,
+  summary,
+  initialLanguage,
+  reportName,
+}: {
+  id: string;
+  summary: PatientSummary;
+  initialLanguage: Language;
+  reportName: string;
+}) {
+  // Each Report's own switch: picking a language here changes nothing elsewhere.
+  const [language, setLanguage] = useState(initialLanguage);
+  const devanagari = language !== "en";
+  return (
+    <section
+      aria-labelledby={id}
+      className="mt-3 flex flex-col gap-2 rounded-xl bg-surface-soft p-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={id} className="text-base font-semibold text-ink">
+          Summary
+        </h3>
+        <div
+          role="group"
+          aria-label={`Summary language, ${reportName}`}
+          className="flex gap-1 rounded-full border border-line bg-surface p-1"
+        >
+          {SUMMARY_LANGUAGES.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              lang={value}
+              aria-pressed={language === value}
+              onClick={() => setLanguage(value)}
+              className={`min-h-11 min-w-11 rounded-full px-3 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none ${
+                value === "en" ? "text-sm" : "font-devanagari text-base"
+              } ${
+                language === value
+                  ? "bg-ink text-surface"
+                  : "text-ink hover:bg-surface-soft"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p
+        lang={language}
+        className={`text-base text-ink ${devanagari ? "font-devanagari leading-relaxed" : ""}`}
+      >
+        {summary[language]}
+      </p>
+      <p
+        lang={language}
+        className={`text-sm text-ink-body ${devanagari ? "font-devanagari leading-relaxed" : ""}`}
+      >
+        {SUMMARY_NOTE[language]}
+      </p>
+    </section>
   );
 }
 
