@@ -168,7 +168,7 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "group/navigation-menu-trigger relative inline-flex h-9 w-max items-center justify-center rounded-control px-3 py-1.5 text-label transition-ring outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-popup-open:after:absolute data-popup-open:after:inset-y-0 data-popup-open:after:-inset-x-(--navigation-menu-gap) data-popup-open:after:content-['']",
+  "group/navigation-menu-trigger relative inline-flex h-9 w-max items-center justify-center rounded-control px-3 py-1.5 text-label transition-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 data-popup-open:after:absolute data-popup-open:after:inset-y-0 data-popup-open:after:-inset-x-(--navigation-menu-gap) data-popup-open:after:content-['']",
 )
 
 function NavigationMenuTrigger({
@@ -247,7 +247,7 @@ function NavigationMenuLink({ className, ...props }: NavigationMenuPrimitive.Lin
       data-slot="navigation-menu-link"
       className={cn(
 
-        "relative flex items-center gap-2 rounded-control p-2 text-label transition-[box-shadow,outline-color,outline-offset] duration-(--ring-duration) ease-(--ease-out) outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 in-data-[slot=navigation-menu-content]:hover:bg-nav-hover in-data-[slot=navigation-menu-content]:focus:bg-nav-hover data-active:bg-subtle motion-reduce:transition-none [&_svg:not([class*='size-'])]:size-4",
+        "relative flex items-center gap-2 rounded-control p-2 text-label transition-[box-shadow,outline-color,outline-offset] duration-(--ring-duration) ease-(--ease-out) in-data-[slot=navigation-menu-content]:hover:bg-nav-hover in-data-[slot=navigation-menu-content]:focus:bg-nav-hover data-active:bg-subtle motion-reduce:transition-none [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

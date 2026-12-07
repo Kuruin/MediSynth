@@ -347,7 +347,7 @@ function InputOTPRing() {
         opacity: appear,
       }}
       className={cn(
-        "pointer-events-none absolute top-0 left-0 z-20 rounded-(--otp-radius) ring-[3px]",
+        "pointer-events-none absolute top-0 left-0 z-20 rounded-(--otp-radius) ring-[3px] outline-2 outline-transparent",
         invalid ? "ring-destructive" : "ring-foreground/75",
       )}
     />
@@ -392,7 +392,7 @@ function InputOTPSlot({
 
       data-index={index}
       className={cn(
-        "[container-type:inline-size] relative flex aspect-square min-h-12 w-14 min-w-0 items-center justify-center rounded-(--otp-radius) bg-foreground/[0.06] text-2xl font-semibold tabular-nums ring-1 ring-foreground/8 transition-[background-color,color] duration-150 ease-out outline-none *:text-[min(1.5rem,43cqi)] data-[active=true]:z-10 data-[active=true]:bg-foreground/10 motion-reduce:transition-none",
+        "[container-type:inline-size] relative flex aspect-square min-h-12 w-14 min-w-0 items-center justify-center rounded-(--otp-radius) bg-foreground/[0.06] text-2xl font-semibold tabular-nums ring-1 ring-border-input transition-[background-color,color] duration-150 ease-out outline-none *:text-[min(1.5rem,43cqi)] data-[active=true]:z-10 data-[active=true]:bg-foreground/10 motion-reduce:transition-none",
         swept && sweep?.tone === "success" && "otp-bounce",
         className,
       )}
