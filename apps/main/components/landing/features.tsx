@@ -42,8 +42,7 @@ export function Features() {
     <Section name="features" id="features" tone="subtle" aria-labelledby="features-title">
       <SectionHeading
         id="features-title"
-        title="See how you’re doing, not just what the numbers say"
-        description="Everything from your reports, in one calm place."
+        title="See what your results mean over time"
       />
       <ul className="mt-12 grid gap-4 lg:grid-cols-12">
         <Tile

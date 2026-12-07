@@ -15,7 +15,7 @@ export function ForDoctors() {
         <div className="flex flex-col items-start gap-8">
           <SectionHeading
             id="for-doctors-title"
-            title="For doctors: the history, before the patient sits down"
+            title="The patient’s history, before they sit down"
             description="Spend the consultation on the patient, not on sorting through a bag of old reports."
           />
           <ul className="flex flex-col gap-3">
