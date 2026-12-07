@@ -169,6 +169,18 @@ describe("Patient home", () => {
     expect(await screen.findByText(/no reports yet/i)).toBeTruthy();
   });
 
+  it("links to the Emergency card and the Access log", async () => {
+    const { api } = fakeApi(PATIENT);
+    renderHome(api);
+
+    await screen.findByText(/no reports yet/i);
+    const hrefs = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(hrefs).toContain("/emergency-card");
+    expect(hrefs).toContain("/access-log");
+  });
+
   it("uploads a chosen PDF and shows it as uploaded", async () => {
     const { api, uploadRequests, completed } = fakeApi(PATIENT);
     const { sendFile, user } = renderHome(api);
