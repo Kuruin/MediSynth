@@ -40,4 +40,6 @@ yarn-error.log*
 skills-lock.json
 # Claude Code
 .claude/worktrees/
+# Agent skills stay local, never on GitHub.
+.claude/skills/
 .claude/settings.local.json
