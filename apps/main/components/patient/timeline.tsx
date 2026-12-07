@@ -1,11 +1,13 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { ErrorText } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
 import { useConsentGate } from "@/components/patient/consent";
+import { Button } from "@/components/ui/button";
+import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { FindingActions } from "@/components/patient/finding-actions";
 import { Timeline } from "@/components/record/timeline";
 import { type ApiClient, fetchFileUrl, fetchTimeline } from "@/lib/api/client";
@@ -63,18 +65,32 @@ export function TimelineScreen({
   let body;
   if (timeline.isError || (session && me.isError)) {
     body = (
-      <p className="text-ink-body">
-        We couldn&apos;t load your Timeline. Try again in a moment.
-      </p>
+      <ErrorState
+        title="We couldn’t load your Timeline"
+        action={
+          <Button variant="secondary" onClick={() => timeline.refetch()}>
+            Try again
+          </Button>
+        }
+      >
+        Check your connection, then try again.
+      </ErrorState>
     );
   } else if (!timeline.data) {
-    body = <p className="text-ink-body">Loading…</p>;
+    body = (
+      <Loading label="Loading your Timeline" className="flex flex-col gap-6">
+        <Skeleton className="h-12 rounded-control" />
+        <Skeleton className="h-64 rounded-tile" />
+        <Skeleton className="h-96 rounded-tile" />
+      </Loading>
+    );
   } else {
     body = (
       <>
         <Timeline
           timeline={timeline.data}
           listLabel="Your reports"
+          emptyText="No reports yet. Upload one from Reports, and it appears here once it’s processed."
           summaryLanguage={me.data?.patient?.preferred_language}
           onOpenFile={(r) => open.mutate(r.upload_id)}
           openingUploadId={open.isPending ? open.variables : null}
@@ -98,24 +114,11 @@ export function TimelineScreen({
   }
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight text-ink">
-          Your Timeline
-        </h1>
-        <p className="text-ink-body">
-          Your reports by the date on each report, newest first.
-        </p>
-      </div>
+    <AppPage
+      title="Your Timeline"
+      description="Your reports by the date on each report, newest first."
+    >
       {body}
-      <p className="text-sm">
-        <Link
-          href="/home"
-          className="inline-flex min-h-11 items-center font-medium text-ink underline"
-        >
-          Back to your uploads
-        </Link>
-      </p>
-    </div>
+    </AppPage>
   );
 }

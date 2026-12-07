@@ -9,7 +9,7 @@ function renderHome() {
 }
 
 describe("landing page", () => {
-  it("renders the ten direction D sections in order", () => {
+  it("renders the ten landing sections in order", () => {
     const sections = Array.from(
       renderHome().querySelectorAll("[data-section]"),
     ).map((el) => el.getAttribute("data-section"));

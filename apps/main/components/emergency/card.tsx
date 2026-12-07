@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { IconAlert, IconPhone } from "@/components/ui/icons";
 import type {
   EmergencyCard,
   EmergencyCardFieldName,
@@ -224,24 +225,23 @@ export function EmergencyCardBody({
   );
   return (
     <>
-      <p className="text-sm font-semibold uppercase tracking-wide text-accent-strong">
-        {eyebrow}
+      <p className="flex items-start gap-2 text-base font-semibold text-danger">
+        <IconAlert size={20} className="mt-0.5 shrink-0" />
+        <span>{eyebrow}</span>
       </p>
-      <div className="mt-3 flex items-center gap-4">
+      <div className="mt-4 flex items-center gap-4">
         {photoUrl && fields.photo_visible !== false && (
           // A short-lived signed URL: next/image would cache it.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photoUrl}
             alt={photoAlt}
-            className="size-24 shrink-0 rounded-xl object-cover"
+            className="size-24 shrink-0 rounded-tile object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
           />
         )}
         <div>
-          <p className="font-heading text-3xl font-semibold text-ink">
-            {identity.full_name}
-          </p>
-          <p className="text-xl text-ink">
+          <p className="text-display text-ink">{identity.full_name}</p>
+          <p className="mt-1 text-xl text-body tabular-nums">
             {identity.age} {ENGLISH.years}
             {native && <Aside lang={native.lang}>{native.words.years}</Aside>}
             {" · "}
@@ -254,8 +254,8 @@ export function EmergencyCardBody({
       </div>
       <dl className="mt-6 flex flex-col gap-5">
         {shown.map((name) => (
-          <div key={name} className="border-t border-line pt-4">
-            <dt className="text-base font-semibold text-ink-body">
+          <div key={name} className="border-t border-border pt-4">
+            <dt className="text-base font-semibold text-muted">
               {name === "blood_group" ? (
                 <Both
                   en={`${ENGLISH.fields.blood_group} (${ENGLISH.selfReported})`}
@@ -274,14 +274,14 @@ export function EmergencyCardBody({
                 />
               )}
             </dt>
-            <dd className="mt-1 text-2xl font-medium text-ink">
+            <dd className="mt-1 text-2xl/snug font-semibold text-ink">
               <Value name={name} fields={fields} native={native} />
             </dd>
           </div>
         ))}
       </dl>
       {updatedAt && (
-        <p className="mt-6 text-base text-ink-body">
+        <p className="mt-6 text-base text-muted tabular-nums">
           {ENGLISH.lastUpdated}{" "}
           {new Date(updatedAt).toLocaleDateString("en-IN", {
             day: "numeric",
@@ -305,7 +305,7 @@ function Value({
 }) {
   const field = fields[name];
   if (field.state == null)
-    return <span className="text-ink-muted">Not answered yet</span>;
+    return <span className="font-normal text-muted">Not answered yet</span>;
   if (field.state === "none_known")
     return (
       <Both
@@ -362,10 +362,16 @@ function Value({
               <a
                 href={telHref(c.phone)}
                 aria-label={`Call ${c.name}`}
-                className="inline-flex min-h-12 items-center font-semibold underline underline-offset-4"
+                className="flex min-h-14 items-center gap-3 rounded-control border border-border-strong px-4 py-2 transition-colors duration-150 hover:border-ink"
               >
-                {c.name}
-                {c.relationship ? ` (${c.relationship})` : ""}: {c.phone}
+                <IconPhone size={24} className="shrink-0" />
+                <span>
+                  {c.name}
+                  {c.relationship ? ` (${c.relationship})` : ""}:{" "}
+                  <span className="tabular-nums underline underline-offset-4">
+                    {c.phone}
+                  </span>
+                </span>
               </a>
             </li>
           ))}

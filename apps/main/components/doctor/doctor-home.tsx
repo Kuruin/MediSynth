@@ -3,7 +3,10 @@
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { DoctorLinks } from "@/components/doctor/links";
-import { Card } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { ButtonLink } from "@/components/ui/button";
+import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
+import { StatusTag } from "@/components/ui/status-tag";
 import type { ApiClient, Me } from "@/lib/api/client";
 
 type DoctorProfile = NonNullable<Me["doctor"]>;
@@ -24,48 +27,56 @@ export function DoctorHome({
   const doctor = me.data?.doctor;
   if (session && me.isError) {
     return (
-      <Card title="Your Doctor account">
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your account. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title="Your Doctor account">
+        <ErrorState title="We couldn’t load your account">
+          Check your connection, then reload the page.
+        </ErrorState>
+      </AppPage>
     );
   }
   if (!session || !doctor) {
-    return <Card title="Your Doctor account">Loading…</Card>;
+    return (
+      <AppPage title="Your Doctor account">
+        <Loading label="Loading your account">
+          <Skeleton className="h-64 rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
   return <DoctorCard doctor={doctor} />;
 }
 
 function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
   return (
-    <Card title="Your Doctor account">
-      <p className="mt-6 font-heading text-xl font-semibold text-ink">
-        {doctor.full_name}
-      </p>
-      <p className="mt-1 text-ink-body">{doctor.specialization}</p>
-      <dl className="mt-6 flex flex-col gap-4 text-base">
-        <div>
-          <dt className="text-sm text-ink-muted">Registration number</dt>
-          <dd className="font-mono text-ink">{doctor.registration_number}</dd>
+    <AppPage
+      title="Your Doctor account"
+      description="Patients see this when you ask to view their records. You can see a Patient’s records only after they give you access."
+      actions={<ButtonLink href="/doctor/request">Request access</ButtonLink>}
+    >
+      <section className="flex flex-col gap-6 rounded-tile border border-border p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="text-heading text-ink">{doctor.full_name}</p>
+            <p className="text-body">{doctor.specialization}</p>
+          </div>
+          {doctor.registration_verified ? (
+            <StatusTag tone="normal">Registration verified</StatusTag>
+          ) : (
+            <StatusTag tone="flagged">Registration not verified</StatusTag>
+          )}
         </div>
-        <div>
-          <dt className="text-sm text-ink-muted">Registration council</dt>
-          <dd className="text-ink">{doctor.registration_council}</dd>
-        </div>
-      </dl>
-      <p className="mt-6 inline-flex rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink">
-        {doctor.registration_verified
-          ? "Registration verified"
-          : "Registration not verified"}
-      </p>
-      <p className="mt-4 text-sm text-ink-muted">
-        Patients see this when you ask to view their records. You can see a
-        Patient&apos;s records only after they grant you access.
-      </p>
-      <div className="mt-6">
-        <DoctorLinks />
-      </div>
-    </Card>
+        <dl className="grid gap-4 border-t border-border pt-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <dt className="text-label font-normal text-muted">Registration number</dt>
+            <dd className="text-ink tabular-nums">{doctor.registration_number}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="text-label font-normal text-muted">Registration council</dt>
+            <dd className="text-ink">{doctor.registration_council}</dd>
+          </div>
+        </dl>
+      </section>
+      <DoctorLinks />
+    </AppPage>
   );
 }

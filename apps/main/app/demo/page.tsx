@@ -3,7 +3,7 @@ import { Demo } from "./_components/demo";
 
 // Throwaway Avishkar (Dec 8) demo. Synthetic reports only; delete after the event.
 export const metadata: Metadata = {
-  title: "MediSynth — Avishkar demo",
+  title: "Avishkar demo",
   robots: { index: false },
 };
 

@@ -54,9 +54,9 @@ export function useConsentGate(
 /** What a Patient agrees to: purpose, processors and where data is stored. */
 export function TermsSummary() {
   return (
-    <div className="flex flex-col gap-4 text-ink-body">
+    <div className="flex flex-col gap-4 text-body">
       <section>
-        <h2 className="text-sm font-semibold text-ink">Why</h2>
+        <h2 className="text-base font-semibold text-ink">Why</h2>
         <p className="mt-1">
           MediSynth keeps the reports you upload so it can organise your medical
           records, explain them in plain words, and show them only to doctors
@@ -64,10 +64,10 @@ export function TermsSummary() {
         </p>
       </section>
       <section>
-        <h2 className="text-sm font-semibold text-ink">
+        <h2 className="text-base font-semibold text-ink">
           Services that process your data
         </h2>
-        <ul className="mt-1 list-disc pl-5">
+        <ul className="mt-1 list-disc ps-5">
           <li>
             A large language model (AI) reads your reports to find test results
             and medicines.
@@ -77,10 +77,10 @@ export function TermsSummary() {
         </ul>
       </section>
       <section>
-        <h2 className="text-sm font-semibold text-ink">Where</h2>
+        <h2 className="text-base font-semibold text-ink">Where</h2>
         <p className="mt-1">Your records are stored in India.</p>
       </section>
-      <p className="text-sm text-ink-muted">
+      <p className="text-label font-normal text-muted">
         To withdraw, delete your account: everything except the log of who
         viewed your records is deleted.
       </p>
@@ -131,7 +131,7 @@ export function ConsentScreen({
   if (session && (me.isError || consent.isError)) {
     return (
       <Card title={title}>
-        <p className="mt-2 text-ink-body">
+        <p className="mt-2 text-body">
           We couldn&apos;t load the terms. Try again in a moment.
         </p>
       </Card>
@@ -146,13 +146,13 @@ export function ConsentScreen({
       {previously_accepted_version !== null && (
         <p
           role="status"
-          className="mt-2 rounded-xl bg-surface-soft p-3 text-ink"
+          className="mt-2 rounded-control bg-subtle p-4 text-ink"
         >
           Our terms have changed since you last agreed. Please read them and
           agree again to continue.
         </p>
       )}
-      <p className="mt-2 text-ink-body">
+      <p className="mt-2 text-body">
         Read how MediSynth uses your data (terms version {terms.version}).
       </p>
       <div className="mt-6">

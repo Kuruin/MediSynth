@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type {
   Correction,
   FindingField,
@@ -15,8 +15,14 @@ import type {
 } from "@/lib/api/client";
 import { formatReportDate } from "@/lib/dates";
 import { abnormalLabel, shownValue } from "@/lib/findings";
-import { trendsOf } from "@/lib/trends";
+import { parseRange, parseValue, type Range, trendsOf } from "@/lib/trends";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { FindingRow, type FindingStatus } from "@/components/ui/finding-row";
+import { IconExternal, IconInfo } from "@/components/ui/icons";
+import { StatusTag } from "@/components/ui/status-tag";
 import { Trends } from "@/components/record/trends";
+import { Morph } from "@/components/ui/morph";
 
 /*
  * The Timeline (GLOSSARY): a Patient's Reports, newest Report date first,
@@ -62,12 +68,15 @@ const SUMMARY_NOTE: Record<Language, string> = {
   mr: "हा सारांश या रिपोर्टवरून आपोआप लिहिला आहे, त्यामुळे त्यात चूक असू शकते. खालील मूल्ये रिपोर्टमध्ये छापल्याप्रमाणे आहेत.",
 };
 
-/** Shown on every record view (spec #23 §9). */
+/** Shown on every record view (spec #23 §9), quietly. */
 export function RecordDisclaimer() {
   return (
-    <p className="rounded-xl bg-surface-soft px-4 py-3 text-sm text-ink-body">
-      MediSynth organises records and is not a diagnostic tool. Ask a doctor
-      what the results mean.
+    <p className="flex items-start gap-3 rounded-control bg-subtle px-4 py-3 text-label font-normal text-body">
+      <IconInfo size={20} className="mt-0.5 text-muted" />
+      <span>
+        MediSynth organises records and is not a diagnostic tool. Ask a doctor
+        what the results mean.
+      </span>
     </p>
   );
 }
@@ -98,13 +107,13 @@ export function Timeline({
   summaryLanguage?: Language;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-12">
       <RecordDisclaimer />
       <Trends trends={trendsOf(timeline.reports)} />
       {timeline.reports.length === 0 ? (
-        <p className="text-ink-body">{emptyText}</p>
+        <div className="rounded-tile bg-subtle p-6 text-body sm:p-8">{emptyText}</div>
       ) : (
-        <ol aria-label={listLabel} className="flex flex-col gap-4">
+        <ol aria-label={listLabel} className="flex flex-col gap-6">
           {timeline.reports.map((r) => (
             <li key={r.id}>
               <ReportCard
@@ -139,25 +148,37 @@ function ReportCard({
   summaryLanguage: Language;
 }) {
   const headingId = `report-${report.id}`;
+  const flagged = report.findings.filter(
+    (f) => f.kind === "test" && abnormalLabel(f),
+  ).length;
   return (
     <article
       aria-labelledby={headingId}
-      className="rounded-2xl border border-line bg-surface p-4"
+      className="flex flex-col gap-6 rounded-tile border border-border bg-canvas p-5 sm:p-6"
     >
-      <header className="flex flex-col gap-0.5">
-        <h2 id={headingId} className="text-lg font-semibold text-ink">
-          {REPORT_TYPE_LABELS[report.report_type]}
-        </h2>
-        {report.report_date ? (
-          <time
-            dateTime={report.report_date}
-            className="text-sm text-ink-body tabular-nums"
-          >
-            {formatReportDate(report.report_date)}
-          </time>
-        ) : (
-          <span className="text-sm text-ink-body">No date on the report</span>
-        )}
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <h2 id={headingId} className="text-heading text-ink">
+            {REPORT_TYPE_LABELS[report.report_type]}
+          </h2>
+          {report.report_date ? (
+            <time
+              dateTime={report.report_date}
+              className="text-label font-normal text-muted tabular-nums"
+            >
+              {formatReportDate(report.report_date)}
+            </time>
+          ) : (
+            <span className="text-label font-normal text-muted">
+              No date on the report
+            </span>
+          )}
+        </div>
+        {flagged > 0 ? (
+          <StatusTag tone="flagged">
+            {flagged === 1 ? "1 value to look at" : `${flagged} values to look at`}
+          </StatusTag>
+        ) : null}
       </header>
       {report.patient_summary ? (
         <SummaryPanel
@@ -168,9 +189,9 @@ function ReportCard({
         />
       ) : null}
       {report.findings.length > 0 ? (
-        <ul className="mt-3 flex flex-col divide-y divide-line border-t border-line">
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
           {report.findings.map((f) => (
-            <li key={f.id} className="py-3">
+            <li key={f.id} className="py-6">
               {f.kind === "test" ? (
                 <TestRow finding={f} />
               ) : (
@@ -182,14 +203,15 @@ function ReportCard({
         </ul>
       ) : null}
       {onOpenFile ? (
-        <button
-          type="button"
-          disabled={opening}
+        <Button
+          variant="secondary"
+          loading={opening}
           onClick={() => onOpenFile(report)}
-          className="mt-3 min-h-12 w-full rounded-full border border-line-strong bg-surface px-5 text-base font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none disabled:opacity-60 sm:w-auto"
+          className="w-full sm:w-fit"
         >
-          {opening ? "Opening…" : "Open the original file"}
-        </button>
+          {opening ? null : <IconExternal size={20} />}
+          <Morph>{opening ? "Opening…" : "Open the original file"}</Morph>
+        </Button>
       ) : null}
     </article>
   );
@@ -197,7 +219,8 @@ function ReportCard({
 
 /**
  * The Patient summary (GLOSSARY) in the language picked: a plain-language
- * explanation written by the extractor, so it says it can be wrong.
+ * explanation written by the extractor, so it says it can be wrong. The
+ * switch is a segmented control with a sliding pill (recipe 16).
  */
 function SummaryPanel({
   id,
@@ -213,20 +236,48 @@ function SummaryPanel({
   // Each Report's own switch: picking a language here changes nothing elsewhere.
   const [language, setLanguage] = useState(initialLanguage);
   const devanagari = language !== "en";
+  const bar = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const el = bar.current;
+    const p = pill.current;
+    if (!el || !p) return;
+    const place = (animate: boolean) => {
+      const tab = el.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!tab) return;
+      const prev = p.style.transition;
+      if (!animate) p.style.transition = "none";
+      p.style.transform = `translateX(${tab.offsetLeft}px)`;
+      p.style.width = `${tab.offsetWidth}px`;
+      if (!animate) {
+        void p.offsetWidth;
+        p.style.transition = prev;
+      }
+    };
+    place(p.dataset.placed === "1");
+    p.dataset.placed = "1";
+    const onResize = () => place(false);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [language]);
+
   return (
     <section
       aria-labelledby={id}
-      className="mt-3 flex flex-col gap-2 rounded-xl bg-surface-soft p-3"
+      className="flex flex-col gap-4 rounded-tile bg-subtle p-4 sm:p-6"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={id} className="text-base font-semibold text-ink">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id={id} className="text-body-lg font-semibold text-ink">
           Summary
         </h3>
         <div
+          ref={bar}
           role="group"
           aria-label={`Summary language, ${reportName}`}
-          className="flex gap-1 rounded-full border border-line bg-surface p-1"
+          className="t-tabs bg-canvas"
         >
+          <span ref={pill} aria-hidden="true" className="t-tabs-pill bg-subtle" />
           {SUMMARY_LANGUAGES.map(({ value, label }) => (
             <button
               key={value}
@@ -234,13 +285,11 @@ function SummaryPanel({
               lang={value}
               aria-pressed={language === value}
               onClick={() => setLanguage(value)}
-              className={`min-h-11 min-w-11 rounded-full px-3 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none ${
-                value === "en" ? "text-sm" : "font-devanagari text-base"
-              } ${
-                language === value
-                  ? "bg-ink text-surface"
-                  : "text-ink hover:bg-surface-soft"
-              }`}
+              className={cn(
+                "t-tab inline-flex min-h-9 min-w-11 items-center justify-center rounded-tag px-3 pointer-coarse:min-h-11 text-base font-medium",
+                value !== "en" && "font-devanagari",
+                language === value ? "text-ink" : "text-muted hover:text-ink",
+              )}
             >
               {label}
             </button>
@@ -249,13 +298,19 @@ function SummaryPanel({
       </div>
       <p
         lang={language}
-        className={`text-base text-ink ${devanagari ? "font-devanagari leading-relaxed" : ""}`}
+        className={cn(
+          "max-w-reading text-body-lg text-ink",
+          devanagari && "font-devanagari",
+        )}
       >
         {summary[language]}
       </p>
       <p
         lang={language}
-        className={`text-sm text-ink-body ${devanagari ? "font-devanagari leading-relaxed" : ""}`}
+        className={cn(
+          "max-w-reading text-label font-normal text-muted",
+          devanagari && "font-devanagari",
+        )}
       >
         {SUMMARY_NOTE[language]}
       </p>
@@ -267,13 +322,10 @@ function SummaryPanel({
 function CorrectionNote({ corrections }: { corrections: Correction[] }) {
   if (corrections.length === 0) return null;
   return (
-    <div className="flex flex-col gap-0.5 text-sm text-ink-body">
-      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-soft px-2.5 py-0.5 font-medium text-ink">
-        <span aria-hidden="true">✎</span>
-        Corrected by patient
-      </span>
+    <div className="flex flex-col items-start gap-1 text-label font-normal text-muted">
+      <StatusTag tone="info">Corrected by patient</StatusTag>
       {corrections.map((c) => (
-        <span key={c.field}>
+        <span key={c.field} className="tabular-nums">
           {`On the report: ${FINDING_FIELD_LABELS[c.field]} ${c.original_value ?? "(blank)"}`}
         </span>
       ))}
@@ -281,35 +333,52 @@ function CorrectionNote({ corrections }: { corrections: Correction[] }) {
   );
 }
 
-function TestRow({ finding: f }: { finding: TimelineTest }) {
+/** The tone of a test's status: above or below its range when that reads as numbers. */
+function statusOf(
+  f: TimelineTest,
+  value: number | null,
+  range: Range | null,
+): FindingStatus | null {
   const flag = abnormalLabel(f);
-  const value = [shownValue(f, "value_as_printed"), shownValue(f, "unit")]
-    .filter(Boolean)
-    .join(" ");
-  const range = shownValue(f, "range_as_printed");
+  const side =
+    value === null || !range
+      ? null
+      : range.high !== null && value > range.high
+        ? "above"
+        : range.low !== null && value < range.low
+          ? "below"
+          : null;
+  if (flag) return { tone: side ?? "flagged", label: flag };
+  if (value !== null && range && !side) return { tone: "normal", label: "In range" };
+  return null;
+}
+
+function TestRow({ finding: f }: { finding: TimelineTest }) {
+  const printed = shownValue(f, "test_as_printed") ?? "";
+  const valueText = shownValue(f, "value_as_printed") ?? "";
+  const unit = shownValue(f, "unit");
+  const rangeText = shownValue(f, "range_as_printed");
+  const numeric = parseValue(valueText);
+  const range = parseRange(rangeText);
+  const status = statusOf(f, numeric, range);
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="text-base text-ink">
-          {shownValue(f, "test_as_printed")}
-        </span>
-        <span
-          className={`text-base font-semibold tabular-nums ${flag ? "text-accent-strong" : "text-ink"}`}
-        >
-          {value}
-        </span>
-      </div>
-      {range ? (
-        <span className="text-sm text-ink-body">Range: {range}</span>
-      ) : null}
-      {flag ? (
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-tint px-2.5 py-0.5 text-sm font-medium text-accent-strong">
-          <span aria-hidden="true">⚠</span>
-          {flag}
-        </span>
-      ) : null}
+    <FindingRow
+      name={f.catalogue_test ?? printed}
+      printedName={printed}
+      value={valueText}
+      unit={unit}
+      numeric={numeric}
+      range={range}
+      rangeText={rangeText}
+      status={status}
+      meta={
+        status && (status.tone === "above" || status.tone === "below") ? (
+          <span>{status.tone === "above" ? "Above the range" : "Below the range"}</span>
+        ) : null
+      }
+    >
       <CorrectionNote corrections={f.corrections} />
-    </div>
+    </FindingRow>
   );
 }
 
@@ -318,16 +387,16 @@ function MedicationRow({ finding: f }: { finding: TimelineMedication }) {
     ["dose", "frequency", "duration", "instructions"] as const
   ).map((field) => [FINDING_FIELD_LABELS[field], shownValue(f, field)]);
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-base font-semibold text-ink">
+    <div className="flex flex-col gap-3">
+      <span className="text-body-lg font-semibold text-ink">
         {shownValue(f, "name_as_printed")}
       </span>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
         {details
           .filter(([, value]) => value)
           .map(([label, value]) => (
             <div key={label} className="contents">
-              <dt className="text-ink-body">{`${label}: `}</dt>
+              <dt className="text-muted">{`${label}: `}</dt>
               <dd className="text-ink">{value}</dd>
             </div>
           ))}

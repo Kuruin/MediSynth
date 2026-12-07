@@ -62,7 +62,7 @@ export function Onboarding({
   if (me.isError) {
     return (
       <Card title="Set up your account">
-        <p className="mt-2 text-ink-body">
+        <p className="mt-2 text-body">
           We couldn&apos;t load your account. Try again in a moment.
         </p>
       </Card>
@@ -98,7 +98,7 @@ function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
     <Card title="Set up your account">
       <div className="mt-6 flex flex-col gap-6">
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-sm font-medium text-ink">I am a</legend>
+          <legend className="mb-3 text-label text-ink">I am a</legend>
           <Choice
             name="role"
             checked={role === "patient"}
@@ -115,7 +115,7 @@ function OnboardingForm({ api, userId }: { api: ApiClient; userId: string }) {
           >
             Doctor
           </Choice>
-          <p className="text-sm text-ink-muted">
+          <p className="text-label font-normal text-muted">
             You can&apos;t change this later.
           </p>
         </fieldset>
@@ -208,9 +208,7 @@ function PatientForm({
         </select>
       </Field>
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-sm font-medium text-ink">
-          Preferred language
-        </legend>
+        <legend className="mb-3 text-label text-ink">Preferred language</legend>
         {LANGUAGES.map((l) => (
           <Choice
             key={l.value}
@@ -304,7 +302,7 @@ function DoctorForm({
           className={inputClass}
         />
       </Field>
-      <p className="text-sm text-ink-muted">
+      <p className="text-label font-normal text-muted">
         Patients will see your registration as not verified until MediSynth
         checks it. Being a Doctor doesn&apos;t show you any records: each
         Patient decides whether you can see theirs.
@@ -342,7 +340,7 @@ export function Choice({
 }) {
   return (
     <label
-      className={`flex min-h-12 items-center gap-3 rounded-xl border border-line-strong px-4 py-3 text-base text-ink has-checked:border-ink ${disabled ? "opacity-60" : "cursor-pointer"}`}
+      className={`flex min-h-10 items-center gap-3 rounded-control border border-border-strong px-4 py-3 text-base text-ink transition-[border-color,background-color] duration-150 hover:border-border-input has-checked:border-ink has-checked:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${disabled ? "opacity-60" : "cursor-pointer"}`}
     >
       <input
         type="radio"
@@ -351,13 +349,15 @@ export function Choice({
         onChange={onChange}
         disabled={disabled}
         required={required}
-        className="size-5 accent-ink"
+        className="size-5 shrink-0 accent-ink focus-visible:outline-none"
       />
       <span className="flex flex-col">
         <span lang={lang} className="font-medium">
           {children}
         </span>
-        {hint && <span className="text-sm text-ink-muted">{hint}</span>}
+        {hint && (
+          <span className="text-label font-normal text-muted">{hint}</span>
+        )}
       </span>
     </label>
   );

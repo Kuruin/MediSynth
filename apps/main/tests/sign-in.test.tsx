@@ -9,6 +9,9 @@ import { createApiClient } from "@/lib/api/client";
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+// The code boxes (input-otp) ask where the pointer is; jsdom has no layout.
+if (!document.elementFromPoint) document.elementFromPoint = () => null;
+
 beforeEach(() => router.replace.mockReset());
 afterEach(cleanup);
 
@@ -152,6 +155,40 @@ describe("sign in with email", () => {
     expect(screen.queryByText(/signed in as/i)).toBeNull();
   });
 
+  it("sends a new code to the same address when asked", async () => {
+    const { spies, user } = renderSignIn();
+
+    await user.type(await screen.findByLabelText(/email/i), EMAIL);
+    await user.click(screen.getByRole("button", { name: /email me a code/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /send a new code/i }),
+    );
+
+    await waitFor(() => expect(spies.signInWithOtp).toHaveBeenCalledTimes(2));
+    expect(spies.signInWithOtp.mock.calls[1]![0]).toMatchObject({
+      email: EMAIL,
+    });
+    expect((await screen.findByRole("status")).textContent).toMatch(
+      /new code/i,
+    );
+  });
+
+  it("ties a failed send to the email field", async () => {
+    const { spies, user } = renderSignIn();
+    spies.signInWithOtp.mockResolvedValueOnce({
+      data: {},
+      error: { message: "rate limited" },
+    } as never);
+
+    const field = await screen.findByLabelText(/email/i);
+    await user.type(field, EMAIL);
+    await user.click(screen.getByRole("button", { name: /email me a code/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe(alert.id);
+  });
+
   it("shows the signed-in user after the magic link brings them back", async () => {
     const { emit, calls } = renderSignIn();
     await screen.findByLabelText(/email/i);
@@ -195,9 +232,7 @@ describe("sign in with email", () => {
 
     await emit("SIGNED_IN", session());
 
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/home"),
-    );
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/home"));
   });
 
   it("sends a signed-in Doctor to the Doctor home", async () => {

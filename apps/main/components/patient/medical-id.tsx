@@ -4,7 +4,8 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Card } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Loading, Skeleton } from "@/components/ui/states";
 import { useConsentGate } from "@/components/patient/consent";
 import type { ApiClient } from "@/lib/api/client";
 
@@ -25,55 +26,68 @@ export function MedicalIdScreen({
   const medicalId = consented ? me.data?.patient?.medical_id : undefined;
   if (session && me.isError) {
     return (
-      <Card title="Your Medical ID">
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your Medical ID. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title={"Your Medical ID"}>
+        <div className="flex max-w-reading flex-col">
+          <p className="mt-2 text-body">
+            We couldn&apos;t load your Medical ID. Try again in a moment.
+          </p>
+        </div>
+      </AppPage>
     );
   }
   if (!session || !medicalId) {
-    return <Card title="Your Medical ID">Loading…</Card>;
+    return (
+      <AppPage title={"Your Medical ID"}>
+        <Loading label="Loading…">
+          <Skeleton className="h-64 max-w-reading rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
   return <MedicalIdCard medicalId={medicalId} />;
 }
 
 export function MedicalIdCard({ medicalId }: { medicalId: string }) {
   return (
-    <Card title="Your Medical ID">
-      <p className="mt-2 text-ink-body">
-        Give this to a doctor so they can ask to see your records. You decide
-        whether they can.
-      </p>
-      <p className="mt-6 text-center font-mono text-3xl font-semibold tracking-wider text-ink tabular-nums">
-        {medicalId}
-      </p>
-      <div className="mt-6 flex justify-center">
-        <div className="rounded-xl bg-white p-4">
-          <QRCodeSVG
-            value={medicalId}
-            size={208}
-            level="M"
-            marginSize={0}
-            role="img"
-            aria-label={`QR code of your Medical ID, ${medicalId}`}
-          />
+    <AppPage title={"Your Medical ID"}>
+      <div className="flex max-w-reading flex-col">
+        <p className="mt-2 text-body">
+          Give this to a doctor so they can ask to see your records. You decide
+          whether they can.
+        </p>
+        <p className="mt-8 text-display tracking-wide text-ink tabular-nums">
+          {medicalId}
+        </p>
+        {/* Dark on white in both themes, so every scanner reads it. */}
+        <div className="mt-6 flex justify-center self-start rounded-tile border border-border bg-white p-6">
+          <div>
+            <QRCodeSVG
+              value={medicalId}
+              size={208}
+              level="M"
+              marginSize={0}
+              bgColor="#ffffff"
+              fgColor="#111110"
+              role="img"
+              aria-label={`QR code of your Medical ID, ${medicalId}`}
+            />
+          </div>
         </div>
+        <nav className="mt-6 flex flex-col items-start">
+          <Link
+            href="/access"
+            className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+          >
+            Doctors asking for access
+          </Link>
+          <Link
+            href="/access-log"
+            className="inline-flex min-h-11 items-center font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+          >
+            See who has seen your records
+          </Link>
+        </nav>
       </div>
-      <nav className="mt-6 flex flex-col items-center">
-        <Link
-          href="/access"
-          className="inline-flex min-h-12 items-center font-semibold text-ink underline underline-offset-4"
-        >
-          Doctors asking for access
-        </Link>
-        <Link
-          href="/access-log"
-          className="inline-flex min-h-12 items-center font-semibold text-ink underline underline-offset-4"
-        >
-          See who has seen your records
-        </Link>
-      </nav>
-    </Card>
+    </AppPage>
   );
 }

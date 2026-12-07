@@ -9,9 +9,20 @@ const css = readFileSync(
   "utf8",
 );
 
-function token(name: string): string {
-  const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
-  if (!match?.[1]) throw new Error(`Token --${name} not found`);
+/** The body of the first `selector { … }` block in globals.css. */
+function block(selector: string): string {
+  const start = css.indexOf(`${selector} {`);
+  if (start === -1) throw new Error(`Block ${selector} not found`);
+  return css.slice(start, css.indexOf("}", start));
+}
+
+const themes = { light: block(":root"), dark: block(".dark") };
+
+function token(theme: keyof typeof themes, name: string): string {
+  const match = themes[theme].match(
+    new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`),
+  );
+  if (!match?.[1]) throw new Error(`Token --${name} not found in ${theme}`);
   return match[1];
 }
 
@@ -24,35 +35,39 @@ describe("contrast ratio", () => {
   });
 });
 
-describe("direction D accent tokens (WCAG 2.2 AA)", () => {
-  const backgrounds = [
-    "color-surface",
-    "color-surface-soft",
-    "color-accent-tint",
-  ];
+/* The measured pairs in docs/design/brief.md §1, in both themes. */
+describe.each(["light", "dark"] as const)(
+  "direction B tokens, %s (WCAG 2.2 AA)",
+  (theme) => {
+    const ratio = (fg: string, bg: string) =>
+      contrastRatio(token(theme, fg), token(theme, bg));
 
-  it.each(backgrounds)(
-    "small coral text (accent-strong) passes 4.5:1 on %s",
-    (background) => {
-      expect(
-        contrastRatio(token("color-accent-strong"), token(background)),
-      ).toBeGreaterThanOrEqual(4.5);
-    },
-  );
+    it.each(["ink", "body", "muted"])(
+      "%s text passes 4.5:1 on canvas and subtle",
+      (text) => {
+        expect(ratio(text, "canvas")).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(text, "subtle")).toBeGreaterThanOrEqual(4.5);
+      },
+    );
 
-  it("large coral text (accent-text) passes 3:1 on white", () => {
-    expect(
-      contrastRatio(token("color-accent-text"), token("color-surface")),
-    ).toBeGreaterThanOrEqual(3);
-  });
+    it.each(["danger", "info", "success", "warning"])(
+      "%s text passes 4.5:1 on its own background",
+      (status) => {
+        expect(ratio(status, `${status}-bg`)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
 
-  it("body and muted ink pass 4.5:1 on both surfaces", () => {
-    for (const ink of ["color-ink", "color-ink-body", "color-ink-muted"]) {
-      for (const bg of ["color-surface", "color-surface-soft"]) {
-        expect(contrastRatio(token(ink), token(bg))).toBeGreaterThanOrEqual(
-          4.5,
-        );
-      }
-    }
-  });
-});
+    it("the primary button's text passes 4.5:1, hovered or not", () => {
+      expect(ratio("canvas", "ink")).toBeGreaterThanOrEqual(4.5);
+      expect(ratio("canvas", "body")).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(["border-input", "accent"])(
+      "%s passes 3:1 on canvas and subtle (non-text, 1.4.11)",
+      (mark) => {
+        expect(ratio(mark, "canvas")).toBeGreaterThanOrEqual(3);
+        expect(ratio(mark, "subtle")).toBeGreaterThanOrEqual(3);
+      },
+    );
+  },
+);

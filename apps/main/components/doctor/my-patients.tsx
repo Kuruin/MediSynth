@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { DoctorLinks } from "@/components/doctor/links";
-import { Card } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { IconChevronRight } from "@/components/ui/icons";
+import { EmptyState, ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import { fetchMyPatients, type ApiClient } from "@/lib/api/client";
 import { formatDate } from "@/lib/dates";
 
@@ -28,46 +30,64 @@ export function MyPatientsScreen({
   const title = "Your Patients";
   if (session && (me.isError || patients.isError)) {
     return (
-      <Card title={title}>
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your Patients. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title={title}>
+        <ErrorState
+          title="We couldn’t load your Patients"
+          action={
+            <Button variant="secondary" onClick={() => patients.refetch()}>
+              Try again
+            </Button>
+          }
+        >
+          Check your connection, then try again.
+        </ErrorState>
+      </AppPage>
     );
   }
   if (!session || !patients.data) {
-    return <Card title={title}>Loading…</Card>;
+    return (
+      <AppPage title={title}>
+        <Loading label="Loading your Patients" className="flex flex-col gap-3">
+          <Skeleton className="h-20" />
+          <Skeleton className="h-20" />
+        </Loading>
+      </AppPage>
+    );
   }
   return (
-    <Card title={title}>
+    <AppPage
+      title={title}
+      description="Everyone who gave you access to their record. Access ends on the date each Patient chose."
+      actions={<ButtonLink href="/doctor/request">Request access</ButtonLink>}
+    >
       {patients.data.length === 0 ? (
-        <p className="mt-4 text-ink-body">
+        <EmptyState title="No Patients yet">
           No Patient has granted you access yet. Ask a Patient for their Medical
-          ID to request it.
-        </p>
+          ID, then request access.
+        </EmptyState>
       ) : (
-        <ul className="mt-6 flex flex-col divide-y divide-line">
+        <ul className="flex flex-col divide-y divide-border border-y border-border">
           {patients.data.map((p) => (
-            <li key={p.patient_id} className="flex flex-col gap-1 py-4">
+            <li key={p.patient_id}>
               <Link
                 href={`/doctor/patients/${p.patient_id}`}
-                className="inline-flex min-h-11 items-center font-heading text-lg font-semibold text-ink underline"
+                className="group flex items-center justify-between gap-4 py-4"
               >
-                {p.full_name}
+                <span className="flex flex-col gap-1">
+                  <span className="text-body-lg font-semibold text-ink underline decoration-transparent decoration-1 underline-offset-4 group-hover:decoration-current">
+                    {p.full_name}
+                  </span>
+                  <span className="flex flex-wrap gap-x-4 text-label font-normal text-muted tabular-nums">
+                    <span>{p.medical_id}</span>
+                    <span>Access until {formatDate(p.expires_at)}</span>
+                  </span>
+                </span>
+                <IconChevronRight size={20} className="text-muted rtl:-scale-x-100" />
               </Link>
-              <span className="font-mono text-sm text-ink-body">
-                {p.medical_id}
-              </span>
-              <span className="text-sm text-ink-muted">
-                Access until {formatDate(p.expires_at)}
-              </span>
             </li>
           ))}
         </ul>
       )}
-      <div className="mt-6">
-        <DoctorLinks />
-      </div>
-    </Card>
+    </AppPage>
   );
 }

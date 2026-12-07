@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { ErrorText, inputClass } from "@/components/form";
+import { ErrorText } from "@/components/form";
+import { buttonVariants } from "@/components/ui/button";
 import { FINDING_FIELD_LABELS } from "@/components/record/timeline";
 import { shownValue } from "@/lib/findings";
 import {
@@ -14,6 +15,7 @@ import {
   type TimelineData,
   type TimelineFinding,
 } from "@/lib/api/client";
+import { Morph } from "@/components/ui/morph";
 
 /*
  * The Patient's own controls under a Finding on their Timeline: correct it
@@ -33,10 +35,10 @@ const FIELDS: Record<TimelineFinding["kind"], FindingField[]> = {
   ],
 };
 
-const smallButton =
-  "inline-flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none disabled:opacity-60";
-const primaryButton =
-  "inline-flex min-h-11 items-center rounded-full bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink/90 focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:outline-none disabled:opacity-60";
+const smallButton = buttonVariants({ variant: "secondary", size: "sm" });
+const primaryButton = buttonVariants({ variant: "primary", size: "sm" });
+const fieldClass =
+  "min-h-10 w-full rounded-control border border-border-input bg-canvas pointer-coarse:min-h-11 px-4 text-base text-ink tabular-nums hover:border-ink focus-visible:border-ink";
 
 function mapFindings(
   data: TimelineData | undefined,
@@ -107,19 +109,19 @@ export function FindingActions({
 
   if (mode === "delete") {
     return (
-      <div className="mt-2 flex flex-col gap-2 rounded-xl bg-surface-soft p-3">
-        <p className="text-sm text-ink">
+      <div className="mt-2 flex flex-col gap-2 rounded-tile bg-subtle p-4">
+        <p className="text-base text-ink">
           Delete {name}? It disappears from your Timeline and from every Doctor
           or link you share it with.
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <button
             type="button"
             className={primaryButton}
             disabled={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            {remove.isPending ? "Deleting…" : "Yes, delete"}
+            <Morph>{remove.isPending ? "Deleting…" : "Yes, delete"}</Morph>
           </button>
           <button
             type="button"
@@ -145,7 +147,7 @@ export function FindingActions({
   }
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
+    <div className="mt-3 flex flex-wrap gap-3">
       <button
         type="button"
         className={smallButton}
@@ -205,20 +207,20 @@ function CorrectionForm({
   return (
     <form
       onSubmit={submit}
-      className="mt-2 flex flex-col gap-3 rounded-xl bg-surface-soft p-3"
+      className="mt-2 flex flex-col gap-3 rounded-tile bg-subtle p-4"
     >
-      <p className="text-sm text-ink-body">
+      <p className="text-label font-normal text-body">
         Fix what was read wrong. The value printed on the report is kept and
         shown next to your correction.
       </p>
       {fields.map((field) => (
         <label
           key={field}
-          className="flex flex-col gap-1 text-sm font-medium text-ink"
+          className="flex flex-col gap-1 text-label text-ink"
         >
           {FINDING_FIELD_LABELS[field]}
           <input
-            className={inputClass}
+            className={fieldClass}
             value={values[field]}
             maxLength={500}
             onChange={(e) =>
@@ -227,9 +229,9 @@ function CorrectionForm({
           />
         </label>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         <button type="submit" className={primaryButton} disabled={saving}>
-          {saving ? "Saving…" : "Save correction"}
+          <Morph>{saving ? "Saving…" : "Save correction"}</Morph>
         </button>
         <button
           type="button"

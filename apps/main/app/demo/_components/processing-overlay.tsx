@@ -30,7 +30,7 @@ export const ProcessingOverlay = ({ count, done }: { count: number; done: number
           <span
             className={cn(
               "grid h-5 w-5 place-items-center rounded-full border-[1.5px] text-xs",
-              i < done ? "border-charcoal-900 bg-charcoal-900 text-white" : "border-current",
+              i < done ? "border-[#202020] bg-[#202020] text-white" : "border-current",
             )}
           >
             ✓

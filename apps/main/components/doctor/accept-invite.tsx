@@ -72,7 +72,7 @@ export function AcceptInviteScreen({
   if (session && me.isError) {
     return (
       <Card title={title}>
-        <p className="mt-2 text-ink-body">
+        <p className="mt-2 text-body">
           We couldn&apos;t load your account. Try again in a moment.
         </p>
       </Card>
@@ -84,12 +84,15 @@ export function AcceptInviteScreen({
   if (role !== "doctor") {
     return (
       <Card title={title}>
-        <p className="mt-2 text-ink-body">
+        <p className="mt-2 text-body">
           This invite is for a doctor. You&apos;re signed in with a patient
           account: sign out, then sign in as the doctor the invite was sent to.
         </p>
-        <p className="mt-6 text-sm">
-          <Link href="/home" className="font-medium text-ink underline">
+        <p className="mt-6 text-label font-normal">
+          <Link
+            href="/home"
+            className="font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+          >
             Back to your home
           </Link>
         </p>
@@ -100,18 +103,18 @@ export function AcceptInviteScreen({
     const patient = accept.data;
     return (
       <Card title="Invite accepted">
-        <p className="mt-2 text-ink-body" aria-live="polite">
+        <p className="mt-2 text-body" aria-live="polite">
           You can now view{" "}
           <strong className="text-ink">{patient.full_name}</strong>&apos;s
           records, read-only, until {formatDate(patient.expires_at)}.
         </p>
-        <p className="mt-2 font-mono text-sm text-ink-body">
+        <p className="mt-2 text-label font-normal text-body tabular-nums">
           {patient.medical_id}
         </p>
-        <p className="mt-6 text-sm">
+        <p className="mt-6 text-label font-normal">
           <Link
             href="/doctor/patients"
-            className="font-medium text-ink underline"
+            className="font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
           >
             Your Patients
           </Link>
@@ -121,7 +124,7 @@ export function AcceptInviteScreen({
   }
   return (
     <Card title={title}>
-      <p className="mt-2 text-ink-body">
+      <p className="mt-2 text-body">
         A patient invited you to view their health records, read-only. Accept to
         see who invited you and their records for the time they chose.
       </p>

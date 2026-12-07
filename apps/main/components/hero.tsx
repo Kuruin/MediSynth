@@ -1,89 +1,95 @@
-"use client";
+import type { CSSProperties } from "react";
+import { FindingRow } from "@/components/ui/finding-row";
+import { ButtonLink, Devanagari } from "./landing/ui";
 
-import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
-import { heroEntrance } from "@/lib/motion";
-import { ButtonLink, Devanagari, Eyebrow } from "./landing/ui";
+/** Stagger index for the one hero entrance (globals.css .hero-enter). */
+const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export const Hero = () => {
-  const reducedMotion = useReducedMotion() ?? false;
-  const { container, item } = heroEntrance(reducedMotion);
-
   return (
     <section
       data-section="hero"
       aria-labelledby="hero-title"
-      className="relative w-full overflow-hidden bg-surface px-5 pt-32 pb-16 sm:px-6 md:pt-40 md:pb-section lg:px-8"
+      className="w-full bg-canvas px-4 pt-16 pb-section sm:px-6 lg:pt-24"
     >
-      <motion.div
-        variants={container}
-        initial="hidden"
-        animate="visible"
-        className="mx-auto flex w-full max-w-6xl flex-col items-center gap-12 lg:flex-row lg:gap-16"
-      >
-        <div className="flex w-full flex-col items-start lg:w-1/2">
-          <motion.div variants={item}>
-            <Eyebrow>For patients and the doctors they trust</Eyebrow>
-          </motion.div>
-
-          <motion.h1
-            id="hero-title"
-            variants={item}
-            className="mt-4 font-heading text-4xl leading-[1.1] font-semibold tracking-tight text-balance text-ink sm:text-5xl lg:text-6xl"
-          >
-            Organize and understand your medical{" "}
-            <span className="text-accent-text">journey</span>
-          </motion.h1>
-
-          <motion.p
-            variants={item}
-            className="mt-5 max-w-lg font-body text-base leading-relaxed text-pretty text-ink-body sm:text-lg"
-          >
-            Upload your lab reports and prescriptions. MediSynth reads them,
-            puts every result on one timeline, and points out the values that
-            need attention, so you and your doctor see the whole picture.
-          </motion.p>
-
-          <motion.p
-            variants={item}
-            className="mt-3 font-body text-base text-ink-muted"
-          >
-            Explained in English,{" "}
+      <div className="mx-auto grid w-full max-w-landing items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16">
+        <div className="flex flex-col items-start gap-6">
+          <h1 id="hero-title" className="hero-enter max-w-[16ch] text-display text-ink" style={step(0)}>
+            Your medical reports, in one place and in plain words
+          </h1>
+          <p className="hero-enter max-w-reading text-body-lg text-body" style={step(1)}>
+            Upload a lab report or prescription. MediSynth reads it, puts every
+            result on one Timeline, and explains it in English,{" "}
             <Devanagari lang="hi" className="text-ink">
               हिन्दी
             </Devanagari>{" "}
-            and{" "}
+            or{" "}
             <Devanagari lang="mr" className="text-ink">
               मराठी
             </Devanagari>
             .
-          </motion.p>
-
-          <motion.div
-            variants={item}
-            className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row"
+          </p>
+          <div
+            className="hero-enter flex w-full flex-col gap-3 pt-2 sm:w-auto sm:flex-row"
+            style={step(2)}
           >
             <ButtonLink href="/sign-in">Get started</ButtonLink>
             <ButtonLink href="#how-it-works" variant="secondary">
               See how it works
             </ButtonLink>
-          </motion.div>
+          </div>
         </div>
-
-        <motion.div
-          variants={item}
-          className="flex w-full items-center justify-center lg:w-1/2 lg:justify-end"
-        >
-          <Image
-            src="/assets/hero.svg"
-            alt=""
-            priority
-            width={934}
-            height={504}
-            className="pointer-events-none h-auto w-full object-contain select-none"
-          />
-        </motion.div>
-      </motion.div>
+        <div className="hero-enter" style={step(3)}>
+          <ReportPreview />
+        </div>
+      </div>
     </section>
   );
 };
+
+/** A real-looking Report, built with the real Finding row and synthetic data. */
+function ReportPreview() {
+  return (
+    <figure
+      aria-label="Example report: a blood test for Neha Verma, with MCV below its range"
+      className="flex flex-col gap-6 rounded-tile border border-border bg-canvas p-5 sm:p-6"
+    >
+      <figcaption className="flex flex-col gap-1">
+        <span className="text-heading text-ink">Blood test</span>
+        <span className="text-label font-normal text-muted tabular-nums">
+          10 Feb 2026 · Neha Verma, 65
+        </span>
+      </figcaption>
+      <p className="rounded-control bg-subtle p-4 text-body">
+        Most results are in the normal range. MCV (the average size of your red
+        blood cells) is a little low. Ask your doctor what it means for you.
+      </p>
+      <ul className="flex flex-col divide-y divide-border border-t border-border">
+        <li className="py-4">
+          <FindingRow
+            name="MCV"
+            printedName="Mean corpuscular volume"
+            value="78.7"
+            unit="fL"
+            numeric={78.7}
+            range={{ low: 83, high: 101 }}
+            rangeText="83.0–101.0 fL"
+            status={{ tone: "below", label: "Below range" }}
+          />
+        </li>
+        <li className="pt-4">
+          <FindingRow
+            name="Haemoglobin"
+            printedName="Haemoglobin (Hb)"
+            value="14.9"
+            unit="g/dL"
+            numeric={14.9}
+            range={{ low: 12, high: 15.5 }}
+            rangeText="12.0–15.5 g/dL"
+            status={{ tone: "normal", label: "In range" }}
+          />
+        </li>
+      </ul>
+    </figure>
+  );
+}

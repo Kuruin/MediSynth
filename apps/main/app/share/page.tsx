@@ -23,11 +23,11 @@ export default function SharedRecordPage() {
   );
 
   return (
-    <main className="flex min-h-dvh justify-center bg-surface-soft px-4 py-6 sm:py-12">
+    <main id="main" className="min-h-dvh bg-canvas px-4 py-8 sm:px-6 sm:py-12">
       {token === null ? null : token ? (
         <SharedRecordScreen key={token} api={api} token={token} />
       ) : (
-        <p className="text-xl text-ink">
+        <p className="mx-auto max-w-reading rounded-tile bg-subtle p-6 text-body-lg text-ink">
           Open a Share link or scan its QR code to see the record.
         </p>
       )}

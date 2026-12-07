@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Loading, Skeleton } from "@/components/ui/states";
+import { Button, ErrorText, Field, inputClass } from "@/components/form";
 import { DURATIONS } from "@/components/patient/access-requests";
 import { useConsentGate } from "@/components/patient/consent";
 import {
@@ -49,47 +51,61 @@ export function InviteDoctorScreen({
   const title = "Invite a doctor";
   if (session && (me.isError || invites.isError)) {
     return (
-      <Card title={title}>
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your invites. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title={title}>
+        <div className="flex max-w-reading flex-col">
+          <p className="mt-2 text-body">
+            We couldn&apos;t load your invites. Try again in a moment.
+          </p>
+        </div>
+      </AppPage>
     );
   }
   if (!session || !consented || !invites.data) {
-    return <Card title={title}>Loading…</Card>;
+    return (
+      <AppPage title={title}>
+        <Loading label="Loading…">
+          <Skeleton className="h-64 max-w-reading rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
   return (
-    <Card title={title}>
-      <p className="mt-2 text-ink-body">
-        We email your doctor a link. Once they sign in as a doctor and accept,
-        they can view your whole record, read-only, for the time you choose. The
-        email holds no health information.
-      </p>
-      <InviteForm api={api} userId={userId} />
-      {invites.data.length > 0 && (
-        <section className="mt-8">
-          <h2 className="font-heading text-lg font-semibold text-ink">
-            Waiting to be accepted
-          </h2>
-          <ul aria-label="Open invites" className="mt-3 flex flex-col gap-4">
-            {invites.data.map((invite) => (
-              <li key={invite.id}>
-                <InviteItem api={api} userId={userId} invite={invite} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <Link href="/access" className="font-medium text-ink underline">
-          Doctors asking for access
-        </Link>
-        <Link href="/home" className="font-medium text-ink underline">
-          Home
-        </Link>
-      </p>
-    </Card>
+    <AppPage title={title}>
+      <div className="flex max-w-reading flex-col">
+        <p className="mt-2 text-body">
+          We email your doctor a link. Once they sign in as a doctor and accept,
+          they can view your whole record, read-only, for the time you choose.
+          The email holds no health information.
+        </p>
+        <InviteForm api={api} userId={userId} />
+        {invites.data.length > 0 && (
+          <section className="mt-8">
+            <h2 className="text-heading text-ink">Waiting to be accepted</h2>
+            <ul aria-label="Open invites" className="mt-3 flex flex-col gap-4">
+              {invites.data.map((invite) => (
+                <li key={invite.id}>
+                  <InviteItem api={api} userId={userId} invite={invite} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-label font-normal">
+          <Link
+            href="/access"
+            className="font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+          >
+            Doctors asking for access
+          </Link>
+          <Link
+            href="/home"
+            className="font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+          >
+            Home
+          </Link>
+        </p>
+      </div>
+    </AppPage>
   );
 }
 
@@ -133,7 +149,7 @@ function InviteForm({
         />
       </Field>
       <div className="flex flex-col gap-2">
-        <label htmlFor={durationId} className="text-sm font-medium text-ink">
+        <label htmlFor={durationId} className="text-label text-ink">
           How long they can see your record
         </label>
         <select
@@ -158,7 +174,7 @@ function InviteForm({
       />
       <Button disabled={send.isPending}>Send invite</Button>
       {send.isSuccess && (
-        <p className="text-sm text-ink-body" aria-live="polite">
+        <p className="text-label font-normal text-body" aria-live="polite">
           Invite sent to {send.data.email}.
         </p>
       )}
@@ -183,9 +199,9 @@ function InviteItem({
   });
 
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-line p-4">
+    <article className="flex flex-col gap-2 rounded-control border border-border p-4">
       <p className="break-all font-medium text-ink">{invite.email}</p>
-      <p className="text-sm text-ink-body">
+      <p className="text-label font-normal text-body">
         Access for {durationLabel(invite.duration)}. Link works until{" "}
         {formatDate(invite.expires_at)}.
       </p>

@@ -1,104 +1,68 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
-import { Devanagari, Section, SectionHeading } from "./ui";
+import {
+  AttentionScene,
+  CorrectionScene,
+  EmergencyScene,
+  LanguageScene,
+  ShareScene,
+  TrendScene,
+} from "./feature-scenes";
+import { Section, SectionHeading } from "./ui";
 
-function Tile({
-  title,
-  body,
-  className,
-  children,
-}: {
-  title: string;
-  body: string;
-  className?: string;
-  children?: ReactNode;
-}) {
+/*
+ * Features as six equal cards (docs/design/brief.md §7): each opens on a small
+ * scene from the real app (components/landing/feature-scenes.tsx), then a
+ * heading and one line. Three columns on wide screens, two on tablets, one on
+ * phones, in reading order.
+ */
+
+function Card({ title, body, scene }: { title: string; body: string; scene: ReactNode }) {
   return (
-    <li
-      className={cn(
-        "flex flex-col rounded-panel border border-line bg-surface p-6 sm:p-7",
-        className,
-      )}
-    >
-      <h3 className="font-heading text-xl font-semibold text-ink">{title}</h3>
-      <p className="mt-2 font-body text-base leading-relaxed text-ink-body">
-        {body}
-      </p>
-      {children ? <div className="mt-6">{children}</div> : null}
+    <li className="flex flex-col rounded-tile border border-border bg-canvas">
+      {scene}
+      <div className="flex flex-col gap-2 px-5 pt-2 pb-5 sm:px-6 sm:pb-6">
+        <h3 className="text-heading text-ink">{title}</h3>
+        <p className="max-w-reading text-body">{body}</p>
+      </div>
     </li>
-  );
-}
-
-/** A sample Finding. Out of range is shown by words and a marker, not colour alone. */
-function SampleFinding() {
-  return (
-    <div
-      role="img"
-      aria-label="Example: HbA1c 7.2 percent, above the range of 4.0 to 5.6 percent"
-      className="rounded-card border border-line bg-surface-soft p-4"
-    >
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="font-body text-base font-semibold text-ink">
-          HbA1c
-        </span>
-        <span className="font-heading text-2xl font-bold text-ink">7.2 %</span>
-      </div>
-      <div className="relative mt-4 h-2 rounded-full bg-line">
-        <div className="absolute inset-y-0 left-[20%] w-[40%] rounded-full bg-ok-tint" />
-        <div className="absolute top-1/2 left-[78%] size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent" />
-      </div>
-      <div className="mt-3 flex items-center justify-between font-body text-sm">
-        <span className="text-ink-muted">Range 4.0–5.6 %</span>
-        <span className="rounded-full bg-accent-tint px-2.5 py-0.5 font-semibold text-accent-strong">
-          ▲ Above range
-        </span>
-      </div>
-    </div>
   );
 }
 
 export function Features() {
   return (
-    <Section name="features" id="features" aria-labelledby="features-title">
-      <SectionHeading
-        id="features-title"
-        eyebrow="Features"
-        title="Everything in one calm place"
-      />
-      <ul className="mt-12 grid gap-4 md:grid-cols-6">
-        <Tile
-          className="md:col-span-4"
-          title="Values that need attention stand out"
-          body="Every test keeps its value, unit and reference range. Anything outside its range is marked in words, so it never depends on colour."
-        >
-          <SampleFinding />
-        </Tile>
-        <Tile
-          className="md:col-span-2"
-          title="One Timeline"
-          body="Reports are ordered by the date of the test, not the date you uploaded them."
+    <Section name="features" id="features" tone="subtle" aria-labelledby="features-title">
+      <SectionHeading id="features-title" title="See what your results mean over time" />
+      <ul className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Card
+          title="Every result over time"
+          body="A test on two or more reports becomes a trend, with the normal range shaded."
+          scene={<TrendScene />}
         />
-        <Tile
-          className="md:col-span-2"
-          title="Emergency card"
-          body="Allergies, blood group, medications and contacts, behind a QR code a first responder can scan."
+        <Card
+          title="What needs attention stands out"
+          body="Values outside their range are marked with words and an icon, never colour alone."
+          scene={<AttentionScene />}
         />
-        <Tile
-          className="md:col-span-2"
-          title="You can correct it"
-          body="If a value was read wrongly, fix it. The original stays visible and is marked as corrected by you."
+        <Card
+          title="Explained in your language"
+          body="A short summary of each report in English, Hindi or Marathi."
+          scene={<LanguageScene />}
         />
-        <Tile
-          className="md:col-span-2"
-          title="Your language"
-          body="Explanations of your reports in English, Hindi or Marathi."
-        >
-          <p className="font-body text-lg text-ink">
-            <Devanagari lang="hi">आपकी रिपोर्ट, आसान भाषा में</Devanagari>
-            <br />
-            <Devanagari lang="mr">तुमचा अहवाल, सोप्या भाषेत</Devanagari>
-          </p>
-        </Tile>
+        <Card
+          title="An Emergency card on your phone"
+          body="Blood group, allergies, medicines and contacts behind a QR code a first responder can scan."
+          scene={<EmergencyScene />}
+        />
+        <Card
+          title="Fix a value that was read wrongly"
+          body="Correct any Finding. The value printed on the report stays visible, marked as corrected by you."
+          scene={<CorrectionScene />}
+        />
+        <Card
+          title="Share with your doctor"
+          body="Give a doctor access until a date you choose, or send a Share link that expires on its own."
+          scene={<ShareScene />}
+        />
       </ul>
     </Section>
   );

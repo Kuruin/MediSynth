@@ -7,7 +7,7 @@ const PROMISES = [
   },
   {
     title: "Only who you allow",
-    body: "No doctor sees anything until you grant access, and you can revoke it at any moment.",
+    body: "No doctor sees anything until you say yes, and you can take access back at any time.",
   },
   {
     title: "See every view",
@@ -15,34 +15,28 @@ const PROMISES = [
   },
   {
     title: "Delete everything",
-    body: "Delete a report or your whole account. It is gone, not hidden.",
+    body: "Delete a report or your whole account. It’s gone, not hidden.",
   },
 ];
 
 export function Privacy() {
   return (
-    <Section name="privacy" id="privacy" aria-labelledby="privacy-title">
-      <SectionHeading
-        id="privacy-title"
-        eyebrow="Privacy"
-        title="Your records stay yours"
-        description="Health data is personal. MediSynth is built so you decide who sees it."
-      />
-      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {PROMISES.map((promise) => (
-          <li
-            key={promise.title}
-            className="rounded-card border border-line bg-surface p-6"
-          >
-            <h3 className="font-heading text-lg font-semibold text-ink">
-              {promise.title}
-            </h3>
-            <p className="mt-2 font-body text-base leading-relaxed text-ink-body">
-              {promise.body}
-            </p>
-          </li>
-        ))}
-      </ul>
+    <Section name="privacy" id="privacy" tone="subtle" aria-labelledby="privacy-title">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <SectionHeading
+          id="privacy-title"
+          title="Your records stay yours"
+          description="You decide who sees them."
+        />
+        <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
+          {PROMISES.map(({ title, body }) => (
+            <li key={title} className="flex flex-col gap-2">
+              <h3 className="text-heading text-ink">{title}</h3>
+              <p className="text-body">{body}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Section>
   );
 }

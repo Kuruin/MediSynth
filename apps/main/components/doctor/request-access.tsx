@@ -10,8 +10,10 @@ import {
 } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { DoctorLinks } from "@/components/doctor/links";
-import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Button as UiButton } from "@/components/ui/button";
+import { IconCamera, IconCheckCircle } from "@/components/ui/icons";
+import { InlineError, Loading, Skeleton } from "@/components/ui/states";
 import {
   asMedicalId,
   browserCamera,
@@ -26,6 +28,7 @@ import {
   requestAccess,
 } from "@/lib/api/client";
 import { formatDate } from "@/lib/dates";
+import { Morph } from "@/components/ui/morph";
 
 const MESSAGES: Record<string, string> = {
   [`${PROBLEM_BASE}/patient-not-found`]:
@@ -79,24 +82,31 @@ export function RequestAccessScreen({
 
   const title = "Request access";
   if (!session || me.data?.role !== "doctor") {
-    return <Card title={title}>Loading…</Card>;
+    return (
+      <AppPage title={title}>
+        <Loading label="Loading">
+          <Skeleton className="h-48 rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
 
   if (send.isSuccess) {
     return (
-      <Card title={title}>
-        <p className="mt-4 text-ink-body">
-          Request sent to {send.variables}. The Patient sees your name and
-          registration and decides whether to grant access. It expires in 7 days
-          if they don&apos;t answer.
-        </p>
-        <div className="mt-6 flex flex-col gap-3">
-          <Button type="button" onClick={() => reset()}>
-            Ask another Patient
-          </Button>
-          <DoctorLinks />
+      <AppPage title={title}>
+        <div role="status" className="flex flex-col items-start gap-4 rounded-tile bg-success-bg p-5 sm:p-6">
+          <p className="flex items-center gap-2 text-heading text-success">
+            <IconCheckCircle size={24} />
+            Waiting for the Patient
+          </p>
+          <p className="max-w-reading text-ink">
+            Request sent to {send.variables}. The Patient sees your name and
+            registration and decides whether to grant access. It expires in 7
+            days if they don’t answer.
+          </p>
+          <UiButton onClick={() => reset()}>Ask another Patient</UiButton>
         </div>
-      </Card>
+      </AppPage>
     );
   }
 
@@ -112,13 +122,22 @@ export function RequestAccessScreen({
     if (id) send.mutate(id);
   }
 
+  const errorText = invalid
+    ? "A Medical ID looks like MS-7K3Q-92XD."
+    : send.isError
+      ? errorMessage(send.error)
+      : null;
+
   return (
-    <Card title={title}>
-      <p className="mt-2 text-ink-body">
-        Ask the Patient for their Medical ID, or scan the QR code on their
-        phone. They choose whether to let you see their records.
-      </p>
-      <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+    <AppPage
+      title={title}
+      description="Ask the Patient for their Medical ID, or scan the QR code on their phone. They choose whether to let you see their records."
+    >
+      <form
+        onSubmit={submit}
+        noValidate
+        className="flex max-w-lg flex-col gap-6 rounded-tile border border-border p-5 sm:p-6"
+      >
         {scanning && (
           <Scanner
             camera={camera}
@@ -130,9 +149,13 @@ export function RequestAccessScreen({
             onCancel={() => setScanning(false)}
           />
         )}
-        <Field label="Medical ID">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="medical-id" className="text-label text-ink">
+            Medical ID
+          </label>
           <input
-            className={`${inputClass} font-mono uppercase`}
+            id="medical-id"
+            className="min-h-10 w-full rounded-control border border-border-input bg-canvas pointer-coarse:min-h-11 px-4 text-base tracking-wide text-ink uppercase tabular-nums placeholder:text-muted hover:border-ink focus-visible:border-ink aria-invalid:border-danger"
             value={medicalId}
             onChange={(e) => setMedicalId(e.target.value)}
             placeholder="MS-XXXX-XXXX"
@@ -140,35 +163,31 @@ export function RequestAccessScreen({
             autoCapitalize="characters"
             spellCheck={false}
             required
+            aria-invalid={errorText ? true : undefined}
+            aria-describedby={errorText ? "medical-id-error" : "medical-id-help"}
           />
-        </Field>
-        <ErrorText
-          error={
-            invalid
-              ? "A Medical ID looks like MS-7K3Q-92XD."
-              : send.isError
-                ? errorMessage(send.error)
-                : null
-          }
-        />
-        <Button disabled={send.isPending}>
-          {send.isPending ? "Sending…" : "Send request"}
-        </Button>
-        {canScan && !scanning && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setScanning(true)}
-          >
-            Scan QR code
-          </Button>
-        )}
+          {errorText ? (
+            <InlineError id="medical-id-error">{errorText}</InlineError>
+          ) : (
+            <p id="medical-id-help" className="text-label font-normal text-muted">
+              It’s on the Patient’s Medical ID screen, like MS-7K3Q-92XD.
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <UiButton type="submit" size="lg" loading={send.isPending}>
+            <Morph>{send.isPending ? "Sending…" : "Send request"}</Morph>
+          </UiButton>
+          {canScan && !scanning && (
+            <UiButton variant="secondary" size="lg" onClick={() => setScanning(true)}>
+              <IconCamera size={20} />
+              Scan QR code
+            </UiButton>
+          )}
+        </div>
       </form>
       <MyRequests api={api} userId={session.user.id} />
-      <div className="mt-6">
-        <DoctorLinks />
-      </div>
-    </Card>
+    </AppPage>
   );
 }
 
@@ -188,18 +207,18 @@ function MyRequests({ api, userId }: { api: ApiClient; userId: string }) {
   });
   if (!requests.data || requests.data.length === 0) return null;
   return (
-    <section className="mt-8 flex flex-col gap-2">
-      <h2 className="font-heading text-lg font-semibold text-ink">
+    <section className="flex flex-col gap-4">
+      <h2 className="text-heading text-ink">
         Your requests
       </h2>
       <ul
         aria-label="Your requests"
-        className="flex flex-col divide-y divide-line"
+        className="flex flex-col divide-y divide-border border-y border-border"
       >
         {requests.data.map((r) => (
-          <li key={r.id} className="flex flex-col gap-1 py-3 text-sm">
-            <span className="font-mono text-ink">{r.medical_id}</span>
-            <span className="text-ink-body">
+          <li key={r.id} className="flex flex-col gap-1 py-4">
+            <span className="font-semibold text-ink tabular-nums">{r.medical_id}</span>
+            <span className="text-label font-normal text-muted">
               {REQUEST_STATUS[r.status]} · asked {formatDate(r.created_at)}
             </span>
           </li>
@@ -244,14 +263,14 @@ function Scanner({
     <div className="flex flex-col gap-3">
       <video
         ref={video}
-        className="aspect-square w-full rounded-xl bg-ink object-cover"
+        className="aspect-square w-full rounded-tile bg-ink object-cover"
         muted
         playsInline
         aria-label="Camera: point it at the Patient's Medical ID QR code"
       />
-      <Button type="button" variant="secondary" onClick={onCancel}>
+      <UiButton variant="secondary" onClick={onCancel}>
         Stop scanning
-      </Button>
+      </UiButton>
     </div>
   );
 }
