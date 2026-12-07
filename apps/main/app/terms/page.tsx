@@ -1,7 +1,7 @@
 import { AuthFrame, Card } from "@/components/form";
 import { TermsSummary } from "@/components/patient/consent";
 
-export const metadata = { title: "Terms · MediSynth" };
+export const metadata = { title: "Terms" };
 
 /** The full text behind each terms version's `text_url` (spec #23 §6.1). */
 export default function TermsPage() {

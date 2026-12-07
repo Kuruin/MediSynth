@@ -2,7 +2,7 @@ import Link from "next/link";
 import { IconChevronLeft } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/status-tag";
 
-export const metadata = { title: "Privacy policy · MediSynth" };
+export const metadata = { title: "Privacy policy" };
 
 const FACTS = [
   {

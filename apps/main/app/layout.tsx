@@ -21,7 +21,11 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "MediSynth: your medical reports, organised and explained",
+  // Each route's layout names its page; the template adds the product (WCAG 2.4.2).
+  title: {
+    default: "MediSynth: your medical reports, organised and explained",
+    template: "%s · MediSynth",
+  },
   description:
     "MediSynth turns scattered lab reports and prescriptions into one Timeline you and your doctor can understand, in English, Hindi or Marathi.",
 };
