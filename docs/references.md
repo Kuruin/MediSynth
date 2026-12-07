@@ -20,6 +20,8 @@ Outside resources the team has chosen, and where each is used. Add a row when yo
 | `@tanstack/react-query` | Fetching and caching API data | `apps/main/app/providers.tsx` |
 | `openapi-fetch`, `openapi-typescript` | Typed API client generated from the API's OpenAPI schema | `apps/main/lib/api/`, `scripts/api-types.sh` |
 | Vitest, jsdom, Testing Library | Web tests | `apps/main/vitest.config.ts` |
+| EvilCharts (MIT), shadcn registry `@evilcharts/recharts-line-chart` | Chosen by the maintainer (7 Dec 2026). Trend charts on the record views; its shadcn colour names map to Direction D tokens in `globals.css` | `apps/main/components/evilcharts/`, `components/record/trends.tsx` |
+| `recharts` | The engine under EvilCharts | `apps/main/components/evilcharts/` |
 
 ## API libraries
 

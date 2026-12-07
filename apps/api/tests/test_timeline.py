@@ -141,6 +141,7 @@ def _test_fields(f: dict[str, Any]) -> tuple[Any, ...]:
         f["range_as_printed"],
         f["flagged_on_report"],
         f["abnormal_vs_range"],
+        f["catalogue_test"],
     )
 
 

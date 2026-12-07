@@ -49,6 +49,14 @@
   --font-devanagari:
     var(--font-noto-devanagari), var(--font-inter), ui-sans-serif, system-ui,
     sans-serif;
+
+  /* The shadcn names EvilCharts (components/evilcharts) styles itself with,
+     mapped onto the Direction D tokens above. */
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-ink);
+  --color-border: var(--color-line-strong);
+  --color-muted: var(--color-surface-soft);
+  --color-muted-foreground: var(--color-ink-muted);
 }
 
 @layer base {

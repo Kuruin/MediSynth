@@ -1960,6 +1960,17 @@
             ],
             "title": "Abnormal Vs Range"
           },
+          "catalogue_test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalogue Test"
+          },
           "corrections": {
             "items": {
               "$ref": "#/components/schemas/CorrectionOut"

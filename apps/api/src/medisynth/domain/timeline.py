@@ -55,6 +55,8 @@ class TimelineTest:
     """The Report itself marks the value (H/L, a flag column, ``*``)."""
     abnormal_vs_range: bool | None
     """The value is outside its printed range, even if the Report doesn't flag it."""
+    catalogue_test: str | None = None
+    """The Catalogue test it was matched to (GLOSSARY), so it can be trended; None if unmatched."""
     corrections: tuple[Correction, ...] = ()
     """The latest Correction per corrected field, in field order. Empty if never corrected."""
     kind: Literal["test"] = "test"

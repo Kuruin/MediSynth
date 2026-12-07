@@ -305,6 +305,73 @@ describe("Correcting and deleting a Finding", () => {
   });
 });
 
+describe("Trends", () => {
+  /** S020-S022 in the synthetic corpus: one Patient, HbA1c improving. */
+  const hba1c = (date: string, value: string, range: string) =>
+    report({
+      report_date: date,
+      findings: [
+        testFinding({
+          catalogue_test: "HbA1c",
+          test_as_printed: "Glycosylated Haemoglobin",
+          value_as_printed: value,
+          unit: "%",
+          range_as_printed: range,
+          flagged_on_report: true,
+          abnormal_vs_range: true,
+          abnormal: true,
+        }),
+        testFinding({
+          catalogue_test: "HDL cholesterol",
+          test_as_printed: "HDL-C",
+          value_as_printed: { "2025-04-06": "65", "2025-07-05": "86" }[date] ?? "51",
+          unit: "mg/dL",
+          range_as_printed: ">40",
+        }),
+      ],
+    });
+  const SERIES = [
+    hba1c("2025-10-03", "6.4", "Non-diabetic: < 5.7"),
+    hba1c("2025-07-05", "7.1", "< 5.7"),
+    hba1c("2025-04-06", "7.8", "< 5.7"),
+  ];
+
+  it("charts each test on 2 or more Reports, described in words", () => {
+    renderWithQuery(<Timeline timeline={{ reports: SERIES }} />);
+
+    const trends = screen.getByRole("region", { name: "Trends" });
+    const charts = within(trends).getAllByRole("img");
+    expect(charts.map((c) => c.getAttribute("aria-label"))).toEqual([
+      "HbA1c in %, 3 values from 6 Apr 2025 to 3 Oct 2025: 7.8, 7.1, 6.4. 3 are marked (3 above the range). Shaded: the range printed on the latest report, Non-diabetic: < 5.7.",
+      "HDL cholesterol in mg/dL, 3 values from 6 Apr 2025 to 3 Oct 2025: 65, 86, 51. Shaded: the range printed on the latest report, >40.",
+    ]);
+  });
+
+  it("lists every value with its date, and names marked ones in words, not by colour alone", () => {
+    renderWithQuery(<Timeline timeline={{ reports: SERIES }} />);
+
+    const trends = screen.getByRole("region", { name: "Trends" });
+    const card = within(trends)
+      .getByRole("heading", { name: "HbA1c" })
+      .closest("article")!;
+    const values = within(card as HTMLElement)
+      .getAllByRole("listitem")
+      .map((li) => text(li));
+    expect(values).toEqual([
+      "6 Apr 2025 7.8 % ▲ Flagged on the report, above the range",
+      "5 Jul 2025 7.1 % ▲ Flagged on the report, above the range",
+      "3 Oct 2025 6.4 % ▲ Flagged on the report, above the range",
+    ]);
+    expect(text(card)).toContain("Range on the latest report: Non-diabetic: < 5.7");
+  });
+
+  it("is left out when no test is on 2 Reports", () => {
+    renderWithQuery(<Timeline timeline={{ reports: [LAB] }} />);
+
+    expect(screen.queryByRole("region", { name: "Trends" })).toBeNull();
+  });
+});
+
 describe("Patient summary", () => {
   const SUMMARY = {
     en: "This lab report shows MCV 78.7 fL, below the printed range.",

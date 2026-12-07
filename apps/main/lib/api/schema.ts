@@ -1447,6 +1447,8 @@ export interface components {
             abnormal: boolean;
             /** Abnormal Vs Range */
             abnormal_vs_range: boolean | null;
+            /** Catalogue Test */
+            catalogue_test?: string | null;
             /** Corrections */
             corrections: components["schemas"]["CorrectionOut"][];
             /** Flagged On Report */

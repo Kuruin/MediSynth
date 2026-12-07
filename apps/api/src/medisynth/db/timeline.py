@@ -30,7 +30,8 @@ _FIELD_ORDER = {f: i for i, f in enumerate((*TEST_FIELDS, *MEDICATION_FIELDS))}
 
 _FINDING_COLUMNS = (
     "f.id, f.report_id, f.kind, f.test_as_printed, f.value_as_printed, f.unit,"
-    " f.range_as_printed, f.flagged_on_report, f.abnormal_vs_range, f.name_as_printed, f.dose,"
+    " f.range_as_printed, f.flagged_on_report, f.abnormal_vs_range, f.catalogue_test,"
+    " f.name_as_printed, f.dose,"
     " f.frequency, f.duration, f.instructions"
 )
 
@@ -51,6 +52,7 @@ def _finding(row: Row[Any], corrections: Sequence[Correction]) -> TimelineFindin
             range_as_printed=row.range_as_printed,
             flagged_on_report=row.flagged_on_report,
             abnormal_vs_range=row.abnormal_vs_range,
+            catalogue_test=row.catalogue_test,
             corrections=latest,
         )
     return TimelineMedication(

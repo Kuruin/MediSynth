@@ -14,12 +14,16 @@ import type {
   TimelineTest,
 } from "@/lib/api/client";
 import { formatReportDate } from "@/lib/dates";
+import { abnormalLabel, shownValue } from "@/lib/findings";
+import { trendsOf } from "@/lib/trends";
+import { Trends } from "@/components/record/trends";
 
 /*
  * The Timeline (GLOSSARY): a Patient's Reports, newest Report date first,
  * each with its Findings exactly as printed, and the Patient's latest
  * Correction of any field marked "Corrected by patient" beside the printed
- * value. Read-only by default, so the
+ * value, and a trend chart for each test on 2 or more Reports. Read-only by
+ * default, so the
  * Doctor record view and the Share link view render it as is; the Patient's
  * screen adds the original-file button (`onOpenFile`) and per-Finding actions
  * (`findingActions`, for correct/delete).
@@ -44,16 +48,6 @@ export const FINDING_FIELD_LABELS: Record<FindingField, string> = {
   duration: "Duration",
   instructions: "Instructions",
 };
-
-/** A field as the Timeline shows it: the latest Correction, else as printed. */
-export function shownValue(
-  finding: TimelineFinding,
-  field: FindingField,
-): string | null {
-  const corrected = finding.corrections.find((c) => c.field === field);
-  if (corrected) return corrected.corrected_value;
-  return (finding as unknown as Record<FindingField, string | null>)[field];
-}
 
 const SUMMARY_LANGUAGES: { value: Language; label: string }[] = [
   { value: "en", label: "English" },
@@ -106,6 +100,7 @@ export function Timeline({
   return (
     <div className="flex flex-col gap-4">
       <RecordDisclaimer />
+      <Trends trends={trendsOf(timeline.reports)} />
       {timeline.reports.length === 0 ? (
         <p className="text-ink-body">{emptyText}</p>
       ) : (
@@ -266,13 +261,6 @@ function SummaryPanel({
       </p>
     </section>
   );
-}
-
-/** Why a value is marked, in words: the flag is never shown by colour alone. */
-function abnormalLabel(f: TimelineTest): string | null {
-  if (f.flagged_on_report) return "Flagged on the report";
-  if (f.abnormal_vs_range) return "Outside the printed range";
-  return null;
 }
 
 /** "Corrected by patient", with what the Report printed for each field. */

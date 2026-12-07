@@ -54,6 +54,9 @@ class TestFindingOut(BaseModel):
     """The value is outside its printed range."""
     abnormal: bool
     """Either of the two: show it as text or an icon, never by colour alone."""
+    catalogue_test: str | None = None
+    """The Catalogue test it was matched to (GLOSSARY): Findings with the same one, on two or
+    more Reports, form a trend. None if unmatched."""
     corrections: list[CorrectionOut]
     """The latest Correction per corrected field; empty if never corrected. The fields above
     stay as printed."""
@@ -129,6 +132,7 @@ def finding_out(f: TimelineFinding) -> TestFindingOut | MedicationFindingOut:
             flagged_on_report=f.flagged_on_report,
             abnormal_vs_range=f.abnormal_vs_range,
             abnormal=f.abnormal,
+            catalogue_test=f.catalogue_test,
             corrections=_corrections_out(f.corrections),
         )
     return MedicationFindingOut(
