@@ -229,3 +229,39 @@ async def test_the_summary_is_asked_for_after_the_findings() -> None:
         "properties"
     ]["reports"]["items"]
     assert report_schema["propertyOrdering"][-1] == "patient_summary"
+
+
+async def test_every_field_is_required_so_the_model_never_leaves_one_out() -> None:
+    gemini = FakeGemini(_answer({"reports": [LAB_REPORT]}))
+
+    await gemini.extractor().extract(FILE)
+
+    schema = json.loads(gemini.requests[0].content)["generationConfig"]["responseSchema"]
+    report = schema["properties"]["reports"]["items"]
+    for obj in (
+        report,
+        report["properties"]["tests"]["items"],
+        report["properties"]["medications"]["items"],
+        report["properties"]["patient_summary"],
+    ):
+        assert sorted(obj["required"]) == sorted(obj["properties"])
+        assert obj["propertyOrdering"] == list(obj["properties"])
+
+
+async def test_a_runaway_field_fails_the_answer_so_the_worker_retries() -> None:
+    runaway = {**LAB_REPORT["tests"][0], "unit": "g/dL" + "LetMeCheckTheSchema" * 20}
+    gemini = FakeGemini(_answer({"reports": [{**LAB_REPORT, "tests": [runaway]}]}))
+
+    with pytest.raises(GeminiFailed):
+        await gemini.extractor().extract(FILE)
+
+
+async def test_findings_come_only_from_lab_reports_and_prescriptions() -> None:
+    discharge = {**PRESCRIPTION, "report_type": "discharge_summary", "tests": LAB_REPORT["tests"]}
+    gemini = FakeGemini(_answer({"reports": [discharge]}))
+
+    [report] = (await gemini.extractor().extract(FILE)).reports
+
+    assert report.report_type == "discharge_summary"
+    assert report.findings == ()
+    assert report.patient_summary == PatientSummary(**SUMMARY)

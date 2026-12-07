@@ -107,7 +107,7 @@ key"), then restart the worker:
 MEDISYNTH_EXTRACTOR=gemini
 MEDISYNTH_GEMINI_API_KEY=<your key>
 MEDISYNTH_GEMINI_FAKE_REPORTS_ONLY=true
-# MEDISYNTH_GEMINI_MODEL=gemini-flash-latest   (the default)
+# MEDISYNTH_GEMINI_MODEL=gemini-flash-lite-latest   (the default)
 ```
 
 Score an extractor against the corpus's answer keys (one file every 6 s, for free-tier limits):

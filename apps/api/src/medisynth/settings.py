@@ -53,8 +53,9 @@ class ExtractorSettings(BaseSettings):
     extractor: Literal["fixture", "gemini"] = "fixture"
     # Free Google AI Studio key (aistudio.google.com, "Get API key"). Only in `apps/api/.env`.
     gemini_api_key: SecretStr | None = None
-    # Any model the key may call; "gemini-flash-latest" follows Google's current Flash model.
-    gemini_model: str = "gemini-flash-latest"
+    # Any model the key may call. Flash-Lite answers in seconds on the free tier; on 7 Dec 2026
+    # "gemini-flash-latest" timed out (over 120 s) on a one-page PDF.
+    gemini_model: str = "gemini-flash-lite-latest"
     # Must be set to true by hand, confirming this deployment only ever sees synthetic reports.
     # Without it the worker refuses to start with the "gemini" extractor.
     gemini_fake_reports_only: bool = False

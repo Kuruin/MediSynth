@@ -15,10 +15,10 @@ quotes the report) never reaches logs. The worker retries.
 import base64
 import json
 from datetime import date
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
-from pydantic import BaseModel, ValidationError, field_validator
+from pydantic import BaseModel, StringConstraints, ValidationError, field_validator
 
 from medisynth.domain.catalogue import CATALOGUE_TESTS
 from medisynth.domain.extraction import (
@@ -54,16 +54,19 @@ Return every report in the order it appears. For each report:
   null if none is printed. Never the print or upload date when an event date is shown.
 - pages: the 1-based pages of the file the report spans (a photo is page 1).
 - patient_name_as_printed: the patient's name exactly as printed, or null.
-- tests: only for lab reports, every test row in printed order. Copy test_as_printed,
-  value_as_printed, unit and range_as_printed exactly as printed (keep "<", ">", labels such as
-  "Desirable: < 200"). flagged_on_report is true when the report itself marks the value (H, L,
-  *, bold flag column), false when it shows no mark. abnormal_vs_range is true when the value is
+- tests: only for lab reports, every test row in printed order. Copy test_as_printed, unit
+  and range_as_printed exactly as printed (keep brackets, "<", ">" and labels such as
+  "Desirable: < 200"). value_as_printed is the result only: never the unit, and never a flag
+  mark such as H, L or *. flagged_on_report is true when the report itself marks the value (H,
+  L, *, a flag column), false when it shows no mark. abnormal_vs_range is true when the value is
   outside its printed range, false when inside, null when there is no usable range.
   catalogue_test is the one matching name from this list, or null if none matches:
   {", ".join(sorted(CATALOGUE_TESTS))}.
 - medications: only for prescriptions, every medicine in printed order,
   with name_as_printed (include "Tab.", "Cap." as printed), dose, frequency, duration and
-  instructions exactly as printed, or null when not printed.
+  instructions as printed, or null when not printed. frequency is the dosing pattern only
+  (such as 1-0-1, twice a day, SOS); timing words (such as morning, at night, after food) go in
+  instructions, even when printed beside the frequency.
 - patient_summary: a plain-language explanation of this report for the patient, in English
   (en), Hindi in Devanagari (hi) and Marathi in Devanagari (mr), saying the same thing in each.
   2 to 4 short sentences. Say what kind of report it is, and name any values outside their
@@ -73,20 +76,32 @@ Return every report in the order it appears. For each report:
   dangerous. Do not include the patient's name. End with one sentence asking them to discuss
   the report with their doctor.
 
-Never invent a value that is not printed. If the file is not a medical document, return
+Answer every field of every object; use null where nothing is printed. Write only the JSON
+values: never notes, checks or reasoning inside a field. Never invent a value that is not
+printed. If the file is not a medical document, return
 {{"reports": []}}."""
 
 _NULLABLE_STRING: dict[str, Any] = {"type": "STRING", "nullable": True}
 _NULLABLE_BOOLEAN: dict[str, Any] = {"type": "BOOLEAN", "nullable": True}
 
-RESPONSE_SCHEMA: dict[str, Any] = {
-    "type": "OBJECT",
-    "properties": {
+
+def _object(properties: dict[str, Any]) -> dict[str, Any]:
+    """Every field required (nullable ones answer null), in this order: Gemini leaves optional
+    fields out, and writes fields in ``propertyOrdering`` (so the summary comes last)."""
+    return {
+        "type": "OBJECT",
+        "properties": properties,
+        "required": list(properties),
+        "propertyOrdering": list(properties),
+    }
+
+
+RESPONSE_SCHEMA: dict[str, Any] = _object(
+    {
         "reports": {
             "type": "ARRAY",
-            "items": {
-                "type": "OBJECT",
-                "properties": {
+            "items": _object(
+                {
                     "report_type": {
                         "type": "STRING",
                         "enum": [
@@ -102,94 +117,81 @@ RESPONSE_SCHEMA: dict[str, Any] = {
                     "patient_name_as_printed": _NULLABLE_STRING,
                     "tests": {
                         "type": "ARRAY",
-                        "items": {
-                            "type": "OBJECT",
-                            "properties": {
+                        "items": _object(
+                            {
                                 "test_as_printed": {"type": "STRING"},
                                 "value_as_printed": {"type": "STRING"},
                                 "unit": _NULLABLE_STRING,
                                 "range_as_printed": _NULLABLE_STRING,
                                 "flagged_on_report": _NULLABLE_BOOLEAN,
-                                "catalogue_test": _NULLABLE_STRING,
                                 "abnormal_vs_range": _NULLABLE_BOOLEAN,
-                            },
-                            "required": ["test_as_printed", "value_as_printed"],
-                        },
+                                "catalogue_test": _NULLABLE_STRING,
+                            }
+                        ),
                     },
                     "medications": {
                         "type": "ARRAY",
-                        "items": {
-                            "type": "OBJECT",
-                            "properties": {
+                        "items": _object(
+                            {
                                 "name_as_printed": {"type": "STRING"},
                                 "dose": _NULLABLE_STRING,
                                 "frequency": _NULLABLE_STRING,
                                 "duration": _NULLABLE_STRING,
                                 "instructions": _NULLABLE_STRING,
-                            },
-                            "required": ["name_as_printed"],
-                        },
+                            }
+                        ),
                     },
-                    "patient_summary": {
-                        "type": "OBJECT",
-                        "properties": {
+                    # Last, so it is written after (and from) the values read.
+                    "patient_summary": _object(
+                        {
                             "en": {"type": "STRING"},
                             "hi": {"type": "STRING"},
                             "mr": {"type": "STRING"},
-                        },
-                        "required": ["en", "hi", "mr"],
-                    },
-                },
-                "required": ["report_type", "pages", "tests", "medications", "patient_summary"],
-                # The summary last, so it is written after (and from) the values read.
-                "propertyOrdering": [
-                    "report_type",
-                    "report_date",
-                    "pages",
-                    "patient_name_as_printed",
-                    "tests",
-                    "medications",
-                    "patient_summary",
-                ],
-            },
+                        }
+                    ),
+                }
+            ),
         }
-    },
-    "required": ["reports"],
-}
+    }
+)
 
 
-# The model's answer, validated. Field names follow RESPONSE_SCHEMA.
+# The model's answer, validated. Field names follow RESPONSE_SCHEMA. The length limits catch a
+# runaway answer (the model writing its reasoning into a field): the Upload is retried.
+
+_Short = Annotated[str, StringConstraints(max_length=120)]
+_Text = Annotated[str, StringConstraints(max_length=1500)]
 
 
 class _Test(BaseModel):
-    test_as_printed: str
-    value_as_printed: str
-    unit: str | None = None
-    range_as_printed: str | None = None
+    test_as_printed: _Short
+    value_as_printed: _Short
+    unit: _Short | None = None
+    range_as_printed: _Short | None = None
     flagged_on_report: bool | None = None
-    catalogue_test: str | None = None
+    catalogue_test: _Short | None = None
     abnormal_vs_range: bool | None = None
 
 
 class _Medication(BaseModel):
-    name_as_printed: str
-    dose: str | None = None
-    frequency: str | None = None
-    duration: str | None = None
-    instructions: str | None = None
+    name_as_printed: _Short
+    dose: _Short | None = None
+    frequency: _Short | None = None
+    duration: _Short | None = None
+    instructions: _Text | None = None
 
 
 class _Summary(BaseModel):
-    en: str = ""
-    hi: str = ""
-    mr: str = ""
+    en: _Text = ""
+    hi: _Text = ""
+    mr: _Text = ""
 
 
 class _Report(BaseModel):
     report_type: ReportType
     report_date: date | None = None
     pages: list[int] = []
-    patient_name_as_printed: str | None = None
+    patient_name_as_printed: _Short | None = None
     tests: list[_Test] = []
     medications: list[_Medication] = []
     patient_summary: _Summary | None = None
@@ -283,6 +285,8 @@ def _text(value: str | None) -> str | None:
 
 
 def _report(r: _Report) -> ExtractedReport:
+    # GLOSSARY (Report type): Findings come only from lab reports (tests) and prescriptions
+    # (medications); other types get a Patient summary only.
     tests: list[Finding] = [
         TestFinding(
             test_as_printed=t.test_as_printed,
@@ -294,6 +298,7 @@ def _report(r: _Report) -> ExtractedReport:
             abnormal_vs_range=t.abnormal_vs_range,
         )
         for t in r.tests
+        if r.report_type == "lab_report"
     ]
     medications: list[Finding] = [
         MedicationFinding(
@@ -304,6 +309,7 @@ def _report(r: _Report) -> ExtractedReport:
             instructions=_text(m.instructions),
         )
         for m in r.medications
+        if r.report_type == "prescription"
     ]
     return ExtractedReport(
         report_type=r.report_type,
