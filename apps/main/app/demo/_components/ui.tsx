@@ -85,7 +85,7 @@ export const Pill = ({
     className={cn(
       "cursor-pointer rounded-full border px-3.5 py-1.5 font-secondary text-[13px] transition-colors duration-150",
       active
-        ? "border-charcoal-900 bg-charcoal-900 text-white"
+        ? "border-[#202020] bg-[#202020] text-white"
         : "border-zinc-200 bg-white hover:bg-neutral-100",
     )}
   >
@@ -94,6 +94,6 @@ export const Pill = ({
 );
 
 export const buttonDark =
-  "rounded-xl bg-charcoal-900 px-6 py-2.5 text-base font-medium text-white shadow-sm transition-all duration-150 active:scale-[0.96] cursor-pointer";
+  "rounded-xl bg-[#202020] px-6 py-2.5 text-base font-medium text-white shadow-sm transition-all duration-150 active:scale-[0.96] cursor-pointer";
 export const buttonLight =
   "rounded-xl border border-zinc-200 bg-white px-6 py-2.5 text-base font-medium text-black transition-all duration-150 hover:border-transparent hover:bg-[#eaedf1] active:scale-[0.96] cursor-pointer";

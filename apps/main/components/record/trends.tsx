@@ -1,7 +1,6 @@
 "use client";
 
-import { ReferenceArea } from "recharts";
-import { EvilLineChart } from "@/components/evilcharts/charts/recharts-line-chart";
+import { MarkerIcon, RangeChart } from "@/components/record/range-chart";
 import { formatReportDate, formatReportMonth, reportDateTime } from "@/lib/dates";
 import { type Trend, type TrendPoint, yAxis } from "@/lib/trends";
 
@@ -12,17 +11,12 @@ import { type Trend, type TrendPoint, yAxis } from "@/lib/trends";
  * another colour, and every value is also listed in words under its chart.
  */
 
-// Direction B tokens (app/globals.css): they switch with the theme.
-const INK = "var(--ink)";
-const SURFACE = "var(--canvas)";
-const RANGE_FILL = "var(--success-bg)";
-const RANGE_EDGE = "var(--success)"; // 3:1+ on its fill, so the range's edges read
 
 /** Each marked value has its own shape and colour, and words in the list below. */
 const SHAPES = {
-  above: { key: "Above the range", color: "var(--danger)", className: "fill-danger" },
-  below: { key: "Below the range", color: "var(--info)", className: "fill-info" },
-  unknown: { key: "Marked value", color: "var(--warning)", className: "fill-warning" },
+  above: { key: "Above the range" },
+  below: { key: "Below the range" },
+  unknown: { key: "Marked value" },
 } as const;
 
 type Shape = keyof typeof SHAPES;
@@ -120,7 +114,7 @@ function TrendCard({ trend: t }: { trend: Trend }) {
         )}
         {shapes.map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5">
-            <ShapeIcon shape={s} />
+            <MarkerIcon shape={s} />
             {SHAPES[s].key}
           </span>
         ))}
@@ -143,7 +137,7 @@ function TrendCard({ trend: t }: { trend: Trend }) {
               </span>{" "}
               {shape ? (
                 <span className="inline-flex items-center gap-2 text-label font-normal text-body">
-                  <ShapeIcon shape={shape} /> {flagText(p)}
+                  <MarkerIcon shape={shape} /> {flagText(p)}
                 </span>
               ) : null}{" "}
               {p.corrected ? (
@@ -157,120 +151,28 @@ function TrendCard({ trend: t }: { trend: Trend }) {
   );
 }
 
-/** One plotted value: its Report date as a time, for a time-scaled x-axis. */
-type ChartPoint = { time: number; value: number; shape: Shape | null };
-
-/** A marker path for each shape, centred on (x, y). */
-function markerPath(shape: Shape, x: number, y: number): string {
-  const s = 7;
-  switch (shape) {
-    case "above":
-      return `M${x},${y - s * 1.15} L${x + s},${y + s * 0.75} L${x - s},${y + s * 0.75} Z`;
-    case "below":
-      return `M${x},${y + s * 1.15} L${x + s},${y - s * 0.75} L${x - s},${y - s * 0.75} Z`;
-    case "unknown":
-      return `M${x},${y - s} L${x + s},${y} L${x},${y + s} L${x - s},${y} Z`;
-  }
-}
-
-function Marker(props: {
-  cx?: number;
-  cy?: number;
-  payload?: ChartPoint;
-  index?: number;
-}) {
-  const { cx, cy, payload, index } = props;
-  if (cx === undefined || cy === undefined || !payload) return <g key={index} />;
-  if (payload.shape) {
-    return (
-      <path
-        key={index}
-        d={markerPath(payload.shape, cx, cy)}
-        fill={SHAPES[payload.shape].color}
-        stroke={SURFACE}
-        strokeWidth={1.5}
-      />
-    );
-  }
-  return (
-    <circle
-      key={index}
-      cx={cx}
-      cy={cy}
-      r={4}
-      fill={INK}
-      stroke={SURFACE}
-      strokeWidth={1.5}
-    />
-  );
-}
-
 function TrendChart({ trend: t }: { trend: Trend }) {
-  const data: ChartPoint[] = t.points.map((p) => ({
-    time: reportDateTime(p.date),
-    value: p.value,
-    shape: shapeOf(p),
-  }));
   const y = yAxis(
     t.points.map((p) => p.value),
     t.range,
   );
-  const [yMin, yMax] = y.domain;
   const first = t.points[0]!;
   const last = t.points.at(-1)!;
   // Months on the axis, unless the first and last share a month: then days.
   const sameMonth = formatReportMonth(first.date) === formatReportMonth(last.date);
   const label = sameMonth ? formatReportDate : formatReportMonth;
-  const ticks = [...new Set([data[0]!.time, data.at(-1)!.time])];
+  const t0 = reportDateTime(first.date);
   return (
-    <EvilLineChart
-      config={{ value: { label: t.test, colors: { light: [INK] } } }}
-      data={data}
-      animationType="none"
-      className="aspect-auto h-40"
-      // The chart is one image with a description; its points aren't separate stops.
-      chartProps={{
-        accessibilityLayer: false,
-        margin: { top: 8, right: 12, bottom: 0, left: 0 },
-      }}
-    >
-      {t.range ? (
-        <ReferenceArea
-          y1={t.range.low ?? yMin}
-          y2={t.range.high ?? yMax}
-          fill={RANGE_FILL}
-          fillOpacity={1}
-          stroke={RANGE_EDGE}
-          strokeDasharray="3 3"
-          ifOverflow="hidden"
-        />
-      ) : null}
-      <EvilLineChart.XAxis
-        dataKey="time"
-        type="number"
-        scale="time"
-        domain={[ticks[0]!, ticks.at(-1)!]}
-        ticks={ticks}
-        tickFormatter={(v: number) =>
-          label(v === data[0]!.time ? first.date : last.date)
-        }
-        padding={{ left: 14, right: 14 }}
-      />
-      <EvilLineChart.YAxis domain={y.domain} ticks={y.ticks} interval={0} />
-      <EvilLineChart.Line
-        dataKey="value"
-        strokeWidth={1.75}
-        lineProps={{ dataKey: "value", dot: Marker, activeDot: false }}
-      />
-    </EvilLineChart>
-  );
-}
-
-/** The legend's small copy of a marker shape. */
-function ShapeIcon({ shape }: { shape: Shape }) {
-  return (
-    <svg aria-hidden="true" width="12" height="12" viewBox="-7 -8 14 16" className={SHAPES[shape].className}>
-      <path d={markerPath(shape, 0, 0)} />
-    </svg>
+    <RangeChart
+      name={t.test}
+      points={t.points.map((p) => ({
+        time: reportDateTime(p.date),
+        value: p.value,
+        marker: shapeOf(p),
+      }))}
+      range={t.range}
+      y={{ min: y.domain[0], max: y.domain[1], ticks: y.ticks }}
+      xLabel={(v) => label(v === t0 ? first.date : last.date)}
+    />
   );
 }

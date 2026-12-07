@@ -146,7 +146,7 @@ export const Demo = () => {
             onClick={reset}
             title="Clear everything and start again"
             className={cn(
-              "ml-1 cursor-pointer rounded-full bg-charcoal-900 px-4 py-1.5 font-medium text-white transition-all duration-150 hover:bg-neutral-800 active:scale-[0.97]",
+              "ml-1 cursor-pointer rounded-full bg-[#202020] px-4 py-1.5 font-medium text-white transition-all duration-150 hover:bg-neutral-800 active:scale-[0.97]",
             )}
           >
             Reset

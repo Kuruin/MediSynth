@@ -2,6 +2,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type { ReactNode } from "react";
 import { StatusTag } from "@/components/ui/status-tag";
 import { cn } from "@/lib/utils";
+import { TrendPreview } from "./trend-preview";
 import { Devanagari, Section, SectionHeading } from "./ui";
 
 /*
@@ -114,80 +115,5 @@ export function Features() {
         </Tile>
       </ul>
     </Section>
-  );
-}
-
-/*
- * Fasting glucose over five reports, a hand-drawn preview of the Timeline's
- * trend chart: the normal range shaded, values above it drawn as triangles.
- */
-const POINTS = [
-  { label: "Feb 2024", value: 98 },
-  { label: "Aug 2024", value: 112 },
-  { label: "Feb 2025", value: 126 },
-  { label: "Aug 2025", value: 108 },
-  { label: "Feb 2026", value: 96 },
-];
-const W = 520;
-const H = 180;
-const PAD = { top: 12, right: 12, bottom: 12, left: 12 };
-const Y_MIN = 64;
-const Y_MAX = 132;
-const x = (i: number) => PAD.left + (i * (W - PAD.left - PAD.right)) / (POINTS.length - 1);
-const y = (v: number) => PAD.top + ((Y_MAX - v) * (H - PAD.top - PAD.bottom)) / (Y_MAX - Y_MIN);
-
-function TrendPreview() {
-  const line = POINTS.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.value)}`).join(" ");
-  return (
-    <figure className="flex flex-col gap-3">
-      <figcaption className="flex items-baseline justify-between gap-4">
-        <span className="text-base font-semibold text-ink">Fasting glucose</span>
-        <span className="text-label font-normal text-muted">mg/dL</span>
-      </figcaption>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label="Example trend: fasting glucose 98, 112, 126, 108 and 96 mg/dL from February 2024 to February 2026. Three values are above the normal range of 70 to 100."
-        className="h-auto w-full overflow-visible"
-      >
-        <rect
-          x={PAD.left}
-          y={y(100)}
-          width={W - PAD.left - PAD.right}
-          height={y(70) - y(100)}
-          className="fill-success-bg stroke-success"
-          strokeDasharray="3 3"
-        />
-        <path d={line} fill="none" className="stroke-ink" strokeWidth={1.75} />
-        {POINTS.map((p, i) =>
-          p.value > 100 ? (
-            <path
-              key={p.label}
-              d={`M${x(i)},${y(p.value) - 7} l7,12 h-14 Z`}
-              className="fill-danger stroke-canvas"
-              strokeWidth={2}
-            />
-          ) : (
-            <circle key={p.label} cx={x(i)} cy={y(p.value)} r={5} className="fill-ink stroke-canvas" strokeWidth={2} />
-          ),
-        )}
-      </svg>
-      <p aria-hidden="true" className="flex justify-between text-label font-normal text-muted">
-        <span>{POINTS[0]!.label}</span>
-        <span>{POINTS.at(-1)!.label}</span>
-      </p>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-label font-normal text-muted">
-        <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="size-3 rounded-[3px] border border-success bg-success-bg" />
-          Normal 70–100
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="fill-danger">
-            <path d="M6 0l6 11H0Z" />
-          </svg>
-          Above range
-        </span>
-      </p>
-    </figure>
   );
 }

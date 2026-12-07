@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { type Marker, RangeChart } from "@/components/record/range-chart";
+import { yAxis } from "@/lib/trends";
 import { cn } from "@/lib/utils";
 import {
   UPLOADS,
@@ -14,69 +16,47 @@ import { Card, PageHead, PatientLine, Pill, buttonLight } from "./ui";
 
 type Point = { date: string; f: Finding };
 
-const COLOR: Record<Status, string> = { high: "#c2410c", low: "#2563eb", normal: "#15803d" };
+const MARKER: Record<Status, Marker | null> = { high: "above", low: "below", normal: null };
+
+// The demo's own palette, set on the chart's box so the shared chart picks it up.
+const DEMO_TOKENS = {
+  "--ink": "#202020",
+  "--canvas": "#ffffff",
+  "--danger": "#c2410c",
+  "--info": "#2563eb",
+  "--success": "#15803d",
+  "--success-bg": "rgb(21 128 61 / 0.08)",
+} as CSSProperties;
 
 const TrendChart = ({ s }: { s: Point[] }) => {
-  const W = 720, H = 300, L = 56, R = 48, T = 28, B = 44;
   const last = s[s.length - 1]!.f;
-  const { lo, hi } = last;
-  const vals = [...s.map((x) => x.f.num!), ...[lo, hi].filter((v): v is number => v != null)];
-  let min = Math.min(...vals);
-  let max = Math.max(...vals);
-  const pad = (max - min || max || 1) * 0.18;
-  min = Math.max(0, min - pad);
-  max = max + pad;
-  const times = s.map((x) => Date.parse(x.date));
-  const t0 = Math.min(...times), t1 = Math.max(...times);
-  const X = (d: string) => L + (t1 === t0 ? 0.5 : (Date.parse(d) - t0) / (t1 - t0)) * (W - L - R);
-  const Y = (v: number) => T + (1 - (v - min) / (max - min)) * (H - T - B);
-  const bandTop = Y(hi != null ? Math.min(hi, max) : max);
-  const bandBot = Y(lo != null ? Math.max(lo, min) : min);
-  const ticks = [0, 1, 2, 3, 4].map((i) => min + ((max - min) * i) / 4);
-  const dec = max - min < 10 ? 1 : 0;
-  const line = s
-    .map((x, i) => `${i ? "L" : "M"}${X(x.date).toFixed(1)},${Y(x.f.num!).toFixed(1)}`)
-    .join(" ");
-
+  const range = last.lo != null || last.hi != null ? { low: last.lo, high: last.hi } : null;
+  const y = yAxis(
+    s.map((x) => x.f.num!),
+    range,
+  );
+  const byTime = new Map(s.map((x) => [Date.parse(x.date), x.date]));
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className={cn("block h-auto w-full font-secondary")}
-      role="img"
-      aria-label={`Trend of ${last.test}`}
-    >
-      {ticks.map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} stroke="#f4f4f5" />
-          <text x={L - 10} y={Y(v) + 4} textAnchor="end" fontSize={12} fill="#a1a1aa">
-            {v.toFixed(dec)}
-          </text>
-        </g>
-      ))}
-      <rect
-        x={L}
-        y={bandTop}
-        width={W - L - R}
-        height={Math.max(0, bandBot - bandTop)}
-        fill="#15803d"
-        opacity={0.08}
+    <div role="img" aria-label={`Trend of ${last.test}`} className={cn("font-secondary")}>
+      <RangeChart
+        name={last.test}
+        points={s.map((x) => ({
+          time: Date.parse(x.date),
+          value: x.f.num!,
+          marker: MARKER[x.f.status],
+        }))}
+        range={range}
+        y={{ min: y.domain[0], max: y.domain[1], ticks: y.ticks }}
+        xLabel={(v) => fmtDate(byTime.get(v) ?? "")}
+        xTicks="all"
+        valueLabels={(i) => s[i]!.f.value}
+        className="h-72"
+        style={DEMO_TOKENS}
       />
-      <text x={W - R - 6} y={bandTop + 16} textAnchor="end" fontSize={12} fill="#15803d">
-        normal {last.range}
-      </text>
-      <path d={line} fill="none" stroke="#202020" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
-      {s.map((x) => (
-        <g key={x.date}>
-          <circle cx={X(x.date)} cy={Y(x.f.num!)} r={7} fill="#fff" stroke={COLOR[x.f.status]} strokeWidth={3} />
-          <text x={X(x.date)} y={Y(x.f.num!) - 14} textAnchor="middle" fontSize={14} fontWeight={600} fill={COLOR[x.f.status]}>
-            {x.f.value}
-          </text>
-          <text x={X(x.date)} y={H - 16} textAnchor="middle" fontSize={12} fill="#71717a">
-            {fmtDate(x.date)}
-          </text>
-        </g>
-      ))}
-    </svg>
+      {range ? (
+        <p className={cn("mt-2 text-right text-[13px] text-[#15803d]")}>Shaded: normal {last.range}</p>
+      ) : null}
+    </div>
   );
 };
 
@@ -150,7 +130,7 @@ export const TimelineStep = ({
                 >
                   <span
                     className={cn(
-                      "absolute top-0.5 -left-[7px] h-3 w-3 rounded-full border-2 border-charcoal-900 bg-white",
+                      "absolute top-0.5 -left-[7px] h-3 w-3 rounded-full border-2 border-[#202020] bg-white",
                     )}
                   />
                   <div className={cn("font-semibold")}>{fmtDate(r.date)}</div>
