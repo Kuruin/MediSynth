@@ -57,6 +57,10 @@ prescription) in the story.
 
 ## The story
 
+Every link below is a tile on **Your reports**. The tabs at the top (**Reports**, **Timeline**,
+**Sharing**, **Emergency**) reach the same places, and the **Account** menu holds Medical ID,
+Doctor access, Access log, Settings, the light/dark switch and **Sign out**.
+
 ### 1. Sign in, consent, Medical ID (Patient window)
 
 1. Click **Get started**.
@@ -120,7 +124,8 @@ prescription) in the story.
    - **Critical conditions:** tick **Diabetes**, type "High blood pressure" under other
    - **Blood group:** B+
    - **Emergency contact:** Rohan Verma, Son, +91 90000 00001 (a fake number)
-3. Click **Save**, then **Activate card**. The preview below the form fills in as you go.
+3. Click **Save**, then **Activate card**. The preview beside the form (below it on a phone)
+   fills in as you go.
 4. Scan the card's QR with a phone, or open its link in the private window: the public card,
    with "Typed by the patient and not checked by a doctor".
 

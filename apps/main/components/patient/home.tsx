@@ -2,11 +2,31 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type ReactNode } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Button, Card, ErrorText } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
 import { useConsentGate } from "@/components/patient/consent";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  IconAlert,
+  IconCamera,
+  IconCheckCircle,
+  IconChevronRight,
+  IconEmergency,
+  IconEye,
+  IconQr,
+  IconReport,
+  IconShare,
+  IconSpinner,
+  IconTimeline,
+  IconTrash,
+  IconUpload,
+  IconUsers,
+} from "@/components/ui/icons";
+import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "@/components/ui/states";
+import { StatusTag } from "@/components/ui/status-tag";
+import { cn } from "@/lib/utils";
 import {
   ApiError,
   completeUpload,
@@ -106,6 +126,7 @@ export function PatientHome({
       inProgress(query.state.data) ? PROCESSING_REFRESH_MS : false,
   });
   const [done, setDone] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const send = useMutation({
     mutationFn: async (file: File) => {
@@ -120,7 +141,7 @@ export function PatientHome({
       return completeUpload(api, started.upload.id);
     },
     onMutate: () => setDone(null),
-    onSuccess: () => setDone("Uploaded. We'll process it shortly."),
+    onSuccess: () => setDone("Uploaded. We’ll process it shortly."),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: uploadsQueryKey(userId) }),
   });
@@ -139,51 +160,102 @@ export function PatientHome({
 
   if (session && (me.isError || uploads.isError)) {
     return (
-      <Card title="Your reports">
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your reports. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title="Your reports">
+        <ErrorState
+          title="We couldn’t load your reports"
+          action={
+            <Button variant="secondary" onClick={() => window.location.reload()}>
+              Try again
+            </Button>
+          }
+        >
+          Check your connection, then try again.
+        </ErrorState>
+      </AppPage>
     );
   }
   if (!session || !consented) {
-    return <Card title="Your reports">Loading…</Card>;
+    return (
+      <AppPage title="Your reports">
+        <Loading label="Loading your reports" className="flex flex-col gap-4">
+          <Skeleton className="h-56 rounded-tile" />
+          <Skeleton className="h-24 rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
   return (
-    <Card title="Your reports">
-      <p className="mt-2 text-ink-body">
-        Upload a lab report, prescription or discharge summary: a PDF, or a
-        photo up to 20 MB.
-      </p>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <FilePicker
-          label="Take a photo"
-          accept="image/jpeg,image/png"
-          capture="environment"
-          disabled={send.isPending}
-          onChange={onChoose}
-          primary
-        />
-        <FilePicker
-          label="Choose a file"
-          accept={ACCEPTED.join(",")}
-          disabled={send.isPending}
-          onChange={onChoose}
-        />
-      </div>
-      <div className="mt-4 min-h-6">
-        {send.isPending ? (
-          <p role="status" className="text-sm text-ink-body">
-            Uploading…
-          </p>
-        ) : null}
-        {done ? (
-          <p role="status" className="text-sm text-ink-body">
-            {done}
-          </p>
-        ) : null}
-        <ErrorText error={send.error ? errorMessage(send.error) : null} />
-      </div>
+    <AppPage
+      title="Your reports"
+      description="Upload a lab report, prescription or discharge summary. We read it and add it to your Timeline."
+    >
+      <section aria-labelledby="upload-heading" className="flex flex-col gap-4">
+        <h2 id="upload-heading" className="sr-only">
+          Upload a report
+        </h2>
+        <div
+          onDragOver={(e) => {
+            if (send.isPending) return;
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file && !send.isPending) send.mutate(file);
+          }}
+          data-dragging={dragging || undefined}
+          className="flex flex-col items-start gap-6 rounded-tile border border-dashed border-border-input p-6 transition-colors duration-150 data-dragging:border-ink data-dragging:bg-subtle sm:p-8"
+        >
+          <div className="flex items-start gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-control bg-subtle text-ink">
+              <IconUpload size={24} />
+            </span>
+            <div className="flex flex-col gap-1">
+              <p className="text-heading text-ink">Add a report</p>
+              <p className="text-body">
+                Drop a file here, choose one, or take a photo. PDF, JPG or PNG,
+                up to 20&nbsp;MB.
+              </p>
+            </div>
+          </div>
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <FilePicker
+              label="Choose a file"
+              accept={ACCEPTED.join(",")}
+              disabled={send.isPending}
+              onChange={onChoose}
+              primary
+              icon={<IconReport size={20} />}
+            />
+            <FilePicker
+              label="Take a photo"
+              accept="image/jpeg,image/png"
+              capture="environment"
+              disabled={send.isPending}
+              onChange={onChoose}
+              icon={<IconCamera size={20} />}
+            />
+          </div>
+        </div>
+        <div className="min-h-6">
+          {send.isPending ? (
+            <p role="status" className="flex items-center gap-2 text-body">
+              <IconSpinner size={20} className="motion-safe:animate-spin" />
+              Uploading…
+            </p>
+          ) : null}
+          {done ? (
+            <p role="status" className="flex items-center gap-2 text-success">
+              <IconCheckCircle size={20} />
+              {done}
+            </p>
+          ) : null}
+          <InlineError>{send.error ? errorMessage(send.error) : null}</InlineError>
+        </div>
+      </section>
       <UploadList
         uploads={uploads.data}
         retrying={retry.isPending ? retry.variables : null}
@@ -191,39 +263,79 @@ export function PatientHome({
         api={api}
         userId={userId}
       />
-      <div className="mt-2">
-        <ErrorText
-          error={
-            retry.error
-              ? "We couldn't retry that upload. Try again in a moment."
-              : null
-          }
-        />
-      </div>
-      <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <Link href="/timeline" className="font-medium text-ink underline">
-          Your Timeline
-        </Link>
-        <Link href="/medical-id" className="font-medium text-ink underline">
-          Your Medical ID
-        </Link>
-        <Link href="/access" className="font-medium text-ink underline">
-          Doctors asking for access
-        </Link>
-        <Link href="/share-links" className="font-medium text-ink underline">
-          Share your record
-        </Link>
-        <Link href="/emergency-card" className="font-medium text-ink underline">
-          Emergency card
-        </Link>
-        <Link href="/access-log" className="font-medium text-ink underline">
-          Who has seen your record
-        </Link>
-        <Link href="/settings" className="font-medium text-ink underline">
-          Settings
-        </Link>
-      </p>
-    </Card>
+      <InlineError>
+        {retry.error ? "We couldn’t retry that upload. Try again in a moment." : null}
+      </InlineError>
+      <Overview />
+    </AppPage>
+  );
+}
+
+const PLACES = [
+  {
+    href: "/timeline",
+    title: "Your Timeline",
+    body: "Every report by date, with trends for tests you’ve had more than once.",
+    Icon: IconTimeline,
+    wide: true,
+  },
+  {
+    href: "/share-links",
+    title: "Share your record",
+    body: "A link or QR code for a doctor, that expires on its own.",
+    Icon: IconShare,
+  },
+  {
+    href: "/emergency-card",
+    title: "Emergency card",
+    body: "Blood group, allergies and contacts for first responders.",
+    Icon: IconEmergency,
+  },
+  {
+    href: "/medical-id",
+    title: "Your Medical ID",
+    body: "The code a doctor uses to ask for access.",
+    Icon: IconQr,
+  },
+  {
+    href: "/access",
+    title: "Doctors asking for access",
+    body: "Say yes or no, and see who has access now.",
+    Icon: IconUsers,
+  },
+  {
+    href: "/access-log",
+    title: "Who has seen your record",
+    body: "Every time a doctor or Share link opened it.",
+    Icon: IconEye,
+  },
+];
+
+/** The bento overview: every other place in the app, one tap away. */
+function Overview() {
+  return (
+    <section aria-labelledby="overview-heading" className="flex flex-col gap-4">
+      <h2 id="overview-heading" className="text-heading text-ink">
+        Your record
+      </h2>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {PLACES.map(({ href, title, body, Icon, wide }) => (
+          <li key={href} className={wide ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : undefined}>
+            <Link
+              href={href}
+              className="group flex h-full flex-col gap-3 rounded-tile border border-border p-6 transition-colors duration-150 hover:border-border-strong"
+            >
+              <span className="flex items-center justify-between gap-3">
+                <Icon size={24} className="text-ink" />
+                <IconChevronRight size={20} className="text-muted transition-transform duration-150 group-hover:translate-x-0.5 rtl:-scale-x-100" />
+              </span>
+              <span className="text-body-lg font-semibold text-ink">{title}</span>
+              <span className="text-body">{body}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -242,6 +354,7 @@ function FilePicker({
   disabled,
   onChange,
   primary = false,
+  icon,
 }: {
   label: string;
   accept: string;
@@ -249,14 +362,16 @@ function FilePicker({
   disabled: boolean;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   primary?: boolean;
+  icon?: ReactNode;
 }) {
-  const look = primary
-    ? "bg-ink text-white hover:bg-ink/90"
-    : "border border-line-strong bg-surface text-ink hover:bg-surface-soft";
   return (
     <label
-      className={`flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-full px-6 text-base font-semibold transition-colors focus-within:ring-2 focus-within:ring-ink/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${look}`}
+      className={cn(
+        buttonVariants({ variant: primary ? "primary" : "secondary", size: "lg" }),
+        "cursor-pointer ps-5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink has-disabled:cursor-not-allowed has-disabled:opacity-60",
+      )}
     >
+      {icon}
       {label}
       <input
         type="file"
@@ -283,22 +398,30 @@ function UploadList({
   api: ApiClient;
   userId: string | undefined;
 }) {
-  if (!uploads) return <p className="mt-6 text-ink-muted">Loading…</p>;
+  if (!uploads) {
+    return (
+      <Loading label="Loading your uploads" className="flex flex-col gap-3">
+        <Skeleton className="h-16" />
+        <Skeleton className="h-16" />
+      </Loading>
+    );
+  }
   if (uploads.length === 0) {
     return (
-      <p className="mt-6 text-ink-muted">
-        No reports yet. Your uploads will appear here.
-      </p>
+      <EmptyState title="No reports yet" illustration={<EmptyReportsDrawing />}>
+        Your uploads will appear here, with where each one is: uploaded,
+        processing or processed.
+      </EmptyState>
     );
   }
   return (
-    <section className="mt-6">
-      <h2 id="your-uploads" className="text-sm font-semibold text-ink">
+    <section className="flex flex-col gap-4">
+      <h2 id="your-uploads" className="text-heading text-ink">
         Your uploads
       </h2>
       <ul
         aria-labelledby="your-uploads"
-        className="mt-2 divide-y divide-line border-y border-line"
+        className="flex flex-col divide-y divide-border border-y border-border"
       >
         {uploads.map((u) => (
           <UploadItem
@@ -313,6 +436,35 @@ function UploadList({
       </ul>
     </section>
   );
+}
+
+/** Upload status in words, with an icon: never colour alone. */
+function UploadStatusTag({ status }: { status: UploadStatus }) {
+  const label = STATUS_LABEL[status];
+  switch (status) {
+    case "processed":
+      return <StatusTag tone="normal">{label}</StatusTag>;
+    case "failed":
+      return <StatusTag tone="above" icon={<IconAlert size={16} />}>{label}</StatusTag>;
+    case "processing":
+    case "deleting":
+      return (
+        <StatusTag
+          tone="neutral"
+          icon={<IconSpinner size={16} className="motion-safe:animate-spin" />}
+        >
+          {label}
+        </StatusTag>
+      );
+    case "awaiting_file":
+      return <StatusTag tone="flagged">{label}</StatusTag>;
+    default:
+      return (
+        <StatusTag tone="info" icon={<IconUpload size={16} />}>
+          {label}
+        </StatusTag>
+      );
+  }
 }
 
 function UploadItem({
@@ -341,61 +493,65 @@ function UploadItem({
   });
 
   return (
-    <li className="py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-ink">
-          {TYPE_LABEL[u.mime_type]}
-          <span className="block text-sm text-ink-muted">
-            {new Date(u.created_at).toLocaleString("en-IN", {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+    <li className="flex flex-col gap-4 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-subtle text-muted">
+            {u.mime_type === "application/pdf" ? (
+              <IconReport size={20} />
+            ) : (
+              <IconCamera size={20} />
+            )}
+          </span>
+          <span className="flex flex-col">
+            <span className="text-base font-medium text-ink">
+              {TYPE_LABEL[u.mime_type]}
+            </span>
+            <span className="text-label font-normal text-muted tabular-nums">
+              {new Date(u.created_at).toLocaleString("en-IN", {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </span>
           </span>
         </span>
-        <span className="flex flex-wrap items-center justify-end gap-2">
-          <span
-            data-status={u.status}
-            className="rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink"
-          >
-            {STATUS_LABEL[u.status]}
+        <span className="flex flex-wrap items-center justify-end gap-3">
+          <span data-status={u.status} className="contents">
+            <UploadStatusTag status={u.status} />
           </span>
           {u.status === "failed" ? (
-            <button
-              type="button"
+            <Button
+              size="sm"
               disabled={retrying !== null}
+              loading={retrying === u.id}
               onClick={() => onRetry(u.id)}
-              className="min-h-11 rounded-full bg-ink px-4 text-sm font-semibold text-white transition-colors hover:bg-ink/90 disabled:opacity-60"
             >
               {retrying === u.id ? "Retrying…" : "Try again"}
-            </button>
+            </Button>
           ) : null}
           {confirming ? null : (
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              className="min-h-11 rounded-full border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
-            >
+            <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+              <IconTrash size={20} />
               Delete
-            </button>
+            </Button>
           )}
         </span>
       </div>
       {confirming ? (
-        <div className="mt-3 rounded-xl border border-line p-4">
-          <p className="text-ink-body">
+        <div className="flex flex-col gap-4 rounded-tile bg-subtle p-4 sm:p-6">
+          <p className="text-ink">
             This permanently deletes the file and everything read from it. It
-            can&apos;t be undone.
+            can’t be undone.
           </p>
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Button
-              type="button"
-              disabled={remove.isPending}
+              variant="destructive"
+              loading={remove.isPending}
               onClick={() => remove.mutate()}
             >
               {remove.isPending ? "Deleting…" : "Yes, delete"}
             </Button>
             <Button
-              type="button"
               variant="secondary"
               disabled={remove.isPending}
               onClick={() => setConfirming(false)}
@@ -403,17 +559,29 @@ function UploadItem({
               Keep it
             </Button>
           </div>
-          <div className="mt-2">
-            <ErrorText
-              error={
-                remove.isError
-                  ? "We couldn't delete that upload. Try again in a moment."
-                  : null
-              }
-            />
-          </div>
+          <InlineError>
+            {remove.isError
+              ? "We couldn’t delete that upload. Try again in a moment."
+              : null}
+          </InlineError>
         </div>
       ) : null}
     </li>
+  );
+}
+
+/** Empty state drawing: one continuous ink line and one subtle offset shape. */
+function EmptyReportsDrawing() {
+  return (
+    <svg aria-hidden="true" width="96" height="72" viewBox="0 0 96 72" fill="none">
+      <rect x="40" y="18" width="44" height="50" rx="6" className="fill-canvas" />
+      <path
+        d="M22 60V12a4 4 0 0 1 4-4h26l12 12v40a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4Zm30-52v12h12M30 32h22M30 40h26M30 48h14"
+        className="stroke-ink"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

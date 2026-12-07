@@ -1,15 +1,16 @@
+import { IconPlus } from "@/components/ui/icons";
 import { Section, SectionHeading } from "./landing/ui";
 
 const FAQ_ITEMS = [
   {
     question: "What is a Medical ID?",
     answer:
-      "A short code, like MS-7K3Q-92XD, that a doctor uses to ask for access to your records. It is not your ABHA number.",
+      "A short code, like MS-7K3Q-92XD, that a doctor uses to ask for access to your records. It isn’t your ABHA number.",
   },
   {
     question: "Who can see my records?",
     answer:
-      "Only you, the doctors you grant access to, and anyone you give a Share link. Every view is recorded in your Access log.",
+      "Only you, the doctors you give access to, and anyone you give a Share link. Every view is recorded in your Access log.",
   },
   {
     question: "What can I upload?",
@@ -19,7 +20,7 @@ const FAQ_ITEMS = [
   {
     question: "What if MediSynth reads a value wrongly?",
     answer:
-      "You can correct any Finding. The original value is kept, and the Finding shows that you corrected it.",
+      "You can correct any Finding. The value printed on the report is kept, and the Finding shows that you corrected it.",
   },
   {
     question: "Does MediSynth replace my doctor?",
@@ -28,31 +29,34 @@ const FAQ_ITEMS = [
   },
 ];
 
+/**
+ * Questions: side by side on desktop, a borderless disclosure list on phones
+ * (brief §9, conflict 17).
+ */
 export const FAQ = () => {
   return (
-    <Section name="faq" id="faq" tone="soft" aria-labelledby="faq-title">
-      <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
-        <SectionHeading
-          id="faq-title"
-          eyebrow="FAQ"
-          title="Questions and answers"
-          className="lg:col-span-4"
-        />
-        <div className="divide-y divide-line rounded-panel border border-line bg-surface lg:col-span-8">
+    <Section name="faq" id="faq" aria-labelledby="faq-title">
+      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+        <SectionHeading id="faq-title" title="Questions, answered" />
+        <dl className="hidden gap-x-12 gap-y-8 md:grid md:grid-cols-2">
           {FAQ_ITEMS.map((item) => (
-            <details key={item.question} className="group px-5 sm:px-6">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <div key={item.question} className="flex flex-col gap-2">
+              <dt className="text-heading text-ink">{item.question}</dt>
+              <dd className="text-body">{item.answer}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex flex-col border-b border-border md:hidden">
+          {FAQ_ITEMS.map((item) => (
+            <details key={item.question} className="group border-t border-border">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-body-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 {item.question}
-                <span
-                  aria-hidden="true"
-                  className="text-xl text-ink-muted transition-transform duration-250 ease-smooth group-open:rotate-45 motion-reduce:transition-none"
-                >
-                  +
-                </span>
+                <IconPlus
+                  size={20}
+                  className="text-muted group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-250 motion-safe:ease-smooth"
+                />
               </summary>
-              <p className="pb-5 font-body text-base leading-relaxed text-ink-body">
-                {item.answer}
-              </p>
+              <p className="pb-6 text-body">{item.answer}</p>
             </details>
           ))}
         </div>

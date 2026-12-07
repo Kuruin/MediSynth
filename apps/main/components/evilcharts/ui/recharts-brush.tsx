@@ -382,12 +382,12 @@ function EvilBrush({
 
       {/* Dim overlay – left */}
       <motion.div
-        className="bg-background/70 pointer-events-none absolute inset-y-0 left-0 rounded-l-md backdrop-blur-[2px]"
+        className="bg-canvas/70 pointer-events-none absolute inset-y-0 left-0 rounded-l-md backdrop-blur-[2px]"
         style={{ width: leftOverlayWidth }}
       />
       {/* Dim overlay – right */}
       <motion.div
-        className="bg-background/70 pointer-events-none absolute inset-y-0 right-0 rounded-r-md backdrop-blur-[2px]"
+        className="bg-canvas/70 pointer-events-none absolute inset-y-0 right-0 rounded-r-md backdrop-blur-[2px]"
         style={{ width: rightOverlayWidth }}
       />
 
@@ -447,14 +447,14 @@ function BrushHandle({
       >
         <div
           className={cn(
-            "bg-muted-foreground group-hover:bg-foreground relative flex h-4 w-1.5 items-center justify-center rounded-md transition-colors",
+            "bg-muted group-hover:bg-ink relative flex h-4 w-1.5 items-center justify-center rounded-md transition-colors",
             isLeft ? "-left-[5.5px]" : "-right-[5.5px]",
           )}
         >
           <div className="flex flex-col gap-[2px]">
-            <div className="bg-background/70 h-[2px] w-[2px] rounded-full" />
-            <div className="bg-background/70 h-[2px] w-[2px] rounded-full" />
-            <div className="bg-background/70 h-[2px] w-[2px] rounded-full" />
+            <div className="bg-canvas/70 h-[2px] w-[2px] rounded-full" />
+            <div className="bg-canvas/70 h-[2px] w-[2px] rounded-full" />
+            <div className="bg-canvas/70 h-[2px] w-[2px] rounded-full" />
           </div>
         </div>
       </div>
@@ -462,7 +462,7 @@ function BrushHandle({
       {label && (
         <div
           className={cn(
-            "bg-foreground text-background pointer-events-none absolute -bottom-3 -translate-y-1/2 rounded-[3px] px-1 py-px text-[8px] leading-tight font-medium whitespace-nowrap opacity-0 group-hover:opacity-100",
+            "bg-ink text-canvas pointer-events-none absolute -bottom-3 -translate-y-1/2 rounded-[3px] px-1 py-px text-[8px] leading-tight font-medium whitespace-nowrap opacity-0 group-hover:opacity-100",
             isLeft ? "left-1.5" : "right-1.5",
           )}
         >

@@ -358,9 +358,9 @@ describe("Trends", () => {
       .getAllByRole("listitem")
       .map((li) => text(li));
     expect(values).toEqual([
-      "6 Apr 2025 7.8 % ▲ Flagged on the report, above the range",
-      "5 Jul 2025 7.1 % ▲ Flagged on the report, above the range",
-      "3 Oct 2025 6.4 % ▲ Flagged on the report, above the range",
+      "6 Apr 2025 7.8 % Flagged on the report, above the range",
+      "5 Jul 2025 7.1 % Flagged on the report, above the range",
+      "3 Oct 2025 6.4 % Flagged on the report, above the range",
     ]);
     expect(text(card)).toContain("Range on the latest report: Non-diabetic: < 5.7");
   });

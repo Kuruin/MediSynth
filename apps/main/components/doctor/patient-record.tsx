@@ -2,11 +2,15 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { ErrorText } from "@/components/form";
 import { openInNewTab, type OpenUrl } from "@/components/patient/timeline";
 import { Timeline } from "@/components/record/timeline";
+import { Button } from "@/components/ui/button";
+import { IconChevronLeft, IconEye } from "@/components/ui/icons";
+import { ErrorState, Loading, Skeleton } from "@/components/ui/states";
 import {
   ApiProblem,
   PROBLEM_BASE,
@@ -53,37 +57,59 @@ export function PatientRecordScreen({
   });
 
   let heading = "Patient record";
+  let side: ReactNode = null;
   let body;
   if (
     record.error instanceof ApiProblem &&
     record.error.type === NO_ACTIVE_GRANT
   ) {
     body = (
-      <p className="text-ink-body">
-        You don&apos;t have access to this record. The Patient may have revoked
-        it, or it has expired. Ask them to grant access again.
-      </p>
+      <ErrorState title="You don’t have access to this record">
+        The Patient may have taken access back, or it has expired. Ask them to
+        give you access again.
+      </ErrorState>
     );
   } else if (record.isError || (session && me.isError)) {
     body = (
-      <p className="text-ink-body">
-        We couldn&apos;t load this record. Try again in a moment.
-      </p>
+      <ErrorState
+        title="We couldn’t load this record"
+        action={
+          <Button variant="secondary" onClick={() => record.refetch()}>
+            Try again
+          </Button>
+        }
+      >
+        Check your connection, then try again.
+      </ErrorState>
     );
   } else if (!record.data) {
-    body = <p className="text-ink-body">Loading…</p>;
+    body = (
+      <Loading label="Loading the record" className="flex flex-col gap-6">
+        <Skeleton className="h-12 rounded-control" />
+        <Skeleton className="h-96 rounded-tile" />
+      </Loading>
+    );
   } else {
     const { patient } = record.data;
     heading = patient.full_name;
+    side = (
+      <dl className="flex flex-col gap-4 rounded-tile bg-subtle p-6">
+        <div className="flex flex-col gap-1">
+          <dt className="text-label font-normal text-muted">Medical ID</dt>
+          <dd className="text-body-lg font-semibold text-ink tabular-nums">{patient.medical_id}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-label font-normal text-muted">Your access</dt>
+          <dd className="text-ink tabular-nums">Access until {formatDate(patient.expires_at)}</dd>
+        </div>
+        <div className="flex items-start gap-2 border-t border-border pt-4 text-label font-normal text-body">
+          <IconEye size={20} className="mt-0.5 shrink-0 text-muted" />
+          <span>Read-only. Each view is shown to the Patient.</span>
+        </div>
+      </dl>
+    );
     body = (
       <>
-        <p className="flex flex-col gap-1 text-sm text-ink-body">
-          <span className="font-mono">{patient.medical_id}</span>
-          <span>
-            Read-only. Your access until {formatDate(patient.expires_at)}. Each
-            view is shown to the Patient.
-          </span>
-        </p>
         <Timeline
           timeline={record.data}
           listLabel={`${patient.full_name}'s reports`}
@@ -103,19 +129,20 @@ export function PatientRecordScreen({
   }
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-4">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight text-ink">
-        {heading}
-      </h1>
-      {body}
-      <p className="text-sm">
-        <Link
-          href="/doctor/patients"
-          className="inline-flex min-h-11 items-center font-medium text-ink underline"
-        >
-          Back to your Patients
-        </Link>
-      </p>
-    </div>
+    <main id="main" className="mx-auto w-full max-w-app flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-8">
+      <Link
+        href="/doctor/patients"
+        className="-ms-1 inline-flex min-h-11 items-center gap-1 text-base font-medium text-ink"
+      >
+        <IconChevronLeft size={20} className="rtl:-scale-x-100" />
+        Your Patients
+      </Link>
+      <h1 className="mt-4 text-title text-ink">{heading}</h1>
+      {/* The split Doctor view: who and how long on the side, the record beside it. */}
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+        {side ? <aside className="lg:sticky lg:top-6">{side}</aside> : null}
+        <div className={side ? undefined : "lg:col-span-2"}>{body}</div>
+      </div>
+    </main>
   );
 }

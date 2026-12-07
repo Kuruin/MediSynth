@@ -5,7 +5,15 @@ import { QRCodeSVG } from "qrcode.react";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Button, Card, ErrorText, inputClass } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Button } from "@/components/ui/button";
+import { IconCheckCircle } from "@/components/ui/icons";
+import {
+  ErrorState,
+  InlineError,
+  Loading,
+  Skeleton,
+} from "@/components/ui/states";
 import {
   type Condition,
   EmergencyCardBody,
@@ -36,6 +44,10 @@ import {
  * activates the card once the required fields are answered. The preview is
  * exactly what a first responder will see.
  */
+
+const inputClass =
+  "min-h-12 w-full rounded-control border border-border-input bg-canvas px-4 text-base text-ink placeholder:text-muted hover:border-ink focus-visible:border-ink";
+const checkClass = "size-5 shrink-0 accent-ink";
 
 type AnswerState = EmergencyCardFields["allergies"]["state"];
 type BloodGroup = NonNullable<EmergencyCardFields["blood_group"]["value"]>;
@@ -201,15 +213,25 @@ export function EmergencyCardScreen({
 
   if (session && (me.isError || card.isError)) {
     return (
-      <Card title="Emergency card">
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your Emergency card. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title="Emergency card">
+        <ErrorState title="We couldn’t load your Emergency card">
+          Try again in a moment.
+        </ErrorState>
+      </AppPage>
     );
   }
   if (!session || !consented || !card.data || !userId) {
-    return <Card title="Emergency card">Loading…</Card>;
+    return (
+      <AppPage title="Emergency card">
+        <Loading
+          label="Loading…"
+          className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+        >
+          <Skeleton className="h-96 rounded-tile" />
+          <Skeleton className="h-72 rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
   return (
     <EmergencyCardEditor
@@ -308,29 +330,33 @@ function EmergencyCardEditor({
     edit((d) => change({ ...d, states: { ...d.states, [name]: "value" } }));
 
   const status = card.active ? (
-    <p className="font-semibold text-ok">Your card is active.</p>
+    <p className="flex items-center gap-2 font-semibold text-success">
+      <IconCheckCircle size={20} />
+      Your card is active.
+    </p>
   ) : missing.length ? (
-    <p className="text-ink-body">
+    <p className="text-body">
       Answer these to activate: {missing.map((n) => LABELS[n]).join(", ")}.
     </p>
   ) : (
-    <p className="text-ink-body">Ready to activate.</p>
+    <p className="font-semibold text-ink">Ready to activate.</p>
   );
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-8 lg:flex-row lg:items-start">
-      <div className="w-full lg:max-w-xl">
-        <Card title="Emergency card">
-          <p className="mt-2 text-ink-body">
-            First responders see this card when they scan its QR code. For each
-            field, enter the details, or say there are none known, or that you
-            prefer not to say.
-          </p>
-          <div className="mt-4" aria-live="polite">
+    <AppPage
+      title="Emergency card"
+      description="First responders see this card when they scan its QR code. For each field, enter the details, or say there are none known, or that you prefer not to say."
+    >
+      <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex min-w-0 flex-col gap-6 sm:rounded-tile sm:border sm:border-border sm:p-8">
+          <div
+            className="rounded-control bg-subtle px-4 py-3"
+            aria-live="polite"
+          >
             {status}
           </div>
           <form
-            className="mt-6 flex flex-col gap-6"
+            className="flex flex-col gap-10"
             onSubmit={(e) => {
               e.preventDefault();
               save.mutate(false);
@@ -415,11 +441,11 @@ function EmergencyCardEditor({
                 {(Object.keys(CONDITIONS) as Condition[]).map((c) => (
                   <label
                     key={c}
-                    className="flex min-h-11 items-center gap-3 text-ink"
+                    className="flex min-h-11 cursor-pointer items-center gap-3 text-ink"
                   >
                     <input
                       type="checkbox"
-                      className="size-5"
+                      className={checkClass}
                       checked={draft.conditions.includes(c)}
                       onChange={(e) =>
                         typed("critical_conditions", (d) => ({
@@ -494,7 +520,9 @@ function EmergencyCardEditor({
 
             <fieldset className="flex flex-col gap-3">
               <Legend name="emergency_contacts" />
-              <p className="text-sm text-ink-muted">At least one, up to two.</p>
+              <p className="text-label font-normal text-muted">
+                At least one, up to two.
+              </p>
               {draft.contacts.map((row, i) => (
                 <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {(["name", "relationship", "phone"] as const).map((part) => (
@@ -549,42 +577,50 @@ function EmergencyCardEditor({
               onVisible={setVisible}
             />
 
-            <ErrorText error={error} />
-            <Button disabled={save.isPending}>Save</Button>
-            {!card.active && (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={missing.length > 0 || save.isPending}
-                onClick={() => save.mutate(true)}
-              >
-                Activate card
+            <InlineError>{error}</InlineError>
+            <div className="flex flex-col gap-3 border-t border-border pt-8 sm:flex-row">
+              <Button type="submit" size="lg" loading={save.isPending}>
+                Save
               </Button>
-            )}
+              {!card.active && (
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  disabled={missing.length > 0 || save.isPending}
+                  onClick={() => save.mutate(true)}
+                >
+                  Activate card
+                </Button>
+              )}
+            </div>
           </form>
-        </Card>
-      </div>
-      <div className="flex w-full flex-col gap-6 lg:sticky lg:top-8 lg:max-w-sm">
-        {card.active && (
-          <EmergencyQr
-            api={api}
-            userId={userId}
-            hasQr={card.has_qr}
-            onIssued={stored}
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-24">
+          {card.active && (
+            <EmergencyQr
+              api={api}
+              userId={userId}
+              hasQr={card.has_qr}
+              onIssued={stored}
+            />
+          )}
+          <EmergencyCardPreview
+            card={card}
+            fields={fields}
+            language={language}
           />
-        )}
-        <EmergencyCardPreview card={card} fields={fields} language={language} />
+        </div>
       </div>
-    </div>
+    </AppPage>
   );
 }
 
 function Legend({ name }: { name: FieldName }) {
   return (
-    <legend className="text-base font-semibold text-ink">
+    <legend className="mb-1 text-heading text-ink">
       {LABELS[name]}
       {REQUIRED.has(name) && (
-        <span className="ml-2 text-sm font-normal text-ink-muted">
+        <span className="ms-2 align-middle text-label font-normal text-muted">
           Required
         </span>
       )}
@@ -618,17 +654,17 @@ function AnswerField({
   return (
     <fieldset className="flex flex-col gap-3">
       <Legend name={name} />
-      {hint && <p className="text-sm text-ink-muted">{hint}</p>}
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
+      {hint && <p className="text-label font-normal text-muted">{hint}</p>}
+      <div className="flex flex-wrap gap-2">
         {STATE_CHOICES.map((choice) => (
           <label
             key={choice.label}
-            className="flex min-h-11 items-center gap-2 text-ink"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border-strong px-3 text-ink transition-colors duration-150 hover:border-border-input has-checked:border-ink has-checked:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
               name={`${name}-state`}
-              className="size-5"
+              className="size-5 accent-ink focus-visible:outline-none"
               checked={state === choice.state}
               onChange={() => onState(name, choice.state)}
             />
@@ -638,10 +674,10 @@ function AnswerField({
       </div>
       {state === "value" && children}
       {onVisible && (
-        <label className="flex min-h-11 items-center gap-3 text-sm text-ink">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label font-normal text-ink">
           <input
             type="checkbox"
-            className="size-5"
+            className={checkClass}
             checked={visible ?? true}
             onChange={(e) => onVisible(name, e.target.checked)}
           />
@@ -710,17 +746,17 @@ function PhotoField({
 }) {
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="text-base font-semibold text-ink">Your photo</legend>
-      <p className="text-sm text-ink-muted">
+      <legend className="mb-1 text-heading text-ink">Your photo</legend>
+      <p className="text-label font-normal text-muted">
         Helps a first responder know the card is yours. Stored privately.
       </p>
-      <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+      <label className="flex flex-col gap-2 text-label text-ink">
         Photo
         <input
           type="file"
           accept={PHOTO_TYPES.join(",")}
           disabled={busy}
-          className="text-sm text-ink-body"
+          className="text-label font-normal text-body file:me-3 file:min-h-11 file:cursor-pointer file:rounded-control file:border file:border-border-strong file:bg-canvas file:px-4 file:text-label file:text-ink hover:file:border-ink"
           onChange={(e) => {
             onChoose(e.target.files?.[0]);
             e.target.value = "";
@@ -729,10 +765,10 @@ function PhotoField({
       </label>
       {hasPhoto && (
         <>
-          <label className="flex min-h-11 items-center gap-3 text-sm text-ink">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label font-normal text-ink">
             <input
               type="checkbox"
-              className="size-5"
+              className={checkClass}
               checked={visible}
               onChange={(e) => onVisible(e.target.checked)}
             />
@@ -756,7 +792,7 @@ function SmallButton({
     <button
       type="button"
       onClick={onClick}
-      className="min-h-11 self-start rounded-full px-1 text-sm font-semibold text-ink underline underline-offset-4"
+      className="min-h-11 self-start rounded-control px-1 text-label text-ink underline decoration-border-input underline-offset-4 hover:decoration-ink"
     >
       {children}
     </button>
@@ -776,7 +812,7 @@ export function EmergencyCardPreview({
   return (
     <section
       aria-label="Preview of your public Emergency card"
-      className="rounded-2xl border-2 border-ink bg-surface p-6"
+      className="rounded-tile border-2 border-ink bg-canvas p-6"
     >
       <EmergencyCardBody
         eyebrow="Emergency card · Preview"
@@ -852,32 +888,28 @@ function EmergencyQr({
 
   const makeNew = confirming ? (
     <div className="flex flex-col gap-3">
-      <p className="text-ink-body">
+      <p className="text-body">
         {hasQr
           ? "Your old QR code will stop working, including any printed copy."
           : "Your card gets a QR code that opens it."}
       </p>
       <Button
-        type="button"
-        disabled={regenerate.isPending}
+        variant={hasQr ? "destructive" : "primary"}
+        loading={regenerate.isPending}
         onClick={() => regenerate.mutate()}
       >
         Yes, make a new QR code
       </Button>
       <Button
-        type="button"
         variant="secondary"
+        disabled={regenerate.isPending}
         onClick={() => setConfirming(false)}
       >
         Cancel
       </Button>
     </div>
   ) : (
-    <Button
-      type="button"
-      variant="secondary"
-      onClick={() => setConfirming(true)}
-    >
+    <Button variant="secondary" onClick={() => setConfirming(true)}>
       Make a new QR code
     </Button>
   );
@@ -885,23 +917,24 @@ function EmergencyQr({
   return (
     <section
       aria-label="Your Emergency card QR code"
-      className="rounded-2xl border border-line bg-surface p-6"
+      className="flex flex-col gap-4 rounded-tile border border-border p-6"
     >
-      <h2 className="font-heading text-xl font-semibold text-ink">
-        Your QR code
-      </h2>
+      <h2 className="text-heading text-ink">Your QR code</h2>
       {token ? (
         <>
-          <p className="mt-2 text-ink-body">
+          <p className="text-body">
             Anyone who scans it sees your public card. Print it, or save it as
             your phone&apos;s lock screen.
           </p>
-          <div className="mt-4 flex justify-center rounded-xl bg-surface p-4">
+          {/* Dark on white in both themes, so every scanner reads it. */}
+          <div className="flex justify-center rounded-tile border border-border bg-white p-6">
             <QRCodeSVG
               value={publicCardUrl(token)}
               size={208}
               level="M"
               marginSize={2}
+              bgColor="#ffffff"
+              fgColor="#111110"
               role="img"
               aria-label="QR code of your Emergency card"
             />
@@ -910,26 +943,24 @@ function EmergencyQr({
             href={publicCardUrl(token)}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4"
+            className="inline-flex min-h-11 items-center self-start text-label text-ink underline decoration-border-input underline-offset-4 hover:decoration-ink"
           >
             Open your public card
           </a>
         </>
       ) : (
-        <p className="mt-2 text-ink-body">
+        <p className="text-body">
           {hasQr
             ? "Your QR code was made on another device or browser, and it can only be shown where it was made. Keep using it, or make a new one here."
             : "Your card doesn't have a QR code yet."}
         </p>
       )}
-      <div className="mt-4">{makeNew}</div>
-      <ErrorText
-        error={
-          regenerate.isError
-            ? "We couldn't make a new QR code. Try again in a moment."
-            : null
-        }
-      />
+      <div>{makeNew}</div>
+      <InlineError>
+        {regenerate.isError
+          ? "We couldn't make a new QR code. Try again in a moment."
+          : null}
+      </InlineError>
     </section>
   );
 }

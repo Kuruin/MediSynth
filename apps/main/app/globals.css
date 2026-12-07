@@ -1,74 +1,335 @@
 @import "tailwindcss";
 
-@theme {
-  /* Direction D design tokens, provisional for the Avishkar demo (docs/adr/0009). */
-  /* Ink and surfaces */
-  --color-ink: #202020; /* headings, primary buttons */
-  --color-ink-body: #61646b; /* body text */
-  --color-ink-muted: #6b6e75; /* captions, meta */
-  --color-line: #ececec; /* card borders, dividers */
-  --color-line-strong: #e2e2e2; /* secondary button border */
-  --color-surface: #ffffff;
-  --color-surface-soft: #f6f6f4; /* alternating sections, bento background */
+/*
+ * MediSynth design tokens, direction B (docs/design/brief.md).
+ *
+ * Three layers:
+ * 1. Semantic colour variables in :root (light) and .dark, the only place
+ *    light and dark differ. next-themes puts the class on <html>.
+ * 2. @theme inline maps them to Tailwind utilities (bg-canvas, text-ink,
+ *    border-input…). Components use these and never raw hex or dark:.
+ * 3. Legacy aliases from direction D (ADR 0009) point at the new roles, so
+ *    pages not yet restyled inherit the palette. Remove them in pass 1c.
+ */
 
-  /* Accent: coral. Use only for what needs attention. */
-  --color-accent: #f17463; /* markers, dots, icon details */
-  --color-accent-text: #d2523f; /* large accent text (headline word) */
-  --color-accent-strong: #b4432f; /* small accent text: eyebrows, "above range" */
-  --color-accent-tint: #fdece8; /* tag backgrounds */
-  --color-ok: #1f7d50;
-  --color-ok-tint: #e6f4ec;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  /* Radius */
-  --radius-control: 12px; /* buttons, inputs */
-  --radius-card: 20px;
-  --radius-panel: 24px; /* bento tiles, large cards */
+:root {
+  color-scheme: light;
 
-  /* Spacing: Tailwind's 4px scale. Sections use 96px top and bottom on desktop. */
-  --spacing-section: 96px;
+  --canvas: #ffffff;
+  --subtle: #f7f7f5;
+  --border: #eaeae7;
+  --border-strong: #d4d4cf;
+  --border-input: #8c8c86; /* 3.38:1 on canvas: input edges need 3:1 */
+  --ink: #111110;
+  --body: #3f3f3c;
+  --muted: #6b6b66;
+  --accent: #e5604e; /* 3.43:1 on canvas. Markers only, never text or status */
 
-  /* Motion (transitions.dev scale) */
-  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
-  --duration-quick: 150ms; /* closes, colour changes, text swap */
-  --duration-fast: 250ms; /* opens, tabs, accordion */
-  --duration-slow: 400ms; /* panels, pop-ins */
-  --duration-very-slow: 500ms; /* hero entrance, success check */
+  --danger: #9f2f2d;
+  --danger-bg: #fdebec;
+  --info: #1f6c9f;
+  --info-bg: #e1f3fe;
+  --success: #346538;
+  --success-bg: #edf3ec;
+  --warning: #956400;
+  --warning-bg: #fbf3db;
+
+  --header-bg: rgb(255 255 255 / 0.85);
+
+  /* beautiful-shadows, only on things that float. */
+  --shadow-float-sm:
+    0px 2px 3px -1px rgba(0, 0, 0, 0.1), 0px 1px 0px 0px rgba(25, 28, 33, 0.02),
+    0px 0px 0px 1px rgba(25, 28, 33, 0.08);
+  --shadow-float-md:
+    0px 0px 0px 1px rgba(0, 0, 0, 0.06), 0px 1px 1px -0.5px rgba(0, 0, 0, 0.06),
+    0px 3px 3px -1.5px rgba(0, 0, 0, 0.06), 0px 6px 6px -3px rgba(0, 0, 0, 0.06),
+    0px 12px 12px -6px rgba(0, 0, 0, 0.06),
+    0px 24px 24px -12px rgba(0, 0, 0, 0.06);
 }
 
-/* `inline` so the utilities resolve the next/font variables set on <body>. */
-@theme inline {
-  /* Direction D: Manrope headings, Inter body, Noto Sans Devanagari for Hindi and Marathi.
-       Devanagari is in every stack so a stray Hindi word in English text still renders well. */
-  --font-heading:
-    var(--font-manrope), var(--font-noto-devanagari), ui-sans-serif, system-ui,
-    sans-serif;
-  --font-body:
-    var(--font-inter), var(--font-noto-devanagari), ui-sans-serif, system-ui,
-    sans-serif;
-  --font-devanagari:
-    var(--font-noto-devanagari), var(--font-inter), ui-sans-serif, system-ui,
-    sans-serif;
+.dark {
+  color-scheme: dark;
 
-  /* The shadcn names EvilCharts (components/evilcharts) styles itself with,
-     mapped onto the Direction D tokens above. */
-  --color-background: var(--color-surface);
-  --color-foreground: var(--color-ink);
-  --color-border: var(--color-line-strong);
-  --color-muted: var(--color-surface-soft);
-  --color-muted-foreground: var(--color-ink-muted);
+  --canvas: #111110;
+  --subtle: #181817;
+  --border: #2a2a28;
+  --border-strong: #3a3a37;
+  --border-input: #6b6b66;
+  --ink: #ededea;
+  --body: #c2c2bd;
+  --muted: #9a9a94;
+  --accent: #f17463;
+
+  --danger: #ff9d8f;
+  --danger-bg: #3a201c;
+  --info: #8dc4f0;
+  --info-bg: #16283a;
+  --success: #8fd19a;
+  --success-bg: #18291b;
+  --warning: #e8c46a;
+  --warning-bg: #2e2610;
+
+  --header-bg: rgb(17 17 16 / 0.85);
+
+  /* Depth shadows vanish on dark: one light ring instead (better-ui). */
+  --shadow-float-sm: 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-float-md: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-input: var(--border-input);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+
+  --shadow-float-sm: var(--shadow-float-sm);
+  --shadow-float-md: var(--shadow-float-md);
+
+  /* Legacy direction D names → new roles (remove in pass 1c). */
+  --color-surface: var(--canvas);
+  --color-surface-soft: var(--subtle);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink-body: var(--body);
+  --color-ink-muted: var(--muted);
+  --color-accent-text: var(--danger);
+  --color-accent-strong: var(--danger);
+  --color-accent-tint: var(--danger-bg);
+  --color-ok: var(--success);
+  --color-ok-tint: var(--success-bg);
+
+  /* Geist for everything, Noto Sans Devanagari in every stack. No mono. */
+  --font-sans:
+    var(--font-geist), var(--font-noto-devanagari), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-heading: var(--font-sans);
+  --font-body: var(--font-sans);
+  --font-devanagari:
+    var(--font-noto-devanagari), var(--font-geist), ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+@theme {
+  /* Type roles (better-typography scale, one step up for elderly readers). */
+  --text-display: clamp(2.5rem, 2.13rem + 1.52vw, 3.5rem);
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 600;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 600;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 600;
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.6;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.45;
+  --text-label--font-weight: 500;
+  --text-value: 1.75rem;
+  --text-value--line-height: 1;
+  --text-value--letter-spacing: -0.01em;
+  --text-value--font-weight: 600;
+
+  /* Radius: tiles 12, controls 8, tags 6. Legacy names kept for old pages. */
+  --radius-tile: 12px;
+  --radius-control: 8px;
+  --radius-tag: 6px;
+  --radius-card: 12px;
+  --radius-panel: 12px;
+
+  /* Spacing: Tailwind's 4px scale, restricted to 4–128 steps in review. */
+  --spacing-section: clamp(4rem, 2.5rem + 4vw, 6rem); /* 64 → 96 */
+  --container-landing: 70rem; /* 1120 */
+  --container-app: 65rem; /* 1040 */
+  --container-reading: 60ch;
+
+  /* Motion (transitions-dev scale). */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-slow: 400ms;
+  --duration-very-slow: 500ms;
+
+  --animate-spin: spin 0.8s linear infinite;
 }
 
 @layer base {
-  /* Devanagari needs more line height than Latin so matras are not clipped. */
+  html {
+    background: var(--canvas);
+    color: var(--body);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    /* Sticky header height, so anchors and focus never land under it. */
+    scroll-padding-block-start: 5rem;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--ink);
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* Devanagari needs more line height so matras are not clipped. */
   :lang(hi),
   :lang(mr) {
     line-height: 1.7;
+    letter-spacing: 0;
+  }
+
+  a,
+  button,
+  [role="button"],
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: max(1rem, var(--text-base));
+  }
+
+  ::selection {
+    background: var(--info-bg);
+    color: var(--ink);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
     }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Segmented tabs: transitions-dev recipe 16, restyled to the tokens. */
+.t-tabs {
+  --tabs-dur: var(--duration-fast);
+  --tabs-ease: var(--ease-smooth);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+.t-tab {
+  position: relative;
+  z-index: 1;
+  transition: color var(--tabs-dur) var(--tabs-ease);
+}
+.t-tabs-pill {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 0;
+  background: var(--canvas);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-tag);
+  transform: translateX(0);
+  transition:
+    transform var(--tabs-dur) var(--tabs-ease),
+    width var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width;
+  z-index: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-tabs-pill,
+  .t-tab {
+    transition: none !important;
+  }
+}
+
+/* Skeleton: calm pulse, static under reduced motion. */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  background: var(--subtle);
+  border-radius: var(--radius-tag);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton-pulse 1.6s linear infinite;
+  }
+}
+
+/* The one landing hero entrance: 12px fade-up, 500ms, 60ms stagger. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+.hero-enter {
+  animation: hero-fade var(--duration-fast) linear both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-enter {
+    animation: hero-rise var(--duration-very-slow) var(--ease-smooth) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation-delay: 0ms;
   }
 }

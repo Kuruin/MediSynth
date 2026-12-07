@@ -50,7 +50,7 @@ export function PublicEmergencyCardScreen({
   return (
     <article
       aria-label="Emergency card"
-      className="w-full max-w-xl rounded-2xl border-2 border-ink bg-surface p-5 sm:p-8"
+      className="mx-auto w-full max-w-xl rounded-tile border-2 border-ink bg-canvas p-5 sm:p-8"
     >
       <EmergencyCardBody
         eyebrow={<CardTitle language={data.preferred_language} />}
@@ -63,7 +63,7 @@ export function PublicEmergencyCardScreen({
           language: data.preferred_language,
         }}
       />
-      <p className="mt-6 border-t border-line pt-4 text-base text-ink-body">
+      <p className="mt-6 border-t border-border pt-4 text-base text-body">
         Typed by the patient and not checked by a doctor. MediSynth is not a
         diagnostic tool.
       </p>
@@ -75,7 +75,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   return (
     <p
       role="status"
-      className="w-full max-w-xl rounded-2xl border border-line bg-surface p-6 text-xl text-ink"
+      className="mx-auto w-full max-w-xl rounded-tile bg-subtle p-6 text-xl text-ink"
     >
       {children}
     </p>

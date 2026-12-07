@@ -112,7 +112,7 @@ const PrimaryBorderDot = React.memo(
     const r = 6;
     const strokeWidth = 5;
     return (
-      <g className={cn(className, "text-background")} mask={maskId ? `url(#${maskId})` : undefined}>
+      <g className={cn(className, "text-canvas")} mask={maskId ? `url(#${maskId})` : undefined}>
         <defs>
           <clipPath id={`dot-clip-${dotId}`}>
             <circle cx={cx} cy={cy} r={r} />
@@ -147,7 +147,7 @@ const ColoredBorderDot = React.memo(
     const r = 3;
     const strokeWidth = 1;
     return (
-      <g className={cn(className, "text-background")} mask={maskId ? `url(#${maskId})` : undefined}>
+      <g className={cn(className, "text-canvas")} mask={maskId ? `url(#${maskId})` : undefined}>
         <defs>
           <clipPath id={`dot-clip-${dotId}`}>
             <circle cx={cx} cy={cy} r={r + strokeWidth / 2} />

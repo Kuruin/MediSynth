@@ -1,6 +1,14 @@
+import { QRCodeSVG } from "qrcode.react";
 import type { ReactNode } from "react";
+import { StatusTag } from "@/components/ui/status-tag";
 import { cn } from "@/lib/utils";
 import { Devanagari, Section, SectionHeading } from "./ui";
+
+/*
+ * Features as an asymmetric bento (docs/design/brief.md §7): tiles sized by
+ * importance, the Timeline trend the largest, each with a heading, one line
+ * and a real-looking UI preview. One column on phones, in reading order.
+ */
 
 function Tile({
   title,
@@ -16,90 +24,171 @@ function Tile({
   return (
     <li
       className={cn(
-        "flex flex-col rounded-panel border border-line bg-surface p-6 sm:p-7",
+        "flex flex-col gap-6 rounded-tile border border-border bg-canvas p-6 sm:p-8",
         className,
       )}
     >
-      <h3 className="font-heading text-xl font-semibold text-ink">{title}</h3>
-      <p className="mt-2 font-body text-base leading-relaxed text-ink-body">
-        {body}
-      </p>
-      {children ? <div className="mt-6">{children}</div> : null}
+      <div className="flex flex-col gap-2">
+        <h3 className="text-heading text-ink">{title}</h3>
+        <p className="max-w-reading text-body">{body}</p>
+      </div>
+      {children ? <div className="mt-auto">{children}</div> : null}
     </li>
-  );
-}
-
-/** A sample Finding. Out of range is shown by words and a marker, not colour alone. */
-function SampleFinding() {
-  return (
-    <div
-      role="img"
-      aria-label="Example: HbA1c 7.2 percent, above the range of 4.0 to 5.6 percent"
-      className="rounded-card border border-line bg-surface-soft p-4"
-    >
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="font-body text-base font-semibold text-ink">
-          HbA1c
-        </span>
-        <span className="font-heading text-2xl font-bold text-ink">7.2 %</span>
-      </div>
-      <div className="relative mt-4 h-2 rounded-full bg-line">
-        <div className="absolute inset-y-0 left-[20%] w-[40%] rounded-full bg-ok-tint" />
-        <div className="absolute top-1/2 left-[78%] size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-accent" />
-      </div>
-      <div className="mt-3 flex items-center justify-between font-body text-sm">
-        <span className="text-ink-muted">Range 4.0–5.6 %</span>
-        <span className="rounded-full bg-accent-tint px-2.5 py-0.5 font-semibold text-accent-strong">
-          ▲ Above range
-        </span>
-      </div>
-    </div>
   );
 }
 
 export function Features() {
   return (
-    <Section name="features" id="features" aria-labelledby="features-title">
+    <Section name="features" id="features" tone="subtle" aria-labelledby="features-title">
       <SectionHeading
         id="features-title"
-        eyebrow="Features"
-        title="Everything in one calm place"
+        title="See how you’re doing, not just what the numbers say"
+        description="Everything from your reports, in one calm place."
       />
-      <ul className="mt-12 grid gap-4 md:grid-cols-6">
+      <ul className="mt-12 grid gap-4 lg:grid-cols-12">
         <Tile
-          className="md:col-span-4"
-          title="Values that need attention stand out"
-          body="Every test keeps its value, unit and reference range. Anything outside its range is marked in words, so it never depends on colour."
+          className="lg:col-span-7 lg:row-span-2"
+          title="Every result over time"
+          body="A test on two or more reports becomes a trend, with the normal range shaded."
         >
-          <SampleFinding />
+          <TrendPreview />
         </Tile>
         <Tile
-          className="md:col-span-2"
-          title="One Timeline"
-          body="Reports are ordered by the date of the test, not the date you uploaded them."
-        />
-        <Tile
-          className="md:col-span-2"
-          title="Emergency card"
-          body="Allergies, blood group, medications and contacts, behind a QR code a first responder can scan."
-        />
-        <Tile
-          className="md:col-span-2"
-          title="You can correct it"
-          body="If a value was read wrongly, fix it. The original stays visible and is marked as corrected by you."
-        />
-        <Tile
-          className="md:col-span-2"
-          title="Your language"
-          body="Explanations of your reports in English, Hindi or Marathi."
+          className="lg:col-span-5"
+          title="What needs attention stands out"
+          body="Values outside their range are marked with words and an icon, never colour alone."
         >
-          <p className="font-body text-lg text-ink">
+          <div className="flex flex-wrap gap-2">
+            <StatusTag tone="above">Above range</StatusTag>
+            <StatusTag tone="below">Below range</StatusTag>
+            <StatusTag tone="normal">Normal</StatusTag>
+          </div>
+        </Tile>
+        <Tile
+          className="lg:col-span-5"
+          title="Explained in your language"
+          body="A short summary of each report in English, Hindi or Marathi."
+        >
+          <p className="flex flex-col gap-1 text-body-lg text-ink">
             <Devanagari lang="hi">आपकी रिपोर्ट, आसान भाषा में</Devanagari>
-            <br />
-            <Devanagari lang="mr">तुमचा अहवाल, सोप्या भाषेत</Devanagari>
+            <Devanagari lang="mr">तुमचा रिपोर्ट, सोप्या भाषेत</Devanagari>
           </p>
+        </Tile>
+        <Tile
+          className="lg:col-span-5"
+          title="An Emergency card on your phone"
+          body="Blood group, allergies, medicines and contacts behind a QR code a first responder can scan."
+        >
+          <div className="flex items-center gap-4">
+            {/* A QR stays dark on white in both themes so every scanner reads it. */}
+            <div className="rounded-control border border-border bg-white p-2">
+              <QRCodeSVG
+                value="https://medisynth.health/emergency#example"
+                size={88}
+                bgColor="#ffffff"
+                fgColor="#111110"
+                role="img"
+                aria-label="Example Emergency card QR code"
+              />
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-label">
+              <dt className="font-normal text-muted">Blood group</dt>
+              <dd className="font-semibold text-ink">B+</dd>
+              <dt className="font-normal text-muted">Allergies</dt>
+              <dd className="font-semibold text-ink">Penicillin</dd>
+            </dl>
+          </div>
+        </Tile>
+        <Tile
+          className="lg:col-span-7"
+          title="Fix a value that was read wrongly"
+          body="Correct any Finding. The value printed on the report stays visible, marked as corrected by you."
+        >
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-subtle p-4">
+            <span className="text-base font-semibold text-ink">Vitamin D</span>
+            <span className="text-base text-ink tabular-nums">24.6&nbsp;ng/mL</span>
+            <span className="text-label font-normal text-muted tabular-nums">
+              On the report: 2.46
+            </span>
+            <StatusTag tone="info">Corrected by you</StatusTag>
+          </div>
         </Tile>
       </ul>
     </Section>
+  );
+}
+
+/*
+ * Fasting glucose over five reports, a hand-drawn preview of the Timeline's
+ * trend chart: the normal range shaded, values above it drawn as triangles.
+ */
+const POINTS = [
+  { label: "Feb 2024", value: 98 },
+  { label: "Aug 2024", value: 112 },
+  { label: "Feb 2025", value: 126 },
+  { label: "Aug 2025", value: 108 },
+  { label: "Feb 2026", value: 96 },
+];
+const W = 520;
+const H = 180;
+const PAD = { top: 12, right: 12, bottom: 12, left: 12 };
+const Y_MIN = 64;
+const Y_MAX = 132;
+const x = (i: number) => PAD.left + (i * (W - PAD.left - PAD.right)) / (POINTS.length - 1);
+const y = (v: number) => PAD.top + ((Y_MAX - v) * (H - PAD.top - PAD.bottom)) / (Y_MAX - Y_MIN);
+
+function TrendPreview() {
+  const line = POINTS.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.value)}`).join(" ");
+  return (
+    <figure className="flex flex-col gap-3">
+      <figcaption className="flex items-baseline justify-between gap-4">
+        <span className="text-base font-semibold text-ink">Fasting glucose</span>
+        <span className="text-label font-normal text-muted">mg/dL</span>
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Example trend: fasting glucose 98, 112, 126, 108 and 96 mg/dL from February 2024 to February 2026. Three values are above the normal range of 70 to 100."
+        className="h-auto w-full overflow-visible"
+      >
+        <rect
+          x={PAD.left}
+          y={y(100)}
+          width={W - PAD.left - PAD.right}
+          height={y(70) - y(100)}
+          className="fill-success-bg stroke-success"
+          strokeDasharray="3 3"
+        />
+        <path d={line} fill="none" className="stroke-ink" strokeWidth={1.75} />
+        {POINTS.map((p, i) =>
+          p.value > 100 ? (
+            <path
+              key={p.label}
+              d={`M${x(i)},${y(p.value) - 7} l7,12 h-14 Z`}
+              className="fill-danger stroke-canvas"
+              strokeWidth={2}
+            />
+          ) : (
+            <circle key={p.label} cx={x(i)} cy={y(p.value)} r={5} className="fill-ink stroke-canvas" strokeWidth={2} />
+          ),
+        )}
+      </svg>
+      <p aria-hidden="true" className="flex justify-between text-label font-normal text-muted">
+        <span>{POINTS[0]!.label}</span>
+        <span>{POINTS.at(-1)!.label}</span>
+      </p>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-label font-normal text-muted">
+        <span className="inline-flex items-center gap-2">
+          <span aria-hidden="true" className="size-3 rounded-[3px] border border-success bg-success-bg" />
+          Normal 70–100
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" className="fill-danger">
+            <path d="M6 0l6 11H0Z" />
+          </svg>
+          Above range
+        </span>
+      </p>
+    </figure>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Timeline } from "@/components/record/timeline";
+import { IconEye, IconLock } from "@/components/ui/icons";
 import { type ApiClient, fetchSharedRecord } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/dates";
 
@@ -52,21 +53,25 @@ export function SharedRecordScreen({
   return (
     <article
       aria-label="Shared health record"
-      className="flex w-full max-w-2xl flex-col gap-4"
+      className="mx-auto flex w-full max-w-app flex-col gap-8"
     >
-      <header className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-5">
-        <p className="text-sm font-medium text-ink-muted">
+      <header className="flex flex-col gap-4 border-b border-border pb-8">
+        <p className="flex items-center gap-2 text-label text-muted">
+          <IconEye size={20} />
           Shared health record, read-only
         </p>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight text-ink">
-          {patient.full_name}
-        </h1>
-        <p className="text-ink-body">
-          {patient.age} years · {SEX_LABELS[patient.sex]}
-        </p>
-        <p className="mt-2 text-sm text-ink-body">
-          This link works until {formatDateTime(expires_at)}. Opening it is
-          recorded in the patient&apos;s Access log.
+        <div className="flex flex-col gap-1">
+          <h1 className="text-title text-ink">{patient.full_name}</h1>
+          <p className="text-body-lg tabular-nums">
+            {patient.age} years · {SEX_LABELS[patient.sex]}
+          </p>
+        </div>
+        <p className="flex items-start gap-2 text-label font-normal text-body">
+          <IconLock size={20} className="mt-0.5 shrink-0 text-muted" />
+          <span className="tabular-nums">
+            This link works until {formatDateTime(expires_at)}. Opening it is
+            recorded in the patient’s Access log.
+          </span>
         </p>
       </header>
       <Timeline
@@ -80,11 +85,8 @@ export function SharedRecordScreen({
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <p
-      role="status"
-      className="w-full max-w-xl rounded-2xl border border-line bg-surface p-6 text-xl text-ink"
-    >
+    <div className="mx-auto w-full max-w-reading rounded-tile bg-subtle p-6 text-body-lg text-ink sm:p-8">
       {children}
-    </p>
+    </div>
   );
 }
