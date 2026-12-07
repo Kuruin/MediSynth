@@ -32,7 +32,7 @@ export function Features() {
   return (
     <Section name="features" id="features" tone="subtle" aria-labelledby="features-title">
       <SectionHeading id="features-title" title="See what your results mean over time" />
-      <ul className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card
           title="Every result over time"
           body="A test on two or more reports becomes a trend, with the normal range shaded."

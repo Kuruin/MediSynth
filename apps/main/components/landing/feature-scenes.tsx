@@ -308,7 +308,8 @@ export function EmergencyScene() {
   const open = step === 1 || Boolean(reduce);
   return (
     <Stage stageRef={ref}>
-      <Panel className="flex items-center gap-4">
+      {/* Side by side, or stacked on the narrowest phones where both don't fit. */}
+      <Panel className="flex items-center gap-4 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-3">
         {/* A QR stays dark on white in both themes so every scanner reads it. */}
         <div className="relative shrink-0 overflow-hidden rounded-control border border-border bg-white p-2">
           <QRCodeSVG

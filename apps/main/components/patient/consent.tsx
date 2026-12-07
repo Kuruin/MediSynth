@@ -67,7 +67,7 @@ export function TermsSummary() {
         <h2 className="text-base font-semibold text-ink">
           Services that process your data
         </h2>
-        <ul className="mt-1 list-disc pl-5">
+        <ul className="mt-1 list-disc ps-5">
           <li>
             A large language model (AI) reads your reports to find test results
             and medicines.
