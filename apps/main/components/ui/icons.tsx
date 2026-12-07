@@ -36,7 +36,7 @@ function makeIcon(
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={1.75}
+        strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"
         role={label ? "img" : undefined}
@@ -44,7 +44,7 @@ function makeIcon(
         aria-hidden={label ? undefined : true}
         focusable="false"
         className={cn(
-          "shrink-0 [&_*]:[vector-effect:non-scaling-stroke]",
+          "shrink-0 [stroke-width:var(--icon-stroke,1.5px)] [&_*]:[vector-effect:non-scaling-stroke]",
           options.directional && "rtl:-scale-x-100",
           className,
         )}
@@ -214,6 +214,14 @@ export const IconAlert = makeIcon(
   <>
     <path d="M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" />
     <path d="M12 9.5v4M12 17h.01" />
+  </>,
+);
+
+export const IconCopy = makeIcon(
+  "Copy",
+  <>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+    <path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
   </>,
 );
 

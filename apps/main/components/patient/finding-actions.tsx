@@ -37,7 +37,7 @@ const FIELDS: Record<TimelineFinding["kind"], FindingField[]> = {
 const smallButton = buttonVariants({ variant: "secondary", size: "sm" });
 const primaryButton = buttonVariants({ variant: "primary", size: "sm" });
 const fieldClass =
-  "min-h-12 w-full rounded-control border border-border-input bg-canvas px-4 text-base text-ink tabular-nums hover:border-ink focus-visible:border-ink";
+  "min-h-10 w-full rounded-control border border-border-input bg-canvas pointer-coarse:min-h-11 px-4 text-base text-ink tabular-nums hover:border-ink focus-visible:border-ink";
 
 function mapFindings(
   data: TimelineData | undefined,

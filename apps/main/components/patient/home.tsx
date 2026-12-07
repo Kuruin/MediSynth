@@ -323,7 +323,7 @@ function Overview() {
           <li key={href} className={wide ? "sm:col-span-2 lg:col-span-1 lg:row-span-2" : undefined}>
             <Link
               href={href}
-              className="group flex h-full flex-col gap-3 rounded-tile border border-border p-6 transition-colors duration-150 hover:border-border-strong"
+              className="group flex h-full flex-col gap-3 rounded-tile border border-border p-5 transition-[border-color,scale] duration-150 ease-smooth hover:border-border-strong motion-safe:active:scale-[0.99]"
             >
               <span className="flex items-center justify-between gap-3">
                 <Icon size={24} className="text-ink" />

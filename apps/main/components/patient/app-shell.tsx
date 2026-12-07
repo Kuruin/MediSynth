@@ -13,6 +13,7 @@ import {
   IconUsers,
   type IconProps,
 } from "@/components/ui/icons";
+import { buttonVariants } from "@/components/ui/button";
 import { LogoMark } from "@/components/ui/logo";
 import {
   DropdownMenu,
@@ -137,7 +138,7 @@ export function AppPage({
         </div>
         {actions}
       </div>
-      <div className="mt-8 flex flex-col gap-12">{children}</div>
+      <div className="mt-8 flex flex-col gap-10">{children}</div>
     </main>
   );
 }
@@ -202,7 +203,7 @@ function ShellTabs({ tabs, label }: { tabs: Tab[]; label: string }) {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "t-tab inline-flex min-h-11 items-center gap-2 rounded-tag px-4 text-base font-medium whitespace-nowrap",
+                "t-tab inline-flex min-h-9 items-center gap-2 rounded-tag px-3 text-label whitespace-nowrap pointer-coarse:min-h-11 [&_svg]:size-4",
                 active ? "text-ink" : "text-muted hover:text-ink",
               )}
             >
@@ -228,7 +229,10 @@ async function signOut() {
 function AccountMenu({ links }: { links: { href: string; label: string }[] }) {
   return (
     <DropdownMenu
-      triggerClassName="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-strong px-3 text-base font-medium text-ink transition-colors duration-150 hover:border-border-input data-popup-open:border-border-input"
+      triggerClassName={cn(
+        buttonVariants({ variant: "secondary", size: "sm" }),
+        "data-popup-open:shadow-border-hover",
+      )}
       trigger={
         <>
           <IconUser size={20} />

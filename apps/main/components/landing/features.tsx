@@ -24,7 +24,7 @@ function Tile({
   return (
     <li
       className={cn(
-        "flex flex-col gap-6 rounded-tile border border-border bg-canvas p-6 sm:p-8",
+        "flex flex-col gap-6 rounded-tile border border-border bg-canvas p-5 sm:p-6",
         className,
       )}
     >
@@ -61,7 +61,7 @@ export function Features() {
           <div className="flex flex-wrap gap-2">
             <StatusTag tone="above">Above range</StatusTag>
             <StatusTag tone="below">Below range</StatusTag>
-            <StatusTag tone="normal">Normal</StatusTag>
+            <StatusTag tone="normal">In range</StatusTag>
           </div>
         </Tile>
         <Tile

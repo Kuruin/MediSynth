@@ -163,7 +163,7 @@ function RequestItem({
         </label>
         <select
           id={durationId}
-          className="min-h-12 w-full rounded-control border border-border-input bg-canvas px-4 text-base text-ink hover:border-ink focus-visible:border-ink"
+          className="min-h-10 w-full rounded-control border border-border-input bg-canvas pointer-coarse:min-h-11 px-4 text-base text-ink hover:border-ink focus-visible:border-ink"
           value={duration}
           onChange={(e) => setDuration(e.target.value as GrantDuration)}
         >

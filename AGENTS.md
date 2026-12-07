@@ -35,3 +35,7 @@ Rules:
 - Filter every choice for a calm, accessible health app: WCAG 2.2 AA, readable Devanagari, mobile-first, no decorative effects on health data.
 - When the team adopts a resource, record it in `docs/references.md` so every teammate can see it.
 - Never add a skill named `prototype` to `.claude/skills/`. It clashes with the `mattpocock-skills` plugin's `prototype`, which the wayfinder map uses.
+
+### UI Stacks
+
+Before writing UI, search UI Stacks: the `uistacks` MCP server's `search_components` tool, or https://uistacks.dev/llms.txt. Install what fits with the shadcn command (`npx shadcn add @uistacks/<name>`, run in `apps/main`; the `@uistacks` registry is in `apps/main/components.json`), and keep the UI Stacks CSS variables. The `uistacks` skill in `.claude/skills/` has the details.

@@ -52,7 +52,7 @@ function ReportPreview() {
   return (
     <figure
       aria-label="Example report: a blood test for Neha Verma, with MCV below its range"
-      className="flex flex-col gap-6 rounded-tile border border-border bg-canvas p-6 sm:p-8"
+      className="flex flex-col gap-6 rounded-tile border border-border bg-canvas p-5 sm:p-6"
     >
       <figcaption className="flex flex-col gap-1">
         <span className="text-heading text-ink">Blood test</span>
@@ -86,7 +86,7 @@ function ReportPreview() {
             numeric={14.9}
             range={{ low: 12, high: 15.5 }}
             rangeText="12.0–15.5 g/dL"
-            status={{ tone: "normal", label: "Normal" }}
+            status={{ tone: "normal", label: "In range" }}
           />
         </li>
       </ul>

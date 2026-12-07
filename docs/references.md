@@ -22,6 +22,11 @@ Outside resources the team has chosen, and where each is used. Add a row when yo
 | Vitest, jsdom, Testing Library | Web tests | `apps/main/vitest.config.ts` |
 | EvilCharts (MIT), shadcn registry `@evilcharts/recharts-line-chart` | Chosen by the maintainer (7 Dec 2026). Trend charts on the record views; its shadcn colour names map to Direction D tokens in `globals.css` | `apps/main/components/evilcharts/`, `components/record/trends.tsx` |
 | `recharts` | The engine under EvilCharts | `apps/main/components/evilcharts/` |
+| UI Stacks (MIT free tier), shadcn registry `@uistacks` | Chosen by the maintainer (7 Dec 2026). `copy-button` on the Share link, restyled onto `buttonVariants`; `approval-request` installed as the setup check. MCP server `uistacks` and skill `.claude/skills/uistacks/` | `apps/main/components/ui/copy-button.tsx`, `approval-request.tsx` |
+| Kobra (free tier), shadcn registry `@kobra` | Chosen by the maintainer (7 Dec 2026). `input-otp`, the six code boxes on sign-in; its shadcn colour names map to direction B tokens in `globals.css` | `apps/main/components/ui/input-otp.tsx`, `components/auth/sign-in.tsx` |
+| `input-otp` | The engine under Kobra's code input | `apps/main/components/ui/input-otp.tsx` |
+| `lucide-react` | Required by UI Stacks components; the app's own icons stay in `components/ui/icons.tsx` | `apps/main/package.json` |
+| bencho.dev, designbookmark.com/motion | Named by the maintainer as references. Not installed: their fitting items are Pro, and bencho's licence page didn't load | n/a |
 
 ## API libraries
 

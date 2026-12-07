@@ -15,7 +15,7 @@ export function DoctorLinks() {
         <Link
           key={l.href}
           href={l.href}
-          className="group flex flex-col gap-1 rounded-tile border border-border p-6 transition-colors duration-150 hover:border-border-strong"
+          className="group flex flex-col gap-1 rounded-tile border border-border p-5 transition-[border-color,scale] duration-150 ease-smooth hover:border-border-strong motion-safe:active:scale-[0.99]"
         >
           <span className="flex items-center justify-between gap-2 text-body-lg font-semibold text-ink">
             {l.label}

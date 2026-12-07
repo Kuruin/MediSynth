@@ -6,36 +6,42 @@ import { cn } from "@/lib/utils";
 
 /*
  * Buttons (docs/design/brief.md §8): primary, secondary, ghost, destructive
- * and link, in sm 40, md 44 and lg 48. Every size keeps a 44px hit area on
- * touch. Hover only applies to a mouse (Tailwind 4's `hover:`), the press
- * scale only without reduced motion, and focus is the global 2px ring.
+ * and link, in sm 32, md 36 and lg 40 with a mouse and 44px on touch screens.
+ * Hover only applies to a mouse (Tailwind 4's `hover:`), the press scale only
+ * without reduced motion, and focus is the global 2px ring.
  */
 export const buttonVariants = cva(
   [
-    "inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-base font-semibold whitespace-nowrap select-none",
-    "transition-[transform,background-color,border-color,color] duration-150 ease-smooth",
-    "motion-safe:active:scale-[0.98]",
-    "disabled:cursor-not-allowed aria-disabled:cursor-not-allowed",
+    "relative inline-flex shrink-0 items-center justify-center gap-2 rounded-control text-base font-medium whitespace-nowrap select-none [&>svg]:size-4",
+    // Emil: press feedback at 0.97 over 160ms on the strong ease-out.
+    "transition-[scale,background-color,box-shadow,color,opacity] duration-160 ease-(--ease-out)",
+    "motion-safe:active:scale-[0.97]",
+    "disabled:cursor-not-allowed disabled:active:scale-100 aria-disabled:cursor-not-allowed",
   ],
   {
     variants: {
       variant: {
         primary:
-          "bg-ink text-canvas hover:bg-body disabled:bg-border-strong disabled:text-muted",
+          "bg-ink text-canvas shadow-[var(--shadow-btn-primary)] hover:bg-ink/88 disabled:bg-border-strong disabled:text-muted disabled:shadow-none",
+        // better-ui: a shadow ring over a transparent border (forced colours
+        // still draws the edge) instead of a flat grey border.
         secondary:
-          "border border-border-strong bg-canvas text-ink hover:border-border-input disabled:text-muted",
+          "border border-transparent bg-canvas text-ink shadow-border hover:shadow-border-hover disabled:text-muted",
         ghost: "text-ink hover:bg-subtle disabled:text-muted",
         destructive:
-          "bg-danger text-canvas hover:opacity-90 disabled:bg-border-strong disabled:text-muted",
-        link: "min-h-11 px-0 text-ink underline decoration-1 underline-offset-4 hover:decoration-2 disabled:text-muted",
+          "bg-danger text-canvas hover:bg-danger/88 disabled:bg-border-strong disabled:text-muted",
+        link: "px-0 text-ink underline decoration-1 underline-offset-4 hover:decoration-2 disabled:text-muted",
       },
+      // 32, 36 and 40px with a mouse; never under 44px on a touch screen.
       size: {
-        sm: "min-h-10 px-4 text-label font-semibold",
-        md: "min-h-11 px-5",
-        lg: "min-h-12 px-6",
+        sm: "min-h-8 px-3 text-label pointer-coarse:min-h-11 has-[>svg:first-child]:ps-2.5 has-[>svg:last-child]:pe-2.5",
+        md: "min-h-9 px-3.5 pointer-coarse:min-h-11 has-[>svg:first-child]:ps-3 has-[>svg:last-child]:pe-3",
+        lg: "min-h-10 px-4 pointer-coarse:min-h-11 has-[>svg:first-child]:ps-3.5 has-[>svg:last-child]:pe-3.5",
       },
     },
-    compoundVariants: [{ variant: "link", className: "px-0" }],
+    compoundVariants: [
+      { variant: "link", className: "min-h-0 px-0 has-[>svg]:px-0" },
+    ],
     defaultVariants: { variant: "primary", size: "md" },
   },
 );
@@ -57,15 +63,10 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        buttonVariants({ variant, size }),
-        // Extend the 40px sm button to a 44px touch target.
-        size === "sm" && "relative after:absolute after:-inset-y-0.5 after:inset-x-0",
-        className,
-      )}
+      className={cn(buttonVariants({ variant, size }), className)}
       {...props}
     >
-      {loading ? <IconSpinner size={20} className="animate-spin" /> : null}
+      {loading ? <IconSpinner size={16} className="animate-spin" /> : null}
       {children}
     </button>
   );
@@ -79,7 +80,10 @@ export function ButtonLink({
   ...props
 }: ComponentProps<typeof Link> & Variants) {
   return (
-    <Link className={cn(buttonVariants({ variant, size }), className)} {...props} />
+    <Link
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
   );
 }
 
@@ -91,7 +95,10 @@ export function ButtonAnchor({
   ...props
 }: ComponentProps<"a"> & Variants) {
   return (
-    <a className={cn(buttonVariants({ variant, size }), className)} {...props} />
+    <a
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
   );
 }
 

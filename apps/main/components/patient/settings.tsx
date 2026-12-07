@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { meQueryKey, useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Button, Card, ErrorText } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Loading, Skeleton } from "@/components/ui/states";
+import { Button, ErrorText } from "@/components/form";
 import { Choice, LANGUAGES } from "@/components/onboarding/onboarding";
 import {
   type ApiClient,
@@ -34,34 +36,48 @@ export function SettingsScreen({
   const patient = me.data?.patient;
   if (session && me.isError) {
     return (
-      <Card title="Settings">
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your settings. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title={"Settings"}>
+        <div className="flex max-w-reading flex-col">
+          <p className="mt-2 text-body">
+            We couldn&apos;t load your settings. Try again in a moment.
+          </p>
+        </div>
+      </AppPage>
     );
   }
-  if (!session || !patient) return <Card title="Settings">Loading…</Card>;
+  if (!session || !patient)
+    return (
+      <AppPage title={"Settings"}>
+        <Loading label="Loading…">
+          <Skeleton className="h-64 max-w-reading rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   return (
-    <Card title="Settings">
-      <LanguageForm
-        api={api}
-        userId={userId}
-        current={patient.preferred_language}
-      />
-      <DeleteAccount
-        api={api}
-        onDeleted={async () => {
-          await auth.signOut();
-          router.replace("/");
-        }}
-      />
-      <p className="mt-8 text-sm">
-        <Link href="/home" className="font-medium text-ink underline">
-          Back to your home
-        </Link>
-      </p>
-    </Card>
+    <AppPage title={"Settings"}>
+      <div className="flex max-w-reading flex-col">
+        <LanguageForm
+          api={api}
+          userId={userId}
+          current={patient.preferred_language}
+        />
+        <DeleteAccount
+          api={api}
+          onDeleted={async () => {
+            await auth.signOut();
+            router.replace("/");
+          }}
+        />
+        <p className="mt-8 text-label font-normal">
+          <Link
+            href="/home"
+            className="font-medium text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+          >
+            Back to your home
+          </Link>
+        </p>
+      </div>
+    </AppPage>
   );
 }
 
@@ -89,9 +105,7 @@ function LanguageForm({
   return (
     <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-sm font-medium text-ink">
-          Preferred language
-        </legend>
+        <legend className="mb-3 text-label text-ink">Preferred language</legend>
         {LANGUAGES.map((l) => (
           <Choice
             key={l.value}
@@ -115,7 +129,7 @@ function LanguageForm({
         }
       />
       {save.isSuccess ? (
-        <p role="status" className="text-sm text-ink-body">
+        <p role="status" className="text-label font-normal text-body">
           Language saved.
         </p>
       ) : null}
@@ -142,21 +156,18 @@ function DeleteAccount({
   return (
     <section
       aria-labelledby="delete-account"
-      className="mt-10 border-t border-line pt-6"
+      className="mt-10 border-t border-border pt-6"
     >
-      <h2
-        id="delete-account"
-        className="font-heading text-lg font-semibold text-ink"
-      >
+      <h2 id="delete-account" className="text-heading text-ink">
         Delete your account
       </h2>
-      <p className="mt-2 text-ink-body">
+      <p className="mt-2 text-body">
         Withdrawing your consent to processing your records means deleting your
         account.
       </p>
       {confirming ? (
-        <div className="mt-4 rounded-xl border border-line p-4">
-          <p className="text-ink-body">
+        <div className="mt-4 rounded-control border border-border p-4">
+          <p className="text-body">
             All doctors and share links lose access straight away, and your
             emergency card stops working. Your reports, files and details are
             then permanently deleted. Only your access log is kept, as a record

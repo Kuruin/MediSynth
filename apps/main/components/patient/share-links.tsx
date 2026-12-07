@@ -9,8 +9,15 @@ import type { EmailAuth } from "@/components/auth/sign-in";
 import { AppPage } from "@/components/patient/app-shell";
 import { useConsentGate } from "@/components/patient/consent";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { IconChevronRight, IconShare, IconUsers } from "@/components/ui/icons";
-import { EmptyState, ErrorState, InlineError, Loading, Skeleton } from "@/components/ui/states";
+import {
+  EmptyState,
+  ErrorState,
+  InlineError,
+  Loading,
+  Skeleton,
+} from "@/components/ui/states";
 import {
   type ApiClient,
   type CreatedShareLink,
@@ -69,16 +76,21 @@ export function ShareLinksScreen({
             <WorkingLinks api={api} userId={userId} />
             <Link
               href="/access"
-              className="group flex items-center gap-4 rounded-tile border border-border p-6 transition-colors duration-150 hover:border-border-strong"
+              className="group flex items-center gap-4 rounded-tile border border-border p-5 transition-[border-color,scale] duration-150 ease-smooth hover:border-border-strong motion-safe:active:scale-[0.99]"
             >
               <IconUsers size={24} className="shrink-0 text-ink" />
               <span className="flex flex-1 flex-col gap-1">
-                <span className="text-body-lg font-semibold text-ink">Doctor access</span>
+                <span className="text-body-lg font-semibold text-ink">
+                  Doctor access
+                </span>
                 <span className="text-body">
                   Doctors asking to see your record, and who has access now.
                 </span>
               </span>
-              <IconChevronRight size={20} className="text-muted rtl:-scale-x-100" />
+              <IconChevronRight
+                size={20}
+                className="text-muted rtl:-scale-x-100"
+              />
             </Link>
           </div>
         </div>
@@ -105,7 +117,7 @@ function CreateShareLink({ api, userId }: { api: ApiClient; userId: string }) {
   });
 
   return (
-    <section className="flex flex-col gap-6 rounded-tile border border-border p-6 sm:p-8">
+    <section className="flex flex-col gap-6 rounded-tile border border-border p-5 sm:p-6">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -114,12 +126,14 @@ function CreateShareLink({ api, userId }: { api: ApiClient; userId: string }) {
         className="flex flex-col gap-6"
       >
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-heading text-ink">How long should it work?</legend>
+          <legend className="mb-3 text-heading text-ink">
+            How long should it work?
+          </legend>
           <div className="flex flex-wrap gap-3">
             {DURATIONS.map((d) => (
               <label
                 key={d.value}
-                className="inline-flex min-h-12 cursor-pointer items-center gap-3 rounded-control border border-border-strong px-4 text-base text-ink transition-colors duration-150 hover:border-border-input has-checked:border-ink has-checked:bg-subtle has-checked:outline-[0.5px] has-checked:outline-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                className="inline-flex min-h-10 cursor-pointer items-center gap-3 rounded-control pointer-coarse:min-h-11 border border-border-strong px-4 text-base text-ink transition-colors duration-150 hover:border-border-input has-checked:border-ink has-checked:bg-subtle has-checked:outline-[0.5px] has-checked:outline-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
               >
                 <input
                   type="radio"
@@ -134,12 +148,19 @@ function CreateShareLink({ api, userId }: { api: ApiClient; userId: string }) {
             ))}
           </div>
         </fieldset>
-        <Button type="submit" size="lg" loading={create.isPending} className="w-full sm:w-fit">
+        <Button
+          type="submit"
+          size="lg"
+          loading={create.isPending}
+          className="w-full sm:w-fit"
+        >
           {create.isPending ? null : <IconShare size={20} />}
           {create.isPending ? "Creating…" : "Create Share link"}
         </Button>
         <InlineError>
-          {create.isError ? "We couldn’t create the link. Try again in a moment." : null}
+          {create.isError
+            ? "We couldn’t create the link. Try again in a moment."
+            : null}
         </InlineError>
       </form>
       {create.data && <NewLink link={create.data} />}
@@ -149,16 +170,6 @@ function CreateShareLink({ api, userId }: { api: ApiClient; userId: string }) {
 
 function NewLink({ link }: { link: CreatedShareLink }) {
   const url = shareUrl(link.token);
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied("yes");
-    } catch {
-      setCopied("failed");
-    }
-  }
 
   return (
     <div className="flex flex-col gap-4 border-t border-border pt-6">
@@ -185,16 +196,13 @@ function NewLink({ link }: { link: CreatedShareLink }) {
       <p className="rounded-control bg-subtle px-4 py-3 text-label font-normal break-all text-ink">
         {url}
       </p>
-      <Button variant="secondary" onClick={copy} className="w-full sm:w-fit">
-        Copy link
-      </Button>
-      <p role="status" className="min-h-6 text-label font-normal text-body">
-        {copied === "yes"
-          ? "Link copied."
-          : copied === "failed"
-            ? "Couldn’t copy. Select the link above and copy it."
-            : ""}
-      </p>
+      <CopyButton
+        value={url}
+        label="Copy link"
+        copiedLabel="Link copied"
+        variant="secondary"
+        className="self-start"
+      />
     </div>
   );
 }
@@ -254,10 +262,13 @@ function LinkItem({
   });
 
   return (
-    <article className="flex flex-col gap-4 rounded-tile border border-border p-6">
+    <article className="flex flex-col gap-4 rounded-tile border border-border p-5">
       <p className="text-ink tabular-nums">
         Made {formatDateTime(link.created_at)}. Works until{" "}
-        <strong className="font-semibold">{formatDateTime(link.expires_at)}</strong>.
+        <strong className="font-semibold">
+          {formatDateTime(link.expires_at)}
+        </strong>
+        .
       </p>
       {confirming && (
         <p className="text-label font-normal text-body">

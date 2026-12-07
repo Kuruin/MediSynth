@@ -45,7 +45,7 @@ function DoctorPreview() {
   return (
     <figure
       aria-label="Example: a doctor’s list of patients who gave access"
-      className="rounded-tile border border-border bg-canvas p-6 sm:p-8"
+      className="rounded-tile border border-border bg-canvas p-5 sm:p-6"
     >
       <figcaption className="text-heading text-ink">Your patients</figcaption>
       <ul className="mt-4 flex flex-col divide-y divide-border">

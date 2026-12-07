@@ -1,9 +1,46 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { IconAlert } from "@/components/ui/icons";
+import { LogoMark } from "@/components/ui/logo";
+import { fieldClass, tileClass } from "@/components/ui/surface";
+import { ThemeMenu } from "@/components/ui/theme-menu";
+import { cn } from "@/lib/utils";
 
-/* Shared building blocks for the account screens (sign-in, onboarding, Medical ID). */
+/*
+ * Building blocks for the account screens: sign-in, onboarding, consent,
+ * accepting an invite and the terms. They share the app's surfaces
+ * (components/ui/surface.ts) and buttons, so these screens match the rest.
+ */
 
-export const inputClass =
-  "min-h-12 w-full rounded-xl border border-line-strong bg-surface px-4 text-base text-ink outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/20";
+export const inputClass = fieldClass;
+
+/**
+ * The frame around a screen that comes before the app (no tabs yet): the logo
+ * back home, the theme switch, and the content centred in a reading column.
+ */
+export function AuthFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="mx-auto flex min-h-16 w-full max-w-app items-center justify-between px-4 sm:px-6">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-2 text-body-lg font-semibold tracking-tight text-ink"
+        >
+          <LogoMark />
+          MediSynth
+        </Link>
+        <ThemeMenu />
+      </header>
+      <main
+        id="main"
+        className="flex flex-1 justify-center px-4 pt-6 pb-16 sm:items-center sm:px-6 sm:pt-0"
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
 
 export function Card({
   title,
@@ -13,10 +50,8 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 sm:p-8">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight text-ink">
-        {title}
-      </h1>
+    <div className={cn("w-full max-w-md self-start sm:self-auto", tileClass)}>
+      <h1 className="text-title text-ink">{title}</h1>
       {children}
     </div>
   );
@@ -30,7 +65,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+    <label className="flex flex-col gap-2 text-label text-ink">
       {label}
       {children}
     </label>
@@ -40,8 +75,9 @@ export function Field({
 export function ErrorText({ error }: { error: string | null }) {
   if (!error) return null;
   return (
-    <p role="alert" className="text-sm text-accent-strong">
-      {error}
+    <p role="alert" className="flex items-start gap-2 text-label text-danger">
+      <IconAlert size={16} className="mt-0.5" />
+      <span>{error}</span>
     </p>
   );
 }
@@ -59,16 +95,12 @@ export function Button({
   disabled?: boolean;
   onClick?: () => void;
 }) {
-  const look =
-    variant === "primary"
-      ? "bg-ink text-white hover:bg-ink/90"
-      : "border border-line-strong bg-surface text-ink hover:bg-surface-soft";
   return (
     <button
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-12 w-full rounded-full px-6 text-base font-semibold transition-colors disabled:opacity-60 ${look}`}
+      className={cn(buttonVariants({ variant, size: "lg" }), "w-full")}
     >
       {children}
     </button>

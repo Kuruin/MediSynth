@@ -47,7 +47,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-4 rounded-tile bg-subtle p-6 sm:p-8",
+        "flex flex-col items-start gap-4 rounded-tile bg-subtle p-5 sm:p-6",
         className,
       )}
     >
@@ -77,7 +77,7 @@ export function ErrorState({
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-start gap-4 rounded-tile border border-border p-6 sm:p-8",
+        "flex flex-col items-start gap-4 rounded-tile border border-border p-5 sm:p-6",
         className,
       )}
     >

@@ -46,7 +46,7 @@ import {
  */
 
 const inputClass =
-  "min-h-12 w-full rounded-control border border-border-input bg-canvas px-4 text-base text-ink placeholder:text-muted hover:border-ink focus-visible:border-ink";
+  "min-h-10 w-full rounded-control border border-border-input bg-canvas pointer-coarse:min-h-11 px-4 text-base text-ink placeholder:text-muted hover:border-ink focus-visible:border-ink";
 const checkClass = "size-5 shrink-0 accent-ink";
 
 type AnswerState = EmergencyCardFields["allergies"]["state"];
@@ -659,7 +659,7 @@ function AnswerField({
         {STATE_CHOICES.map((choice) => (
           <label
             key={choice.label}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-border-strong px-3 text-ink transition-colors duration-150 hover:border-border-input has-checked:border-ink has-checked:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-control pointer-coarse:min-h-11 border border-border-strong px-3 text-ink transition-colors duration-150 hover:border-border-input has-checked:border-ink has-checked:bg-subtle has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
@@ -917,7 +917,7 @@ function EmergencyQr({
   return (
     <section
       aria-label="Your Emergency card QR code"
-      className="flex flex-col gap-4 rounded-tile border border-border p-6"
+      className="flex flex-col gap-4 rounded-tile border border-border p-5"
     >
       <h2 className="text-heading text-ink">Your QR code</h2>
       {token ? (

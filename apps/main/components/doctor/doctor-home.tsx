@@ -53,7 +53,7 @@ function DoctorCard({ doctor }: { doctor: DoctorProfile }) {
       description="Patients see this when you ask to view their records. You can see a Patient’s records only after they give you access."
       actions={<ButtonLink href="/doctor/request">Request access</ButtonLink>}
     >
-      <section className="flex flex-col gap-6 rounded-tile border border-border p-6 sm:p-8">
+      <section className="flex flex-col gap-6 rounded-tile border border-border p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <p className="text-heading text-ink">{doctor.full_name}</p>

@@ -16,6 +16,8 @@
     "lib": "@/lib"
   },
   "registries": {
-    "@evilcharts": "https://evilcharts.com/r/{name}.json"
+    "@evilcharts": "https://evilcharts.com/r/{name}.json",
+    "@uistacks": "https://uistacks.dev/r/{name}.json",
+    "@kobra": "https://kobra.systems/r/{name}.json"
   }
 }

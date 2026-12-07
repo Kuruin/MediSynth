@@ -6,7 +6,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { nextStop, useAuthSession, useMe } from "@/components/auth/account";
 import { Button, Card, ErrorText, Field, inputClass } from "@/components/form";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 import type { ApiClient } from "@/lib/api/client";
+
+/** Supabase Auth sends 6-digit codes. */
+const CODE_LENGTH = 6;
 
 /** The parts of Supabase Auth the sign-in screen uses (login only, ADR 0003). */
 export type EmailAuth = Pick<
@@ -91,7 +99,7 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
           <ErrorText error={error} />
           <Button disabled={busy}>Email me a code</Button>
         </form>
-        <p className="mt-4 text-sm text-ink-muted">
+        <p className="mt-4 text-label font-normal text-muted">
           No password. We email you a code and a sign-in link.
         </p>
       </Card>
@@ -100,23 +108,32 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
 
   return (
     <Card title="Check your email">
-      <p className="mt-2 text-ink-body" aria-live="polite">
+      <p className="mt-2 text-body" aria-live="polite">
         We sent a code to <strong className="text-ink">{sentTo}</strong>. Enter
         it below, or open the link in the email on this device.
       </p>
       <form onSubmit={verifyCode} className="mt-6 flex flex-col gap-4">
-        <Field label="Code">
-          <input
+        <div className="flex flex-col gap-2">
+          <label htmlFor="sign-in-code" className="text-label text-ink">
+            Code
+          </label>
+          <InputOTP
+            id="sign-in-code"
             required
+            autoFocus
             autoComplete="one-time-code"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={10}
+            maxLength={CODE_LENGTH}
             value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className={`${inputClass} tracking-[0.3em]`}
-          />
-        </Field>
+            onChange={setCode}
+            aria-invalid={error ? true : undefined}
+          >
+            <InputOTPGroup>
+              {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                <InputOTPSlot key={i} index={i} />
+              ))}
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
         <ErrorText error={error} />
         <Button disabled={busy}>Sign in</Button>
       </form>
@@ -127,7 +144,7 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
           setCode("");
           setError(null);
         }}
-        className="mt-4 min-h-11 text-sm font-medium text-ink underline underline-offset-4"
+        className="mt-4 min-h-11 text-label text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
       >
         Use a different email
       </button>
@@ -160,7 +177,7 @@ function SignedIn({
 
   return (
     <Card title="You're signed in">
-      <p className="mt-2 text-ink-body" aria-live="polite">
+      <p className="mt-2 text-body" aria-live="polite">
         {me.isPending
           ? "Loading your account…"
           : me.isError

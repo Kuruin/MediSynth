@@ -93,7 +93,7 @@ export function RequestAccessScreen({
   if (send.isSuccess) {
     return (
       <AppPage title={title}>
-        <div role="status" className="flex flex-col items-start gap-4 rounded-tile bg-success-bg p-6 sm:p-8">
+        <div role="status" className="flex flex-col items-start gap-4 rounded-tile bg-success-bg p-5 sm:p-6">
           <p className="flex items-center gap-2 text-heading text-success">
             <IconCheckCircle size={24} />
             Waiting for the Patient
@@ -135,7 +135,7 @@ export function RequestAccessScreen({
       <form
         onSubmit={submit}
         noValidate
-        className="flex max-w-lg flex-col gap-6 rounded-tile border border-border p-6 sm:p-8"
+        className="flex max-w-lg flex-col gap-6 rounded-tile border border-border p-5 sm:p-6"
       >
         {scanning && (
           <Scanner
@@ -154,7 +154,7 @@ export function RequestAccessScreen({
           </label>
           <input
             id="medical-id"
-            className="min-h-12 w-full rounded-control border border-border-input bg-canvas px-4 text-base tracking-wide text-ink uppercase tabular-nums placeholder:text-muted hover:border-ink focus-visible:border-ink aria-invalid:border-danger"
+            className="min-h-10 w-full rounded-control border border-border-input bg-canvas pointer-coarse:min-h-11 px-4 text-base tracking-wide text-ink uppercase tabular-nums placeholder:text-muted hover:border-ink focus-visible:border-ink aria-invalid:border-danger"
             value={medicalId}
             onChange={(e) => setMedicalId(e.target.value)}
             placeholder="MS-XXXX-XXXX"

@@ -83,7 +83,7 @@ export function DoctorSummary({
   children?: ReactNode;
 }) {
   return (
-    <article className="flex flex-col gap-4 rounded-tile border border-border p-6">
+    <article className="flex flex-col gap-4 rounded-tile border border-border p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <p className="text-body-lg font-semibold text-ink">

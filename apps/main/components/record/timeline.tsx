@@ -153,7 +153,7 @@ function ReportCard({
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col gap-6 rounded-tile border border-border bg-canvas p-6 sm:p-8"
+      className="flex flex-col gap-6 rounded-tile border border-border bg-canvas p-5 sm:p-6"
     >
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="flex flex-col gap-1">
@@ -285,7 +285,7 @@ function SummaryPanel({
               aria-pressed={language === value}
               onClick={() => setLanguage(value)}
               className={cn(
-                "t-tab inline-flex min-h-11 min-w-11 items-center justify-center rounded-tag px-3 text-base font-medium",
+                "t-tab inline-flex min-h-9 min-w-11 items-center justify-center rounded-tag px-3 pointer-coarse:min-h-11 text-base font-medium",
                 value !== "en" && "font-devanagari",
                 language === value ? "text-ink" : "text-muted hover:text-ink",
               )}

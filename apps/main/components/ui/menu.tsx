@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  */
 
 export const menuItemClass =
-  "flex min-h-11 cursor-default items-center gap-3 rounded-control px-3 text-base text-ink outline-none select-none data-highlighted:bg-subtle";
+  "flex min-h-9 cursor-default items-center gap-3 rounded-[7px] px-3 text-base pointer-coarse:min-h-11 [&_svg]:size-4 text-ink outline-none select-none data-highlighted:bg-subtle";
 
 export function DropdownMenu({
   trigger,
@@ -35,10 +35,14 @@ export function DropdownMenu({
         {trigger}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className="z-50 outline-none" sideOffset={8} align={align}>
+        <Menu.Positioner
+          className="z-50 outline-none"
+          sideOffset={8}
+          align={align}
+        >
           <Menu.Popup
             className={cn(
-              "min-w-56 origin-(--transform-origin) rounded-tile border border-transparent bg-canvas p-1 shadow-float-sm outline-none",
+              "min-w-56 origin-(--transform-origin) rounded-tile border border-transparent bg-canvas p-1 shadow-float-sm outline-none overscroll-contain",
               "transition-[opacity,scale] duration-250 ease-smooth data-ending-style:duration-150",
               "data-starting-style:opacity-0 data-ending-style:opacity-0",
               "motion-safe:data-starting-style:scale-[0.98] motion-safe:data-ending-style:scale-[0.98]",

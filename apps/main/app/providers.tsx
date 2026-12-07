@@ -7,28 +7,11 @@ import { useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
 
 /**
- * Routes restyled for direction B, where dark mode is complete. Every other
- * route still has direction D markup with hard-coded white surfaces, so it
- * stays light until passes 1b and 1c restyle it. Remove this list then.
+ * Every app screen is on direction B and follows the theme. Only the old
+ * demo and prototype pages, which keep hard-coded white surfaces, stay light.
  */
-const DARK_READY = new Set([
-  "/",
-  "/privacy",
-  "/home",
-  "/timeline",
-  "/share-links",
-  "/access",
-  "/access-log",
-  "/share",
-  "/emergency-card",
-  "/emergency",
-  "/doctor",
-  "/doctor/patients",
-  "/doctor/request",
-]);
-
 function darkReady(pathname: string) {
-  return DARK_READY.has(pathname) || pathname.startsWith("/doctor/patients/");
+  return !pathname.startsWith("/demo") && !pathname.startsWith("/prototype");
 }
 
 /**

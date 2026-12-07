@@ -236,7 +236,7 @@ export function EmergencyCardBody({
           <img
             src={photoUrl}
             alt={photoAlt}
-            className="size-24 shrink-0 rounded-tile object-cover"
+            className="size-24 shrink-0 rounded-tile object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
           />
         )}
         <div>

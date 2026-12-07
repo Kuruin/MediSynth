@@ -9,6 +9,9 @@ import { createApiClient } from "@/lib/api/client";
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+// The code boxes (input-otp) ask where the pointer is; jsdom has no layout.
+if (!document.elementFromPoint) document.elementFromPoint = () => null;
+
 beforeEach(() => router.replace.mockReset());
 afterEach(cleanup);
 

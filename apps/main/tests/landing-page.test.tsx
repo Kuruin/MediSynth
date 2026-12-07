@@ -88,7 +88,7 @@ describe("landing page", () => {
     expect(lightCoralText).toEqual([]);
   });
 
-  it("presses buttons to scale(0.98) only when motion is allowed", () => {
+  it("presses buttons to scale(0.97) only when motion is allowed", () => {
     const container = renderHome();
     const buttons = Array.from(
       container.querySelectorAll<HTMLAnchorElement>("a"),
@@ -96,7 +96,7 @@ describe("landing page", () => {
 
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
-      expect(button.className).toContain("motion-safe:active:scale-[0.98]");
+      expect(button.className).toContain("motion-safe:active:scale-[0.97]");
       expect(button.className).not.toMatch(/(^|\s)active:scale/);
     }
   });
