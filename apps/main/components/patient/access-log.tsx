@@ -3,7 +3,14 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Button, Card } from "@/components/form";
+import { AppPage } from "@/components/patient/app-shell";
+import { Button } from "@/components/ui/button";
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  Skeleton,
+} from "@/components/ui/states";
 import { useConsentGate } from "@/components/patient/consent";
 import {
   type AccessLogAction,
@@ -89,52 +96,64 @@ export function AccessLogScreen({
     enabled: consented,
   });
 
+  const title = "Access log";
+  const description =
+    "Everyone who has seen or changed your records, newest first.";
   if (log.isError || (session && me.isError)) {
     return (
-      <Card title="Access log">
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your Access log. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title={title}>
+        <ErrorState title="We couldn’t load your Access log">
+          Try again in a moment.
+        </ErrorState>
+      </AppPage>
     );
   }
-  if (!log.data) return <Card title="Access log">Loading…</Card>;
+  if (!log.data)
+    return (
+      <AppPage title={title} description={description}>
+        <Loading label="Loading…" className="flex flex-col gap-3">
+          <Skeleton className="h-14 rounded-control" />
+          <Skeleton className="h-14 rounded-control" />
+          <Skeleton className="h-14 rounded-control" />
+        </Loading>
+      </AppPage>
+    );
 
   const entries = log.data.pages.flatMap((p) => p.entries);
   return (
-    <Card title="Access log">
-      <p className="mt-2 text-ink-body">
-        Everyone who has seen or changed your records, newest first.
-      </p>
-      {entries.length === 0 ? (
-        <p className="mt-6 text-ink-body">Nothing here yet.</p>
-      ) : (
-        <ol className="mt-6 flex flex-col divide-y divide-line">
-          {entries.map((e) => (
-            <li key={e.id} className="flex flex-col gap-1 py-3">
-              <span className="text-base text-ink">{describeAccess(e)}</span>
-              <time
-                dateTime={e.at}
-                className="text-sm text-ink-body tabular-nums"
-              >
-                {formatDateTime(e.at)}
-              </time>
-            </li>
-          ))}
-        </ol>
-      )}
-      {log.hasNextPage ? (
-        <div className="mt-6">
+    <AppPage title={title} description={description}>
+      <div className="flex max-w-reading flex-col gap-6">
+        {entries.length === 0 ? (
+          <EmptyState title="Nothing here yet.">
+            When you, a doctor, a Share link or your Emergency card QR opens
+            your record, it’s listed here.
+          </EmptyState>
+        ) : (
+          <ol className="flex flex-col divide-y divide-border border-y border-border">
+            {entries.map((e) => (
+              <li key={e.id} className="flex flex-col gap-1 py-4">
+                <span className="text-ink">{describeAccess(e)}</span>
+                <time
+                  dateTime={e.at}
+                  className="text-label font-normal text-muted tabular-nums"
+                >
+                  {formatDateTime(e.at)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        )}
+        {log.hasNextPage ? (
           <Button
-            type="button"
             variant="secondary"
-            disabled={log.isFetchingNextPage}
+            loading={log.isFetchingNextPage}
             onClick={() => void log.fetchNextPage()}
+            className="self-start"
           >
             {log.isFetchingNextPage ? "Loading…" : "Show older entries"}
           </Button>
-        </div>
-      ) : null}
-    </Card>
+        ) : null}
+      </div>
+    </AppPage>
   );
 }

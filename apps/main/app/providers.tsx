@@ -17,6 +17,8 @@ const DARK_READY = new Set([
   "/home",
   "/timeline",
   "/share-links",
+  "/access",
+  "/access-log",
   "/share",
   "/emergency-card",
   "/emergency",

@@ -1,15 +1,24 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useId, useState } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
-import { Button, Card, ErrorText, inputClass } from "@/components/form";
 import {
   AccessGrants,
   accessGrantsQueryKey,
+  DoctorSummary,
 } from "@/components/patient/access-grants";
+import { AppPage } from "@/components/patient/app-shell";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { IconPlus } from "@/components/ui/icons";
+import {
+  EmptyState,
+  ErrorState,
+  InlineError,
+  Loading,
+  Skeleton,
+} from "@/components/ui/states";
 import { useConsentGate } from "@/components/patient/consent";
 import {
   approveAccessRequest,
@@ -53,48 +62,63 @@ export function AccessRequestsScreen({
   });
 
   const title = "Doctors asking for access";
+  const description =
+    "A doctor you approve can view your whole record, read-only, until the access ends. You can decline anyone you don’t know.";
   if (session && (me.isError || requests.isError)) {
     return (
-      <Card title={title}>
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load your requests. Try again in a moment.
-        </p>
-      </Card>
+      <AppPage title={title}>
+        <ErrorState title="We couldn’t load your requests">
+          Try again in a moment.
+        </ErrorState>
+      </AppPage>
     );
   }
   if (!session || !consented || !requests.data) {
-    return <Card title={title}>Loading…</Card>;
+    return (
+      <AppPage title={title} description={description}>
+        <Loading label="Loading…">
+          <Skeleton className="h-64 rounded-tile" />
+        </Loading>
+      </AppPage>
+    );
   }
   return (
-    <Card title={title}>
-      <p className="mt-2 text-ink-body">
-        A doctor you approve can view your whole record, read-only, until the
-        access ends. You can decline anyone you don&apos;t know.
-      </p>
-      {requests.data.length === 0 ? (
-        <p className="mt-6 text-ink-muted">No one is waiting for an answer.</p>
-      ) : (
-        <ul className="mt-6 flex flex-col gap-6">
-          {requests.data.map((request) => (
-            <li key={request.id}>
-              <RequestItem api={api} userId={userId} request={request} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <AccessGrants api={api} userId={userId} />
-      <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <Link href="/home" className="font-medium text-ink underline">
-          Home
-        </Link>
-        <Link href="/medical-id" className="font-medium text-ink underline">
-          Your Medical ID
-        </Link>
-        <Link href="/access/invite" className="font-medium text-ink underline">
+    <AppPage
+      title={title}
+      description={description}
+      actions={
+        <ButtonLink href="/access/invite" variant="secondary">
+          <IconPlus size={20} />
           Invite a doctor by email
-        </Link>
-      </p>
-    </Card>
+        </ButtonLink>
+      }
+    >
+      <div className="grid items-start gap-12 lg:grid-cols-2">
+        <section
+          aria-labelledby="waiting-heading"
+          className="flex flex-col gap-4"
+        >
+          <h2 id="waiting-heading" className="text-heading text-ink">
+            Waiting for your answer
+          </h2>
+          {requests.data.length === 0 ? (
+            <EmptyState title="No one is waiting for an answer.">
+              A doctor asks with your Medical ID. Their request appears here for
+              you to approve or decline.
+            </EmptyState>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {requests.data.map((request) => (
+                <li key={request.id}>
+                  <RequestItem api={api} userId={userId} request={request} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <AccessGrants api={api} userId={userId} />
+      </div>
+    </AppPage>
   );
 }
 
@@ -132,33 +156,14 @@ function RequestItem({
   const { doctor } = request;
 
   return (
-    <article className="rounded-xl border border-line p-4">
-      <p className="font-heading text-lg font-semibold text-ink">
-        {doctor.full_name}
-      </p>
-      <p className="text-ink-body">{doctor.specialization}</p>
-      <dl className="mt-3 flex flex-col gap-2 text-sm">
-        <div>
-          <dt className="text-ink-muted">Registration number</dt>
-          <dd className="font-mono text-ink">{doctor.registration_number}</dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted">Registration council</dt>
-          <dd className="text-ink">{doctor.registration_council}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 inline-flex rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink">
-        {doctor.registration_verified
-          ? "Registration verified"
-          : "Registration not verified"}
-      </p>
-      <div className="mt-4 flex flex-col gap-2">
-        <label htmlFor={durationId} className="text-sm font-medium text-ink">
+    <DoctorSummary doctor={doctor}>
+      <div className="flex flex-col gap-2">
+        <label htmlFor={durationId} className="text-label text-ink">
           How long they can see your record
         </label>
         <select
           id={durationId}
-          className={inputClass}
+          className="min-h-12 w-full rounded-control border border-border-input bg-canvas px-4 text-base text-ink hover:border-ink focus-visible:border-ink"
           value={duration}
           onChange={(e) => setDuration(e.target.value as GrantDuration)}
         >
@@ -169,28 +174,28 @@ function RequestItem({
           ))}
         </select>
       </div>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <Button type="button" disabled={busy} onClick={() => approve.mutate()}>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button
+          loading={approve.isPending}
+          disabled={busy}
+          onClick={() => approve.mutate()}
+        >
           Approve
         </Button>
         <Button
-          type="button"
           variant="secondary"
+          loading={decline.isPending}
           disabled={busy}
           onClick={() => decline.mutate()}
         >
           Decline
         </Button>
       </div>
-      <div className="mt-2">
-        <ErrorText
-          error={
-            failed
-              ? "That didn't work. The request may have expired; refresh and try again."
-              : null
-          }
-        />
-      </div>
-    </article>
+      <InlineError>
+        {failed
+          ? "That didn't work. The request may have expired; refresh and try again."
+          : null}
+      </InlineError>
+    </DoctorSummary>
   );
 }

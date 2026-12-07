@@ -1,8 +1,16 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
-import { Button, ErrorText } from "@/components/form";
+import { type ReactNode, useId, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  EmptyState,
+  ErrorState,
+  InlineError,
+  Loading,
+  Skeleton,
+} from "@/components/ui/states";
+import { StatusTag } from "@/components/ui/status-tag";
 import {
   fetchGrants,
   revokeGrant,
@@ -36,23 +44,25 @@ export function AccessGrants({
   });
 
   return (
-    <section aria-labelledby={headingId} className="mt-8">
-      <h2
-        id={headingId}
-        className="font-heading text-xl font-semibold text-ink"
-      >
+    <section aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h2 id={headingId} className="text-heading text-ink">
         Doctors who can see your record
       </h2>
       {grants.isError ? (
-        <p className="mt-2 text-ink-body">
-          We couldn&apos;t load who has access. Try again in a moment.
-        </p>
+        <ErrorState title="We couldn’t load who has access">
+          Try again in a moment.
+        </ErrorState>
       ) : !grants.data ? (
-        <p className="mt-2 text-ink-muted">Loading…</p>
+        <Loading label="Loading…">
+          <Skeleton className="h-40 rounded-tile" />
+        </Loading>
       ) : grants.data.length === 0 ? (
-        <p className="mt-2 text-ink-muted">No doctor can see your record.</p>
+        <EmptyState title="No doctor can see your record.">
+          When you approve a request, the doctor appears here with the date
+          their access ends.
+        </EmptyState>
       ) : (
-        <ul className="mt-4 flex flex-col gap-6">
+        <ul className="flex flex-col gap-4">
           {grants.data.map((grant) => (
             <li key={grant.id}>
               <GrantItem api={api} userId={userId} grant={grant} />
@@ -61,6 +71,50 @@ export function AccessGrants({
         </ul>
       )}
     </section>
+  );
+}
+
+/** A Doctor as they declared themselves: name, field, registration, not verified. */
+export function DoctorSummary({
+  doctor,
+  children,
+}: {
+  doctor: PatientGrant["doctor"];
+  children?: ReactNode;
+}) {
+  return (
+    <article className="flex flex-col gap-4 rounded-tile border border-border p-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <p className="text-body-lg font-semibold text-ink">
+            {doctor.full_name}
+          </p>
+          <p className="text-body">{doctor.specialization}</p>
+        </div>
+        {doctor.registration_verified ? (
+          <StatusTag tone="normal">Registration verified</StatusTag>
+        ) : (
+          <StatusTag tone="flagged">Registration not verified</StatusTag>
+        )}
+      </div>
+      <dl className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <dt className="text-label font-normal text-muted">
+            Registration number
+          </dt>
+          <dd className="text-ink tabular-nums">
+            {doctor.registration_number}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-label font-normal text-muted">
+            Registration council
+          </dt>
+          <dd className="text-ink">{doctor.registration_council}</dd>
+        </div>
+      </dl>
+      {children}
+    </article>
   );
 }
 
@@ -85,41 +139,26 @@ function GrantItem({
   const { doctor } = grant;
 
   return (
-    <article className="rounded-xl border border-line p-4">
-      <p className="font-heading text-lg font-semibold text-ink">
-        {doctor.full_name}
-      </p>
-      <p className="text-ink-body">{doctor.specialization}</p>
-      <dl className="mt-3 flex flex-col gap-2 text-sm">
-        <div>
-          <dt className="text-ink-muted">Registration number</dt>
-          <dd className="font-mono text-ink">{doctor.registration_number}</dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted">Registration council</dt>
-          <dd className="text-ink">{doctor.registration_council}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 inline-flex rounded-full border border-line-strong px-3 py-1 text-sm font-medium text-ink">
-        {doctor.registration_verified
-          ? "Registration verified"
-          : "Registration not verified"}
-      </p>
-      <p className="mt-3 text-ink-body">
+    <DoctorSummary doctor={doctor}>
+      <p className="font-semibold text-ink tabular-nums">
         Can see your record until {formatDate(grant.expires_at)}
       </p>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+      {confirming && (
+        <p className="text-label font-normal text-body">
+          {doctor.full_name} will stop seeing your record straight away.
+        </p>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row">
         {confirming ? (
           <>
             <Button
-              type="button"
-              disabled={revoke.isPending}
+              variant="destructive"
+              loading={revoke.isPending}
               onClick={() => revoke.mutate()}
             >
               Yes, revoke
             </Button>
             <Button
-              type="button"
               variant="secondary"
               disabled={revoke.isPending}
               onClick={() => setConfirming(false)}
@@ -128,27 +167,14 @@ function GrantItem({
             </Button>
           </>
         ) : (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setConfirming(true)}
-          >
+          <Button variant="secondary" onClick={() => setConfirming(true)}>
             Revoke access
           </Button>
         )}
       </div>
-      {confirming && (
-        <p className="mt-2 text-sm text-ink-body">
-          {doctor.full_name} will stop seeing your record straight away.
-        </p>
-      )}
-      <div className="mt-2">
-        <ErrorText
-          error={
-            revoke.isError ? "That didn't work. Refresh and try again." : null
-          }
-        />
-      </div>
-    </article>
+      <InlineError>
+        {revoke.isError ? "That didn't work. Refresh and try again." : null}
+      </InlineError>
+    </DoctorSummary>
   );
 }
