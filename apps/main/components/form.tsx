@@ -72,10 +72,10 @@ export function Field({
   );
 }
 
-export function ErrorText({ error }: { error: string | null }) {
+export function ErrorText({ error, id }: { error: string | null; id?: string }) {
   if (!error) return null;
   return (
-    <p role="alert" className="flex items-start gap-2 text-label text-danger">
+    <p id={id} role="alert" className="flex items-start gap-2 text-label text-danger">
       <IconAlert size={16} className="mt-0.5" />
       <span>{error}</span>
     </p>

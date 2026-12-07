@@ -45,24 +45,41 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
 
-  async function sendCode(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    const { error } = await auth.signInWithOtp({
-      email,
+  function emailCode(to: string) {
+    return auth.signInWithOtp({
+      email: to,
       options: {
         shouldCreateUser: true,
         emailRedirectTo: `${window.location.origin}/sign-in`,
       },
     });
+  }
+
+  async function sendCode(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error } = await emailCode(email);
     setBusy(false);
     if (error) {
-      setError("We couldn't send the email. Check the address and try again.");
+      setError("We couldn’t send the email. Check the address and try again.");
     } else {
       setSentTo(email);
     }
+  }
+
+  async function resendCode() {
+    if (!sentTo) return;
+    setBusy(true);
+    setError(null);
+    setResent(false);
+    setCode("");
+    const { error } = await emailCode(sentTo);
+    setBusy(false);
+    if (error) setError("We couldn’t send a new code. Try again in a moment.");
+    else setResent(true);
   }
 
   async function verifyCode(event: FormEvent) {
@@ -77,8 +94,7 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
     });
     setBusy(false);
     // On success supabase-js announces the session; <SignIn> switches view.
-    if (error)
-      setError("That code didn't work. Check it, or ask for a new one.");
+    if (error) setError("That code didn’t work. Check it, or send a new code.");
   }
 
   if (sentTo === null) {
@@ -89,14 +105,17 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
             <input
               type="email"
               required
+              maxLength={254}
               autoComplete="email"
               inputMode="email"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "email-error" : undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={inputClass}
             />
           </Field>
-          <ErrorText error={error} />
+          <ErrorText error={error} id="email-error" />
           <Button disabled={busy}>Email me a code</Button>
         </form>
         <p className="mt-4 text-label font-normal text-muted">
@@ -108,9 +127,10 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
 
   return (
     <Card title="Check your email">
-      <p className="mt-2 text-body" aria-live="polite">
-        We sent a code to <strong className="text-ink">{sentTo}</strong>. Enter
-        it below, or open the link in the email on this device.
+      <p id="code-help" className="mt-2 text-body">
+        We sent a code to{" "}
+        <strong className="text-ink [overflow-wrap:anywhere]">{sentTo}</strong>.
+        Enter it below, or open the link in the email on this device.
       </p>
       <form onSubmit={verifyCode} className="mt-6 flex flex-col gap-4">
         <div className="flex flex-col gap-2">
@@ -126,6 +146,7 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
             value={code}
             onChange={setCode}
             aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "code-help code-error" : "code-help"}
           >
             <InputOTPGroup>
               {Array.from({ length: CODE_LENGTH }, (_, i) => (
@@ -134,20 +155,34 @@ function EmailSignIn({ auth }: { auth: EmailAuth }) {
             </InputOTPGroup>
           </InputOTP>
         </div>
-        <ErrorText error={error} />
+        <ErrorText error={error} id="code-error" />
+        <p role="status" className="text-label font-normal text-muted">
+          {resent ? "We sent a new code. Use the newest one." : null}
+        </p>
         <Button disabled={busy}>Sign in</Button>
       </form>
-      <button
-        type="button"
-        onClick={() => {
-          setSentTo(null);
-          setCode("");
-          setError(null);
-        }}
-        className="mt-4 min-h-11 text-label text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
-      >
-        Use a different email
-      </button>
+      <div className="mt-4 flex flex-wrap gap-x-6">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={resendCode}
+          className="min-h-11 text-label text-ink underline decoration-1 underline-offset-4 hover:decoration-2 disabled:text-muted"
+        >
+          Send a new code
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSentTo(null);
+            setCode("");
+            setError(null);
+            setResent(false);
+          }}
+          className="min-h-11 text-label text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+        >
+          Use a different email
+        </button>
+      </div>
     </Card>
   );
 }
@@ -176,12 +211,12 @@ function SignedIn({
   }
 
   return (
-    <Card title="You're signed in">
-      <p className="mt-2 text-body" aria-live="polite">
+    <Card title="You’re signed in">
+      <p className="mt-2 text-body [overflow-wrap:anywhere]" aria-live="polite">
         {me.isPending
           ? "Loading your account…"
           : me.isError
-            ? "We couldn't load your account. Try again in a moment."
+            ? "We couldn’t load your account. Try again in a moment."
             : `Signed in as ${me.data.email ?? "your account"}`}
       </p>
       <div className="mt-6">
