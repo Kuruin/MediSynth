@@ -110,13 +110,19 @@ describe("Patient home", () => {
     await user.click(within(item()).getByRole("button", { name: /^delete/i }));
 
     expect(within(item()).getByText(/permanently deletes/i)).toBeTruthy();
-    await user.click(within(item()).getByRole("button", { name: /keep it/i }));
+    // Focus moves onto the safe choice, then back to Delete: never lost to the page.
+    const keep = within(item()).getByRole("button", { name: /keep it/i });
+    expect(document.activeElement).toBe(keep);
+    await user.click(keep);
     expect(deleted).toEqual([]);
     expect(within(item()).queryByText(/permanently deletes/i)).toBeNull();
+    expect(document.activeElement).toBe(
+      within(item()).getByRole("button", { name: /^delete$/i }),
+    );
 
     await user.click(within(item()).getByRole("button", { name: /^delete/i }));
     await user.click(
-      within(item()).getByRole("button", { name: /yes, delete/i }),
+      within(item()).getByRole("button", { name: /delete upload/i }),
     );
 
     await waitFor(() => expect(deleted).toEqual([doomed.id]));
@@ -134,7 +140,7 @@ describe("Patient home", () => {
     const { user } = renderHome(api);
 
     await user.click(await screen.findByRole("button", { name: /^delete/i }));
-    await user.click(screen.getByRole("button", { name: /yes, delete/i }));
+    await user.click(screen.getByRole("button", { name: /delete upload/i }));
 
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /couldn.t delete/i,
@@ -246,6 +252,21 @@ describe("Patient home", () => {
 
     expect(uploadRequests).toEqual([]);
     expect(sendFile).not.toHaveBeenCalled();
+  });
+
+  it("lists the newest 20 Uploads, and more on request", async () => {
+    const { api } = fakeApi(PATIENT, {
+      uploads: Array.from({ length: 25 }, () =>
+        upload({ status: "processed" }),
+      ),
+    });
+    const { user } = renderHome(api);
+
+    const list = await screen.findByRole("list", { name: /your uploads/i });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(20);
+    await user.click(screen.getByRole("button", { name: /show 5 more/i }));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(25);
+    expect(screen.queryByRole("button", { name: /show \d+ more/i })).toBeNull();
   });
 
   it("offers the camera for a photo of a report", async () => {

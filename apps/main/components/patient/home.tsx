@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { useRoleGuard } from "@/components/auth/account";
 import type { EmailAuth } from "@/components/auth/sign-in";
 import { AppPage } from "@/components/patient/app-shell";
@@ -66,6 +66,9 @@ const TYPE_LABEL: Record<UploadMimeType, string> = {
   "image/jpeg": "Photo (JPG)",
   "image/png": "Image (PNG)",
 };
+
+/** Uploads listed at first, and added by each "Show more". */
+const UPLOADS_PER_PAGE = 20;
 
 /** How often the list refreshes while an Upload is waiting or being processed. */
 const PROCESSING_REFRESH_MS = 3000;
@@ -242,18 +245,26 @@ export function PatientHome({
           </div>
         </div>
         <div className="min-h-6">
-          {send.isPending ? (
-            <p role="status" className="flex items-center gap-2 text-body">
-              <IconSpinner size={20} className="motion-safe:animate-spin" />
-              Uploading…
-            </p>
-          ) : null}
-          {done ? (
-            <p role="status" className="flex items-center gap-2 text-success">
-              <IconCheckCircle size={20} />
-              {done}
-            </p>
-          ) : null}
+          {/* One status region, always present, so each change in its text is announced. */}
+          <p
+            role="status"
+            className={cn(
+              "flex items-center gap-2",
+              send.isPending ? "text-body" : "text-success",
+            )}
+          >
+            {send.isPending ? (
+              <>
+                <IconSpinner size={20} className="motion-safe:animate-spin" />
+                Uploading…
+              </>
+            ) : done ? (
+              <>
+                <IconCheckCircle size={20} />
+                {done}
+              </>
+            ) : null}
+          </p>
           <InlineError>{send.error ? errorMessage(send.error) : null}</InlineError>
         </div>
       </section>
@@ -345,7 +356,7 @@ function errorMessage(error: Error): string {
   if (error instanceof ApiError && error.status === 409) {
     return "Already uploaded: this exact file is in your reports.";
   }
-  return "The upload didn't go through. Check your connection and try again.";
+  return "The upload didn’t go through. Check your connection and try again.";
 }
 
 function FilePicker({
@@ -399,6 +410,8 @@ function UploadList({
   api: ApiClient;
   userId: string | undefined;
 }) {
+  // Years of reports can mean hundreds of rows: show the newest first, the rest on request.
+  const [shown, setShown] = useState(UPLOADS_PER_PAGE);
   if (!uploads) {
     return (
       <Loading label="Loading your uploads" className="flex flex-col gap-3">
@@ -424,7 +437,7 @@ function UploadList({
         aria-labelledby="your-uploads"
         className="flex flex-col divide-y divide-border border-y border-border"
       >
-        {uploads.map((u) => (
+        {uploads.slice(0, shown).map((u) => (
           <UploadItem
             key={u.id}
             upload={u}
@@ -435,6 +448,15 @@ function UploadList({
           />
         ))}
       </ul>
+      {uploads.length > shown ? (
+        <Button
+          variant="secondary"
+          className="self-start"
+          onClick={() => setShown((n) => n + UPLOADS_PER_PAGE)}
+        >
+          {`Show ${Math.min(UPLOADS_PER_PAGE, uploads.length - shown)} more`}
+        </Button>
+      ) : null}
     </section>
   );
 }
@@ -484,6 +506,16 @@ function UploadItem({
 }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
+  // Focus follows the confirmation: onto "Keep it" when it opens (the safe
+  // choice), back onto Delete when it closes, never lost to the page.
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus();
+    else if (wasConfirming.current) deleteButton.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
   const remove = useMutation({
     mutationFn: () => deleteUpload(api, u.id),
     onSuccess: () =>
@@ -532,7 +564,12 @@ function UploadItem({
             </Button>
           ) : null}
           {confirming ? null : (
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(true)}>
+            <Button
+              ref={deleteButton}
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirming(true)}
+            >
               <IconTrash size={20} />
               Delete
             </Button>
@@ -551,9 +588,10 @@ function UploadItem({
               loading={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              <Morph>{remove.isPending ? "Deleting…" : "Yes, delete"}</Morph>
+              <Morph>{remove.isPending ? "Deleting…" : "Delete upload"}</Morph>
             </Button>
             <Button
+              ref={keepButton}
               variant="secondary"
               disabled={remove.isPending}
               onClick={() => setConfirming(false)}
