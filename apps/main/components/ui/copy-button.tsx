@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { buttonVariants } from "@/components/ui/button";
 import { IconCopy } from "@/components/ui/icons";
+import { Morph } from "@/components/ui/morph";
 import { cn } from "@/lib/utils";
 
 const noSubscribe = () => () => {};
@@ -185,28 +186,10 @@ export function CopyButton({
             )}
           </AnimatePresence>
         </span>
-        {/* Both labels share one cell, so the button keeps the longer one's width and nothing beside it moves. */}
+        {/* The label morphs between its two states (torph). */}
         {label && (
-          <span aria-hidden className="grid">
-            <motion.span
-              className="col-start-1 row-start-1 text-center"
-              initial={false}
-              animate={{
-                opacity: copied ? 0 : 1,
-                y: copied && !reduce ? -6 : 0,
-              }}
-              transition={spring}
-            >
-              {label}
-            </motion.span>
-            <motion.span
-              className="col-start-1 row-start-1 text-center"
-              initial={false}
-              animate={{ opacity: copied ? 1 : 0, y: copied || reduce ? 0 : 6 }}
-              transition={spring}
-            >
-              {copiedLabel}
-            </motion.span>
+          <span aria-hidden>
+            <Morph>{copied ? copiedLabel : label}</Morph>
           </span>
         )}
       </button>

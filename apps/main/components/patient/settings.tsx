@@ -16,6 +16,7 @@ import {
   deleteAccount,
   type Language,
 } from "@/lib/api/client";
+import { Morph } from "@/components/ui/morph";
 
 /**
  * The Patient's settings (spec §9): their preferred language, and deleting
@@ -179,7 +180,7 @@ function DeleteAccount({
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              {remove.isPending ? "Deleting…" : "Yes, delete my account"}
+              <Morph>{remove.isPending ? "Deleting…" : "Yes, delete my account"}</Morph>
             </Button>
             <Button
               type="button"

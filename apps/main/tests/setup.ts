@@ -11,3 +11,13 @@ vi.mock("@/components/evilcharts/charts/echarts-line-chart", () => {
   });
   return { EChartsLineChart };
 });
+
+// torph animates with Web Animations and matchMedia, which jsdom lacks. Tests
+// read the words, so morphing text renders as plain text.
+vi.mock("torph/react", async () => {
+  const { createElement } = await import("react");
+  return {
+    TextMorph: ({ children, className }: { children: unknown; className?: string }) =>
+      createElement("span", { className }, children as string),
+  };
+});

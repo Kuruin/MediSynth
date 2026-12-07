@@ -19,6 +19,7 @@ import {
   fetchAccessLog,
 } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/dates";
+import { Morph } from "@/components/ui/morph";
 
 /**
  * What happened, in plain words, after the actor's name ("Dr Rao" + "viewed
@@ -150,7 +151,7 @@ export function AccessLogScreen({
             onClick={() => void log.fetchNextPage()}
             className="self-start"
           >
-            {log.isFetchingNextPage ? "Loading…" : "Show older entries"}
+            <Morph>{log.isFetchingNextPage ? "Loading…" : "Show older entries"}</Morph>
           </Button>
         ) : null}
       </div>

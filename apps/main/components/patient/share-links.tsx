@@ -28,6 +28,7 @@ import {
   type ShareLink,
 } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/dates";
+import { Morph } from "@/components/ui/morph";
 
 /*
  * Share links (spec #23 story 21): the Patient makes a link that lets anyone
@@ -155,7 +156,7 @@ function CreateShareLink({ api, userId }: { api: ApiClient; userId: string }) {
           className="w-full sm:w-fit"
         >
           {create.isPending ? null : <IconShare size={20} />}
-          {create.isPending ? "Creating…" : "Create Share link"}
+          <Morph>{create.isPending ? "Creating…" : "Create Share link"}</Morph>
         </Button>
         <InlineError>
           {create.isError

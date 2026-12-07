@@ -28,6 +28,7 @@ import {
   requestAccess,
 } from "@/lib/api/client";
 import { formatDate } from "@/lib/dates";
+import { Morph } from "@/components/ui/morph";
 
 const MESSAGES: Record<string, string> = {
   [`${PROBLEM_BASE}/patient-not-found`]:
@@ -175,7 +176,7 @@ export function RequestAccessScreen({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <UiButton type="submit" size="lg" loading={send.isPending}>
-            {send.isPending ? "Sending…" : "Send request"}
+            <Morph>{send.isPending ? "Sending…" : "Send request"}</Morph>
           </UiButton>
           {canScan && !scanning && (
             <UiButton variant="secondary" size="lg" onClick={() => setScanning(true)}>

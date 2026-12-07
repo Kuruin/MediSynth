@@ -40,6 +40,7 @@ import {
   type UploadMimeType,
   type UploadStatus,
 } from "@/lib/api/client";
+import { Morph } from "@/components/ui/morph";
 
 /** Sends the file straight to Storage with the API's signed upload URL. */
 export type SendFile = (signed: SignedUpload, file: File) => Promise<void>;
@@ -440,7 +441,8 @@ function UploadList({
 
 /** Upload status in words, with an icon: never colour alone. */
 function UploadStatusTag({ status }: { status: UploadStatus }) {
-  const label = STATUS_LABEL[status];
+  // One tag whose words morph as the status changes (Processing → Processed).
+  const label = <Morph>{STATUS_LABEL[status]}</Morph>;
   switch (status) {
     case "processed":
       return <StatusTag tone="normal">{label}</StatusTag>;
@@ -526,7 +528,7 @@ function UploadItem({
               loading={retrying === u.id}
               onClick={() => onRetry(u.id)}
             >
-              {retrying === u.id ? "Retrying…" : "Try again"}
+              <Morph>{retrying === u.id ? "Retrying…" : "Try again"}</Morph>
             </Button>
           ) : null}
           {confirming ? null : (
@@ -549,7 +551,7 @@ function UploadItem({
               loading={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              {remove.isPending ? "Deleting…" : "Yes, delete"}
+              <Morph>{remove.isPending ? "Deleting…" : "Yes, delete"}</Morph>
             </Button>
             <Button
               variant="secondary"

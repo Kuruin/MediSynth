@@ -15,6 +15,7 @@ import {
   type TimelineData,
   type TimelineFinding,
 } from "@/lib/api/client";
+import { Morph } from "@/components/ui/morph";
 
 /*
  * The Patient's own controls under a Finding on their Timeline: correct it
@@ -120,7 +121,7 @@ export function FindingActions({
             disabled={remove.isPending}
             onClick={() => remove.mutate()}
           >
-            {remove.isPending ? "Deleting…" : "Yes, delete"}
+            <Morph>{remove.isPending ? "Deleting…" : "Yes, delete"}</Morph>
           </button>
           <button
             type="button"
@@ -230,7 +231,7 @@ function CorrectionForm({
       ))}
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={primaryButton} disabled={saving}>
-          {saving ? "Saving…" : "Save correction"}
+          <Morph>{saving ? "Saving…" : "Save correction"}</Morph>
         </button>
         <button
           type="button"

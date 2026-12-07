@@ -77,6 +77,7 @@ export function RangeChart({
   valueLabels,
   className,
   style,
+  animation = false,
 }: {
   name: string; // the series' name, e.g. the test
   points: RangePoint[]; // oldest first
@@ -87,6 +88,7 @@ export function RangeChart({
   valueLabels?: (index: number) => string; // a label above each point
   className?: string;
   style?: CSSProperties;
+  animation?: boolean; // draw the line in from the left on first render
 }) {
   const box = useRef<HTMLDivElement>(null);
   const times = points.map((p) => p.time);
@@ -184,7 +186,7 @@ export function RangeChart({
         config={{ value: { label: name, colors: { light: ["var(--ink)"] } } }}
         data={points.map((p) => ({ time: p.time, value: p.value }))}
         xDataKey="time"
-        animation={false}
+        animation={animation}
         className={cn("aspect-auto h-40 w-full", className)}
         extendOption={extendOption}
       >

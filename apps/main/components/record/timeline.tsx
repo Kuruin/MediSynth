@@ -22,6 +22,7 @@ import { FindingRow, type FindingStatus } from "@/components/ui/finding-row";
 import { IconExternal, IconInfo } from "@/components/ui/icons";
 import { StatusTag } from "@/components/ui/status-tag";
 import { Trends } from "@/components/record/trends";
+import { Morph } from "@/components/ui/morph";
 
 /*
  * The Timeline (GLOSSARY): a Patient's Reports, newest Report date first,
@@ -209,7 +210,7 @@ function ReportCard({
           className="w-full sm:w-fit"
         >
           {opening ? null : <IconExternal size={20} />}
-          {opening ? "Opening…" : "Open the original file"}
+          <Morph>{opening ? "Opening…" : "Open the original file"}</Morph>
         </Button>
       ) : null}
     </article>
