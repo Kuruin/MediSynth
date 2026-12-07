@@ -16,6 +16,12 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { LogoMark } from "@/components/ui/logo";
 import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from "@/components/ui/navigation-menu";
+import {
   DropdownMenu,
   MenuGroupLabel,
   MenuItem,
@@ -149,73 +155,54 @@ function isActive(tab: Tab, pathname: string | null) {
   );
 }
 
+/*
+ * The app's sections as Kobra's navigation menu (components/ui/navigation-menu):
+ * a pill follows the pointer or keyboard focus across the tabs, and the current
+ * page keeps a quiet fill, its words in ink and its icon filled.
+ */
 function ShellTabs({ tabs, label }: { tabs: Tab[]; label: string }) {
   const pathname = usePathname();
-  const bar = useRef<HTMLDivElement>(null);
-  const pill = useRef<HTMLSpanElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const activeIndex = tabs.findIndex((t) => isActive(t, pathname));
 
-  // Recipe 16: write the active tab's offset and width onto the pill. The
-  // first placement and resizes snap without a transition.
+  // On a phone the tabs scroll sideways: keep the current one in view.
   useLayoutEffect(() => {
-    const el = bar.current;
-    const p = pill.current;
-    if (!el || !p) return;
-    const place = (animate: boolean) => {
-      const tab = el.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!tab) {
-        p.style.opacity = "0";
-        return;
-      }
-      p.style.opacity = "1";
-      const prev = p.style.transition;
-      if (!animate) p.style.transition = "none";
-      p.style.transform = `translateX(${tab.offsetLeft}px)`;
-      p.style.width = `${tab.offsetWidth}px`;
-      if (!animate) {
-        void p.offsetWidth;
-        p.style.transition = prev;
-      }
-    };
-    place(p.dataset.placed === "1");
-    p.dataset.placed = "1";
-    el.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-    });
-    const onResize = () => place(false);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    list.current
+      ?.querySelector<HTMLElement>('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [activeIndex]);
 
   return (
-    <nav
-      aria-label={label}
+    <div
+      ref={list}
       className="-mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
     >
-      <div ref={bar} className="t-tabs w-max shrink-0">
-        <span ref={pill} aria-hidden="true" className="t-tabs-pill" />
-        {tabs.map((tab) => {
-          const active = isActive(tab, pathname);
-          return (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "t-tab inline-flex min-h-9 items-center gap-2 rounded-tag px-3 text-label whitespace-nowrap pointer-coarse:min-h-11 [&_svg]:size-4",
-                active ? "text-ink" : "text-muted hover:text-ink",
-              )}
-            >
-              <tab.Icon size={20} filled={active} />
-              {tab.label}
-            </Link>
-          );
-        })}
-      </div>
+      <NavigationMenu aria-label={label} className="max-w-none shrink-0 justify-start">
+        <NavigationMenuList className="justify-start [--navigation-menu-gap:--spacing(1)]">
+          {tabs.map((tab) => {
+            const active = isActive(tab, pathname);
+            return (
+              <NavigationMenuItem key={tab.href}>
+                <NavigationMenuLink
+                  active={active}
+                  aria-current={active ? "page" : undefined}
+                  render={<Link href={tab.href} />}
+                  className={cn(
+                    "min-h-9 px-3 whitespace-nowrap pointer-coarse:min-h-11 [&_svg]:size-4",
+                    active ? "text-ink" : "text-muted hover:text-ink",
+                  )}
+                >
+                  <tab.Icon size={20} filled={active} />
+                  {tab.label}
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+            );
+          })}
+        </NavigationMenuList>
+      </NavigationMenu>
       {/* Room after the last tab so it can scroll fully into view, peeking 24px. */}
       <span aria-hidden="true" className="w-6 shrink-0 sm:hidden" />
-    </nav>
+    </div>
   );
 }
 
