@@ -165,9 +165,9 @@ describe("sign in with email", () => {
     );
 
     await waitFor(() => expect(spies.signInWithOtp).toHaveBeenCalledTimes(2));
-    expect(spies.signInWithOtp.mock.calls[1]![0]).toMatchObject({
-      email: EMAIL,
-    });
+    expect(spies.signInWithOtp).toHaveBeenLastCalledWith(
+      expect.objectContaining({ email: EMAIL }),
+    );
     expect((await screen.findByRole("status")).textContent).toMatch(
       /new code/i,
     );
