@@ -161,8 +161,8 @@ A Python package (`apps/api`) with two entry points, the API and the background 
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 18 or later
-- npm 10 or later
+- [Node.js](https://nodejs.org/) 22 or later
+- npm 10 or later (10, 11 and 12 are tested; use the one that comes with your Node.js)
 
 Once the backend lands you will also need Python 3.12+, [uv](https://docs.astral.sh/uv/), and a [Supabase](https://supabase.com/) project.
 
